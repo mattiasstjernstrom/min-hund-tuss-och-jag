@@ -1,0 +1,214 @@
+// Världen: höjdkarta, sjöar, bäckar, stigar, placering av träd och saker, samt vägsökning.
+export const SIZE = 220, HALF = SIZE / 2, SEG = 320, CELL = SIZE / SEG, N = SEG + 1;
+
+let seed = 7;
+export const setSeed = s => { seed = s; };
+export const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+export function noise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
+  return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
+}
+export const fbm = (x, y, o = 4) => { let s = 0, a = .5, n = 0; for (let k = 0; k < o; k++) { s += a * noise(x, y); n += a; x = x * 2.03 + 17.1; y = y * 2.03 + 5.3; a *= .5; } return s / n; };
+
+// ---------- Platser ----------
+export const CAMP = { fire: [0, 0], hammock: [-6, -.5], cabin: [5.5, -7], stump: [3.6, 1.6] };
+// Stora lyktan på Trollkullen och korpens gamla träd
+export const TORN = { x: -73, z: -62, r: 4.5 }, BO = { x: 61, z: -67, r: 2.6 };
+export const LAKES = [
+  { x: 6, z: -36, r: 14, y: 1.0, name: 'Spegeltjärnen' },
+  { x: 68, z: 14, r: 23, y: .2, name: 'Storsjön' },
+  { x: -14, z: 62, r: 16, y: .8, name: 'Näckrosgölen' },
+];
+export const PLACES = [
+  { x: 0, z: 0, r: 13, name: 'Gläntan' },
+  { x: -62, z: -8, r: 14, name: 'Stenringen' },
+  { x: 40, z: 52, r: 22, name: 'Björkdungen' },
+  { x: -70, z: -66, r: 24, name: 'Trollkullen' },
+  { x: 62, z: -70, r: 24, name: 'Korpdungen' },
+  ...LAKES.map(l => ({ x: l.x, z: l.z, r: l.r + 7, name: l.name })),
+];
+const HILLS = [[-72, -66, 11, 24], [-72, 48, 8, 20], [64, -72, 10, 23], [20, 32, 3.5, 11], [-34, -28, 4.5, 13], [38, -28, 4, 12]];
+const catmull = (p, n = 9) => {
+  const o = []; for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c;
+    for (let k = 0; k < n; k++) { const t = k / n, f = q => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t); o.push([f(0), f(1)]); }
+  } o.push(p[p.length - 1]); return o;
+};
+export const STREAMS = [
+  [[-70, -58], [-56, -50], [-46, -54], [-34, -46], [-22, -48], [-10, -40], [0, -37]],
+  [[14, -32], [20, -22], [24, -12], [34, -6], [40, 4], [52, 8], [60, 12]],
+  [[-70, 42], [-56, 40], [-46, 46], [-36, 48], [-28, 57], [-18, 61]],
+].map(p => ({ p: catmull(p) }));
+export const PATHS = [
+  [[0, 2], [-3, -10], [2, -18], [-6, -26]],
+  [[2, 2], [12, 6], [22, 2], [34, 10], [44, 22], [42, 40], [38, 52]],
+  [[-2, 2], [-14, 6], [-28, 2], [-44, -6], [-60, -8]],
+  [[0, 3], [-2, 16], [-8, 30], [-12, 43]],
+  [[22, 2], [36, -18], [48, -40], [58, -62]],
+].map(p => catmull(p));
+
+function base(x, z) {
+  let h = 1.9 + Math.pow(fbm(x * .02 + 40, z * .02 + 11, 4), 1.7) * 13;
+  for (const [a, b, H, s] of HILLS) h += H * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (2 * s * s));
+  h = lerp(3, h, smooth(11, 30, Math.hypot(x, z)));
+  h = lerp(8.2, h, smooth(9, 18, Math.hypot(x + 62, z + 8)));
+  h += (fbm(x * .16, z * .16, 2) - .5) * .5;
+  return h + smooth(94, 110, Math.max(Math.abs(x), Math.abs(z))) * 13;
+}
+// bäckarnas vattenyta rinner alltid nedåt
+STREAMS.forEach((s, i) => {
+  const end = [1.0, .2, .8][i]; let w = i === 1 ? 1.0 : 99;
+  s.y = s.p.map(([x, z]) => w = Math.max(end, Math.min(w, base(x, z) - .35)));
+  for (let k = 0; k < 6; k++) s.y = s.y.map((v, j, a) => j && j < a.length - 1 ? (a[j - 1] + v * 2 + a[j + 1]) / 4 : v);
+  s.y[s.y.length - 1] = end;
+});
+function near(pts, x, z, ys) {
+  let b = 1e9, y = 0; for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], dx = pts[i + 1][0] - ax, dz = pts[i + 1][1] - az;
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), d = (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2;
+    if (d < b) { b = d; if (ys) y = lerp(ys[i], ys[i + 1], t); }
+  } return [Math.sqrt(b), y];
+}
+export const H = new Float32Array(N * N), dWater = new Float32Array(N * N), dPath = new Float32Array(N * N), wLevel = new Float32Array(N * N).fill(-99);
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const x = i * CELL - HALF, z = j * CELL - HALF, k = j * N + i;
+  let h = base(x, z), dw = 99, lvl = -99;
+  let best = 99, by = 0;
+  for (const s of STREAMS) { const [d, y] = near(s.p, x, z, s.y); if (d < best) { best = d; by = y; } }
+  if (best < 11) {
+    h = lerp(by + .22, h, smooth(1.6, 11, best));
+    if (best < 2.1) { h = Math.min(h, lerp(by - .42, by + .22, smooth(.5, 2.1, best))); if (best < 1.6) lvl = by; }
+    dw = best - 1.5;
+  }
+  for (const l of LAKES) {
+    const a = Math.atan2(z - l.z, x - l.x), r = l.r * (1 + .16 * Math.sin(a * 2 + l.x) + .09 * Math.sin(a * 3 + l.z)), d = Math.hypot(x - l.x, z - l.z) - r;
+    if (d < 13) {
+      const shore = l.y + .3, stream = best < 2.1 && d > -1;
+      if (!stream || d < 0) h = d < 0 ? l.y - Math.min(2.4, -d * .3) + .02 : lerp(lerp(l.y, shore, smooth(0, 1.5, d)), h, smooth(1, 13, d));
+      dw = Math.min(dw, d); if (d < .5) lvl = l.y;
+    }
+  }
+  let dp = 99; for (const p of PATHS) dp = Math.min(dp, near(p, x, z)[0]);
+  if (dp < 3 && dw > 2) h -= .1 * (1 - smooth(.6, 2.4, dp));
+  H[k] = h; dWater[k] = dw; dPath[k] = dp; wLevel[k] = lvl;
+}
+const samp = (A, x, z) => {
+  const u = clamp((x + HALF) / CELL, 0, SEG - .001), v = clamp((z + HALF) / CELL, 0, SEG - .001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i;
+  return lerp(lerp(A[k], A[k + 1], f), lerp(A[k + N], A[k + N + 1], f), g);
+};
+export const heightAt = (x, z) => samp(H, x, z);
+export const waterDist = (x, z) => samp(dWater, x, z);
+export const pathDist = (x, z) => samp(dPath, x, z);
+export const waterAt = (x, z) => wLevel[Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL)] ?? -99;
+export const depthAt = (x, z) => Math.max(0, waterAt(x, z) - heightAt(x, z));
+export const slopeAt = (x, z) => Math.hypot(heightAt(x + .7, z) - heightAt(x - .7, z), heightAt(x, z + .7) - heightAt(x, z - .7)) / 1.4;
+export const forest = (x, z) => smooth(.44, .6, fbm(x * .035 + 3, z * .035 + 8, 3) + smooth(85, 108, Math.max(Math.abs(x), Math.abs(z))) * .3);
+export const meadow = (x, z) => smooth(.42, .62, fbm(x * .07 + 90, z * .07 + 31, 3)) * (1 - forest(x, z) * .7);
+export const birchy = (x, z) => smooth(26, 14, Math.hypot(x - 40, z - 52)) + smooth(.6, .7, fbm(x * .05 + 60, z * .05 + 77, 2));
+
+// ---------- Placering ----------
+const solid = []; // {x,z,r}
+export const props = { fir: [], birch: [], oak: [], rock: [], bush: [], fern: [], flower: [], pebble: [], post: [], stump: [], lily: [], reed: [], menhir: [] };
+const clearCamp = (x, z, p = 0) => Math.hypot(x, z) < 11 + p || Math.hypot(x - 5.5, z + 7) < 6 + p;
+const free = (x, z, r) => { for (const s of solid) if (Math.hypot(s.x - x, s.z - z) < s.r + r) return false; return true; };
+setSeed(20);
+const T = (l, x, z, s, r) => { const o = { x, z, y: heightAt(x, z), s, a: rnd() * 6.283, c: rnd() }; props[l].push(o); if (r) solid.push({ x, z, r }); return o; };
+// hängmattans två träd längs skärmens bredd
+export const HAM = [-1, 1].map(k => [CAMP.hammock[0] + k * 1.75, CAMP.hammock[1] - k * 1.75]);
+HAM.forEach(([x, z]) => T('birch', x, z, 1.05, .3));
+for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; T('menhir', -62 + Math.cos(a) * 6.5, -8 + Math.sin(a) * 6.5, .8 + rnd() * .5, .5); }
+for (let i = 0; i < 7000; i++) {
+  const x = (rnd() - .5) * 210, z = (rnd() - .5) * 210;
+  if (clearCamp(x, z) || waterDist(x, z) < 1.8 || pathDist(x, z) < 2.6 || Math.hypot(x + 62, z + 8) < 10 || slopeAt(x, z) > 1.1) continue;
+  const f = forest(x, z), b = birchy(x, z); if (rnd() > f * .5 + b * .3 + .03) continue;
+  if (!free(x, z, lerp(4.2, 3.0, f))) continue;
+  const q = rnd(); T(b > .4 && q < .85 ? 'birch' : q < .8 ? 'fir' : 'oak', x, z, .75 + rnd() * .5, .42);
+}
+for (let i = 0; i < 1100; i++) {
+  const x = (rnd() - .5) * 206, z = (rnd() - .5) * 206, s = .35 + rnd() ** 3 * 2.1;
+  if (clearCamp(x, z, 1) || pathDist(x, z) < 1.6 + s || !free(x, z, s + .5) || waterDist(x, z) < .6 || Math.hypot(x + 62, z + 8) < 9) continue;
+  if (rnd() < .1 + slopeAt(x, z) * .5) T('rock', x, z, s, s * .85);
+}
+const strew = (l, n, ok, s0, s1) => { for (let i = 0; i < n; i++) { const x = (rnd() - .5) * 208, z = (rnd() - .5) * 208; if (clearCamp(x, z, -3) || waterDist(x, z) < .5 || pathDist(x, z) < 1.4 || !ok(x, z)) continue; T(l, x, z, s0 + rnd() * s1); } };
+strew('bush', 900, (x, z) => rnd() < .35 && free(x, z, .7), .6, .7);
+strew('fern', 2600, (x, z) => rnd() < .15 + forest(x, z) * .5, .6, .7);
+strew('flower', 4200, (x, z) => rnd() < meadow(x, z) * .55 * (noise(x * .3, z * .3) > .5), .7, .6);
+for (let i = 0; i < 1500; i++) { const x = (rnd() - .5) * 200, z = (rnd() - .5) * 200, p = pathDist(x, z), w = waterDist(x, z); if (p < 2.6 || (w > -1.5 && w < 1.6) || rnd() < .06) T('pebble', x, z, .06 + rnd() ** 2 * .22); }
+PATHS.forEach((p, k) => p.forEach(([x, z], i) => { if (i % 5 !== 2 || Math.hypot(x, z) < 9) return; const q = p[i + 1] || p[i - 1], dx = q[0] - x, dz = q[1] - z, l = Math.hypot(dx, dz), sd = i % 2 ? 1.9 : -1.9, X = x - dz / l * sd, Z = z + dx / l * sd; if (waterDist(X, Z) > 1 && free(X, Z, .3)) T('post', X, Z, .9 + rnd() * .3, .16); }));
+for (const l of LAKES) for (let i = 0; i < l.r * 5; i++) { const a = rnd() * 6.283, r = l.r * (.55 + rnd() * .5), x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r, w = waterDist(x, z); if (w < -2.2 && w > -7) { const o = T('lily', x, z, .35 + rnd() * .5); o.y = l.y + .03; } }
+for (let i = 0; i < 9000; i++) { const x = (rnd() - .5) * 200, z = (rnd() - .5) * 200, w = waterDist(x, z); if (w > -1.7 && w < .5 && pathDist(x, z) > 3 && noise(x * .2, z * .2) > .42) T('reed', x, z, .7 + rnd() * .5); }
+
+// ---------- Saker att hitta ----------
+export const items = [];
+const put = (type, kind, x, z, o = {}) => items.push({ id: items.length, type, kind, x, z, y: heightAt(x, z), a: rnd() * 6.283, ...o });
+setSeed(99);
+function seekSpots(n, r0, r1, gap, ok, fn) {
+  const got = []; for (let i = 0; i < 6000 && got.length < n; i++) {
+    const R = lerp(r0, r1, (got.length + rnd()) / n), a = rnd() * 6.283, x = Math.cos(a) * R, z = Math.sin(a) * R;
+    if (Math.abs(x) > 90 || Math.abs(z) > 90 || !free(x, z, .7) || slopeAt(x, z) > .8 || !ok(x, z) || got.some(g => Math.hypot(g[0] - x, g[1] - z) < gap)) continue;
+    got.push([x, z]); fn(x, z);
+  }
+}
+const dry = (x, z) => waterDist(x, z) > 1.5 && Math.hypot(x - 5.5, z + 7) > 6;
+seekSpots(30, 12, 75, 4, dry, (x, z) => put('ved', 'pick', x, z));
+seekSpots(36, 9, 80, 3, dry, (x, z) => put('sten', 'pick', x, z));
+seekSpots(18, 14, 80, 6, (x, z) => dry(x, z) && forest(x, z) > .3, (x, z) => put('svamp', 'pick', x, z));
+seekSpots(12, 15, 80, 9, (x, z) => dry(x, z) && pathDist(x, z) > 2 && free(x, z, 1.8), (x, z) => { put('timmer', 'log', x, z); solid.push({ x, z, r: .55 }); });
+seekSpots(7, 20, 80, 14, dry, (x, z) => put('stjarna', 'dig', x, z));
+{ let n = 0; for (const l of LAKES) for (let i = 0; i < 400 && n < 34; i++) { const a = rnd() * 6.283, r = l.r * (.8 + rnd() * .5), x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r, w = waterDist(x, z); if (w > -.9 && w < .4 && slopeAt(x, z) < .8 && !items.some(q => q.type === 'vass' && Math.hypot(q.x - x, q.z - z) < 2.4)) { put('vass', 'pick', x, z); n++; } } }
+{ const by = (l, d0) => props[l].filter(t => Math.hypot(t.x, t.z) > d0 && Math.max(Math.abs(t.x), Math.abs(t.z)) < 88).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  by('birch', 9).filter((t, i) => i % 4 === 0).slice(0, 14).forEach(t => put('naver', 'birch', t.x, t.z, { s: t.s }));
+  by('fir', 9).filter((t, i) => i % 5 === 1).slice(0, 26).forEach((t, i) => put(i % 3 === 1 ? 'fjader' : 'kada', 'tree', t.x, t.z, { s: t.s })); }
+
+// uppdragssaker: läggs sist så att alla andra saker behåller sina nummer i gamla sparfiler
+const fynd = (type, q, x0, z0) => { for (let i = 0; i < 400; i++) { const R = Math.sqrt(i) * .5, a = i * 2.4, x = x0 + Math.cos(a) * R, z = z0 + Math.sin(a) * R; if (free(x, z, .9) && waterDist(x, z) > 1 && slopeAt(x, z) < .6 && !items.some(t => Math.hypot(t.x - x, t.z - z) < 1.6)) return put(type, 'fynd', x, z, { q }); } };
+fynd('boll', 'boll', -4, 47); fynd('brev', 'brev', -62, -5); fynd('brev', 'brev', 43, 56); fynd('brev', 'brev', -8, -24);
+// röj runt de två stora platserna
+for (const s of [TORN, BO]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
+solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 });
+
+// ---------- Vägsökning (1 m rutnät) ----------
+const G = SIZE; export const block = new Uint8Array(G * G);
+const ix = v => clamp(Math.floor(v + HALF), 0, G - 1);
+const mark = (x, z, r) => { for (let j = ix(z - r); j <= ix(z + r); j++) for (let i = ix(x - r); i <= ix(x + r); i++) if (Math.hypot(i + .5 - HALF - x, j + .5 - HALF - z) < r) block[j * G + i] = 1; };
+for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF, z = j + .5 - HALF; if (Math.max(Math.abs(x), Math.abs(z)) > 101 || depthAt(x, z) > .62 || slopeAt(x, z) > 1.35) block[j * G + i] = 1; }
+solid.forEach(s => mark(s.x, s.z, s.r + .35));
+const hashG = new Map(), hk = (x, z) => (Math.floor(x / 4) + 50) * 200 + Math.floor(z / 4) + 50;
+const addSolid = s => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = hk(s.x + a * 4, s.z + b * 4); (hashG.get(k) || hashG.set(k, []).get(k)).push(s); } };
+solid.forEach(addSolid);
+export const addRect = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + .01; x += .5) for (let z = z0; z <= z1 + .01; z += .5) { addSolid({ x, z, r: .4 }); mark(x, z, .8); } };
+export const addCircle = (x, z, r) => { addSolid({ x, z, r }); mark(x, z, r + .35); };
+export const removeSolid = (x, z) => { for (const l of hashG.values()) for (let i = l.length; i--;) if (l[i].x === x && l[i].z === z) l.splice(i, 1); for (let j = ix(z - 1); j <= ix(z + 1); j++) for (let i = ix(x - 1); i <= ix(x + 1); i++) if (depthAt(i + .5 - HALF, j + .5 - HALF) < .6) block[j * G + i] = 0; };
+export const blocked = (x, z) => block[ix(z) * G + ix(x)] === 1;
+// flytta med kollision; ger tillbaka ny punkt
+export function slide(x, z, nx, nz, r = .28) {
+  for (const s of hashG.get(hk(nx, nz)) || []) { const dx = nx - s.x, dz = nz - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 1e-4) { nx = s.x + dx / d * m; nz = s.z + dz / d * m; } }
+  const bad = (a, b) => depthAt(a, b) > .72 || Math.max(Math.abs(a), Math.abs(b)) > 102 || (slopeAt(a, b) > 1.5 && heightAt(a, b) > heightAt(x, z));
+  if (bad(nx, nz)) { if (!bad(nx, z)) nz = z; else if (!bad(x, nz)) nx = x; else return [x, z]; }
+  return [nx, nz];
+}
+const gS = new Float32Array(G * G), from = new Int32Array(G * G), st = new Uint32Array(G * G); let run = 0;
+const los = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .35); for (let i = 1; i < n; i++) if (blocked(lerp(x0, x1, i / n), lerp(z0, z1, i / n))) return false; return true; };
+export function findPath(x0, z0, x1, z1) {
+  let gi = ix(x1), gj = ix(z1);
+  if (block[gj * G + gi]) { let b = 1e9, q = null; for (let r = 1; r < 14 && !q; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = gi + i, c = gj + j; if (a < 0 || c < 0 || a >= G || c >= G || block[c * G + a]) continue; const d = Math.hypot(a + .5 - HALF - x1, c + .5 - HALF - z1) + .02 * Math.hypot(a + .5 - HALF - x0, c + .5 - HALF - z0); if (d < b) { b = d; q = [a, c]; } } if (!q) return null; [gi, gj] = q; x1 = gi + .5 - HALF; z1 = gj + .5 - HALF; }
+  if (los(x0, z0, x1, z1)) return [[x1, z1]];
+  const s = ix(z0) * G + ix(x0), e = gj * G + gi, heap = [[0, s]]; run++; gS[s] = 0; st[s] = run; from[s] = -1; let best = s, bh = 1e9, cnt = 0;
+  const push = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= n[0]) break; heap[i] = heap[p]; i = p; } heap[i] = n; };
+  const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[i] = heap[c]; i = c; } heap[i] = l; } return t; };
+  while (heap.length && cnt++ < 45000) {
+    const c = pop()[1]; if (c === e) { best = e; break; } const ci = c % G, cj = c / G | 0;
+    for (let k = 0; k < 8; k++) {
+      const di = [1, -1, 0, 0, 1, 1, -1, -1][k], dj = [0, 0, 1, -1, 1, -1, 1, -1][k], i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= G || j >= G) continue;
+      const n = j * G + i; if (block[n] || (k > 3 && (block[cj * G + i] || block[j * G + ci]))) continue;
+      const g = gS[c] + (k > 3 ? 1.414 : 1); if (st[n] === run && gS[n] <= g) continue;
+      st[n] = run; gS[n] = g; from[n] = c; const h = Math.hypot(i - gi, j - gj); if (h < bh) { bh = h; best = n; } push([g + h, n]);
+    }
+  }
+  const pts = []; for (let c = best; c !== -1; c = from[c]) pts.push([c % G + .5 - HALF, (c / G | 0) + .5 - HALF]); pts.reverse(); if (best === e) pts.push([x1, z1]);
+  const out = []; let a = [x0, z0], i = 0; while (i < pts.length) { let j = Math.min(pts.length - 1, i + 24); while (j > i && !los(a[0], a[1], pts[j][0], pts[j][1])) j--; out.push(a = pts[j]); i = j + 1; } return out;
+}
