@@ -12,6 +12,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;background:#1b262a;color:#f1ead8;color-scheme:dark;font:500 16px/1.4 'Barlow Semi Condensed','Arial Narrow',sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 48%,#0a1216a8 105%)}
+#lys{position:fixed;right:14px;top:206px;width:56px;height:56px;padding:0;border-radius:50%;border:0;background:radial-gradient(circle closest-side,#33413a,#121a1a 84%,#0000 86%),conic-gradient(#ffe89a var(--f,0%),#6b5a34 0);box-shadow:0 3px 14px #0009}#lys img{width:42px;height:42px;display:block;margin:4px auto 0}#lys b{position:absolute;right:-4px;bottom:-3px;min-width:22px;height:22px;line-height:20px;border-radius:11px;background:#161c1c;border:1.5px solid #b79b5c;font-size:14px;text-align:center}#lys.slut img{filter:grayscale(1) brightness(.6)}#lys.pa{box-shadow:0 0 22px 6px #ffe89a88}#lys.nu{animation:lit 1.3s ease-in-out infinite}
 #orb.drain{outline:2px solid #8fa4ff;animation:dr 1.6s ease-in-out infinite}@keyframes dr{50%{box-shadow:0 0 20px 6px #4a62d8}}
 #fade{position:fixed;inset:0;background:#070b10;opacity:0;pointer-events:none;transition:opacity 1s}#fade.on{opacity:1}
 h1,h2,h3,#place,#disc,#gname{font-family:'Grenze Gotisch','UnifrakturCook',Georgia,serif;font-weight:500;margin:0;line-height:1.05}
@@ -55,7 +56,7 @@ button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}button:active{
 #card{place-items:center;overflow:auto;padding:20px}#card>div{width:min(380px,100%);text-align:center}#card img{width:132px;height:132px;border-radius:50%;border:4px solid #c89b50;outline:3px solid #1a1209;box-shadow:0 0 34px #ffd98a55;background:radial-gradient(circle at 50% 35%,#8fb09a,#2c463e 70%);margin-bottom:8px}#card h2{font-size:42px}#card h2::after{content:'';display:block;height:9px;margin:8px auto 0;width:190px;background:linear-gradient(90deg,#0000,#c89b50 30%,#0000 44% 56%,#c89b50 70%,#0000) center/100% 1.5px no-repeat,conic-gradient(from 45deg at 50% 50%,#7ff0dc 0 0) center/9px 9px no-repeat;clip-path:polygon(0 40%,47.6% 40%,50% 0,52.4% 40%,100% 40%,100% 60%,52.4% 60%,50% 100%,47.6% 60%,0 60%)}#card p{margin:10px 0 18px;white-space:pre-line}#cok{width:100%}#ck{color:#8dffe0}
 @media(max-width:400px){#pets button{width:52px}#pets img{width:46px;height:46px}#orb,#bag{width:68px;height:68px}#pets{gap:5px}}
 @media(max-height:480px){#panel{max-height:94vh}#card img{width:72px;height:72px}#title{padding-block:14px 18px}h1{font-size:46px;max-width:none}#mapw,#map{width:88px}#map{height:88px}#say{bottom:80px}#gname{font-size:22px}}
-@media(prefers-reduced-motion:reduce){#say,#say .ord,#orb.puls{animation:none}.gain,#disc{animation-timing-function:step-end}#orb.drain{animation:none}#pets .lit{animation:none;box-shadow:0 0 18px 4px #ffcf5e}}
+@media(prefers-reduced-motion:reduce){#say,#say .ord,#orb.puls{animation:none}.gain,#disc{animation-timing-function:step-end}#orb.drain{animation:none}#pets .lit,#lys.nu{animation:none;box-shadow:0 0 18px 4px #ffcf5e}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head><body>
@@ -63,6 +64,7 @@ button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}button:active{
 <div id="hud">
  <div id="goal" hidden><button id="ginfo"><span id="gk">Valt uppdrag</span><span id="gname"></span><span id="gwait"></span><span id="gchips"></span></button><button id="gbuild" class="go" hidden>Bygg</button><button id="gother" hidden title="Byt till det här uppdraget"></button></div>
  <div id="mapw"><button id="mapb" aria-label="Öppna kartan"><canvas id="map" width="224" height="224"></canvas></button><div id="place"></div><div id="time"></div></div>
+ <button id="lys" hidden><img alt=""><b></b></button>
  <div id="gains"></div><div id="disc" hidden></div>
  <div id="say" role="status" hidden></div>
  <button id="orb"><div id="orbg"></div><div id="orbf"></div><span><span id="orbn"></span>Glimmer</span></button>

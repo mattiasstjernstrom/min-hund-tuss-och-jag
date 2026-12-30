@@ -17,13 +17,14 @@ export const fbm = (x, y, o = 4) => { let s = 0, a = .5, n = 0; for (let k = 0; 
 // ---------- Platser ----------
 export const CAMP = { fire: [0, 0], hammock: [-6, -.5], cabin: [5.5, -7], stump: [3.6, 1.6] };
 // Stora lyktan på Trollkullen och korpens gamla träd
-export const TORN = { x: -73, z: -62, r: 4.5 }, BO = { x: 61, z: -67, r: 2.6 };
+export const TORN = { x: -73, z: -62, r: 4.5 }, BO = { x: 61, z: -67, r: 2.6 }, HAX = { x: -68, z: 46.6, r: 4.6 }; // HAX: häxans plats där bäcken börjar, ovanför vattenfallet
 export const LAKES = [
   { x: 6, z: -36, r: 14, y: 1.0, name: 'Spegeltjärnen' },
   { x: 68, z: 14, r: 23, y: .2, name: 'Storsjön' },
   { x: -14, z: 62, r: 16, y: .8, name: 'Näckrosgölen' },
 ];
 export const PLACES = [
+  { x: HAX.x, z: HAX.z, r: 9, name: 'Häxans källa' },
   { x: 0, z: 0, r: 13, name: 'Gläntan' },
   { x: -62, z: -8, r: 14, name: 'Stenringen' },
   { x: 40, z: 52, r: 22, name: 'Björkdungen' },
@@ -168,7 +169,7 @@ seekSpots(7, 20, 80, 14, dry, (x, z) => put('stjarna', 'dig', x, z));
 const fynd = (type, q, x0, z0) => { for (let i = 0; i < 400; i++) { const R = Math.sqrt(i) * .5, a = i * 2.4, x = x0 + Math.cos(a) * R, z = z0 + Math.sin(a) * R; if (free(x, z, .9) && waterDist(x, z) > 1 && slopeAt(x, z) < .6 && !items.some(t => Math.hypot(t.x - x, t.z - z) < 1.6)) return put(type, 'fynd', x, z, { q }); } };
 fynd('boll', 'boll', -4, 47); fynd('brev', 'brev', -62, -5); fynd('brev', 'brev', 43, 56); fynd('brev', 'brev', -8, -24);
 // röj runt de två stora platserna
-for (const s of [TORN, BO]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
+for (const s of [TORN, BO, HAX]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
 solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 });
 
 // ---------- Vägsökning (1 m rutnät) ----------
