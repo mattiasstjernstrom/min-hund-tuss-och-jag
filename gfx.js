@@ -245,7 +245,7 @@ export function water() {
       #endif
       vec3 n=normalize(vec3((a-.5)*.5,1.,(b-.5)*.5)); vec3 v=normalize(cameraPosition-w); float fr=pow(1.-max(dot(n,v),0.),3.);
       vec3 c=mix(vec3(.13,.22,.17),vec3(.012,.062,.078),smoothstep(0.,1.1,d))*uAmb; c=mix(c,uSky,.05+fr*.6); vec3 hv=normalize(uSun+v); c+=uSunC*pow(max(dot(n,hv),0.),260.)*.3;
-      float rip=smoothstep(.08,.0,abs(fract(d*3.2-uT*.16)-.5)-.36+b*.14)*smoothstep(.42,.05,d); float foam=smoothstep(.1,.015,d+(a-.5)*.09)*.55+rip*.16+smoothstep(.56,.72,a*.6+b*.5+steep*.55)*clamp(steep*2.2,0.,1.); c=mix(c,vec3(.62,.7,.68)*uAmb,clamp(foam,0.,.85));
+      float rip=smoothstep(.08,.0,abs(fract(d*3.2-uT*.16)-.5)-.36+b*.14)*smoothstep(.42,.05,d); float foam=smoothstep(.1,.015,d+(a-.5)*.09)*.55+rip*.16+smoothstep(.56,.72,a*.6+b*.5+steep*.06)*clamp(steep*2.2,0.,1.); c=mix(c,vec3(.62,.7,.68)*uAmb,clamp(foam,0.,.85));
       gl_FragColor=vec4(mix(c,fogC,smoothstep(fogR.x,fogR.y,vD)),mix(.5,.95,smoothstep(.0,.7,d))*smoothstep(-.02,.05,d)+foam*.3);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

@@ -172,6 +172,20 @@ fynd('boll', 'boll', -4, 47); fynd('brev', 'brev', -62, -5); fynd('brev', 'brev'
 for (const s of [TORN, BO, HAX]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
 solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 });
 
+// ---------- Bäckarnas väg ner till sjöarna ----------
+// Marken sjunker mot sjöarna, så bäcken och dess stränder får sjunka i samma takt. Görs efter placeringen så att alla saker behåller sina platser och nummer.
+const FALL = [12, 13, 8]; // meter från stranden där forsen börjar
+const lakeD = (l, x, z) => { const a = Math.atan2(z - l.z, x - l.x); return Math.hypot(x - l.x, z - l.z) - l.r * (1 + .16 * Math.sin(a * 2 + l.x) + .09 * Math.sin(a * 3 + l.z)); };
+for (const s of STREAMS) { let w = 99; s.y = s.y.map((y, i) => { LAKES.forEach((l, k) => { y = lerp(l.y, y, smooth(1, FALL[k], lakeD(l, ...s.p[i]))); }); return w = Math.min(w, y); }); }
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const x = i * CELL - HALF, z = j * CELL - HALF, k = j * N + i, L = LAKES.map(l => [l, lakeD(l, x, z)]).find(q => q[1] < 26); if (!L) continue;
+  let best = 99, by = 0; for (const s of STREAMS) { const [d, y] = near(s.p, x, z, s.y); if (d < best) { best = d; by = y; } } if (best >= 11) continue;
+  const [l, d] = L; let h = base(x, z); if (d < 13) h = d < 0 ? l.y - Math.min(2.4, -d * .3) + .02 : lerp(lerp(l.y, l.y + .3, smooth(0, 1.5, d)), h, smooth(1, 13, d));
+  if (d >= 0) h = lerp(by + .22, h, Math.max(smooth(1.6, 11, best), smooth(1.5, 0, d))); if (best < 2.1) h = Math.min(h, lerp(by - .42, by + .22, smooth(.5, 2.1, best)));
+  if (dPath[k] < 3 && dWater[k] > 2) h -= .1 * (1 - smooth(.6, 2.4, dPath[k])); H[k] = h; wLevel[k] = d < .5 ? l.y : best < 1.6 ? by : -99;
+}
+for (const k in props) if (k !== 'lily') for (const o of props[k]) o.y = heightAt(o.x, o.z); for (const o of items) o.y = heightAt(o.x, o.z);
+
 // ---------- Vägsökning (1 m rutnät) ----------
 const G = SIZE; export const block = new Uint8Array(G * G);
 const ix = v => clamp(Math.floor(v + HALF), 0, G - 1);
@@ -194,11 +208,22 @@ export function slide(x, z, nx, nz, r = .28) {
 }
 const gS = new Float32Array(G * G), from = new Int32Array(G * G), st = new Uint32Array(G * G); let run = 0;
 const los = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .35); for (let i = 1; i < n; i++) if (blocked(lerp(x0, x1, i / n), lerp(z0, z1, i / n))) return false; return true; };
+// närmaste fria ruta. fri: extra villkor
+export function ledig(x, z, R = 8, fri = () => true) { const a = ix(x), c = ix(z); let b = 1e9, q = null; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const u = a + i, v = c + j; if (u < 0 || v < 0 || u >= G || v >= G || block[v * G + u] || !fri(v * G + u)) continue; const X = u + .5 - HALF, Z = v + .5 - HALF, d = Math.hypot(X - x, Z - z); if (d < b) { b = d; q = [X, Z]; } } return q; }
+// alla rutor som går att nå från gläntan
+export function nabart() { const m = new Uint8Array(G * G), q = [ix(3) * G + ix(0)]; m[q[0]] = 1; while (q.length) { const c = q.pop(), i = c % G, j = c / G | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, n = v * G + u; if (u < 0 || v < 0 || u >= G || v >= G || m[n] || block[n]) continue; m[n] = 1; q.push(n); } } return m; }
+// sitter man fast? null = nej, annars närmaste ruta med väg hem. Den som står intill ett träd kan gå runt och räknas inte
+export function fast(x, z) {
+  if (!blocked(x, z)) return null; const m = nabart();
+  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const u = ix(x) + i, v = ix(z) + j; if (u < 0 || v < 0 || u >= G || v >= G || !m[v * G + u]) continue; const X = u + .5 - HALF, Z = v + .5 - HALF; let a = x, b = z; for (let k = 0; k < 60; k++) { const d = Math.hypot(X - a, Z - b); if (d < .4) return null; [a, b] = slide(a, b, a + (X - a) / d * .12, b + (Z - b) / d * .12); } }
+  return ledig(x, z, 14, k => m[k]);
+}
+export const ruta = (x, z) => ix(z) * G + ix(x);
 export function findPath(x0, z0, x1, z1) {
   let gi = ix(x1), gj = ix(z1);
   if (block[gj * G + gi]) { let b = 1e9, q = null; for (let r = 1; r < 14 && !q; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = gi + i, c = gj + j; if (a < 0 || c < 0 || a >= G || c >= G || block[c * G + a]) continue; const d = Math.hypot(a + .5 - HALF - x1, c + .5 - HALF - z1) + .02 * Math.hypot(a + .5 - HALF - x0, c + .5 - HALF - z0); if (d < b) { b = d; q = [a, c]; } } if (!q) return null; [gi, gj] = q; x1 = gi + .5 - HALF; z1 = gj + .5 - HALF; }
   if (los(x0, z0, x1, z1)) return [[x1, z1]];
-  const s = ix(z0) * G + ix(x0), e = gj * G + gi, heap = [[0, s]]; run++; gS[s] = 0; st[s] = run; from[s] = -1; let best = s, bh = 1e9, cnt = 0;
+  if (blocked(x0, z0)) { const f = ledig(x0, z0, 5); if (f) [x0, z0] = f; } const s = ix(z0) * G + ix(x0), e = gj * G + gi, heap = [[0, s]]; run++; gS[s] = 0; st[s] = run; from[s] = -1; let best = s, bh = 1e9, cnt = 0;
   const push = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= n[0]) break; heap[i] = heap[p]; i = p; } heap[i] = n; };
   const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[i] = heap[c]; i = c; } heap[i] = l; } return t; };
   while (heap.length && cnt++ < 45000) {
