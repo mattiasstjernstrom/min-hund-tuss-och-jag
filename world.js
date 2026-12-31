@@ -101,10 +101,23 @@ const samp = (A, x, z) => {
   const u = clamp((x + HALF) / CELL, 0, SEG - .001), v = clamp((z + HALF) / CELL, 0, SEG - .001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * N + i;
   return lerp(lerp(A[k], A[k + 1], f), lerp(A[k + N], A[k + N + 1], f), g);
 };
-export const heightAt = (x, z) => samp(H, x, z);
-export const waterDist = (x, z) => samp(dWater, x, z);
-export const pathDist = (x, z) => samp(dPath, x, z);
-export const waterAt = (x, z) => wLevel[Math.round((z + HALF) / CELL) * N + Math.round((x + HALF) / CELL)] ?? -99;
+// ---------- Staden bakom bergen: en egen plats långt österut i samma värld ----------
+// Allt i staden mäts i u (längs marknadsgatan, åt höger på skärmen) och v (mot kameran)
+export const STAD = { x: 400, z: 0 }, iStad = x => x > 200, Q2 = Math.SQRT1_2;
+export const till = (u, v) => [STAD.x + (u + v) * Q2, (v - u) * Q2], fran = (x, z) => [(x - STAD.x - z) * Q2, (x - STAD.x + z) * Q2];
+export const YTOR = [[-27, 27, -4.7, 7], [4, 7.4, -21, -4.7], [-13, 7.4, -27.5, -17.5]]; // gatan, gränden, bakgården
+export const inne = (u, v, m = 0) => YTOR.some(([a, b, c, d], i) => u > a + m && u < b - m && v > c + (i === 1 ? 0 : m) && v < d - (i === 1 ? -1 : m));
+// stadens inredning i [u, v]
+export const LYKTOR = [[25, -4.3], [18, 6.5], [15.4, -4.3], [9, 6.5], [3.4, -4.3], [-1, 6.5], [-6.2, -4.3], [-9.5, 6.5], [-14.6, -4.3]].sort((a, b) => b[0] - a[0]), SLACKTA = [[7, -9.5], [4.4, -15.5], [-2, -18], [-20.5, 6.4]];
+export const SIDA = [1.95, -2.95]; // försäljaren står bredvid sitt stånd
+export const STAND = [['bim', 20.2], ['alma', 11.6], ['lovisa', -1.4], ['gosta', -10]], TOVE = [-22, -3.35], EKA = [-9.4, -23.6], KORG = [6.2, 2.2], BRUNN = [-5.5, 4.4], VAGN = [13.5, 5.2], FRANS = [1.6, 4.6];
+export const BRATE = [[24, 6, 't', 1], [23.2, 6.3, 't', .9], [8.2, -4.1, 'l', .7, 0], [6.8, -7.2, 'l', .6, 0], [6.9, -13, 't', 1], [6.8, -13.8, 'l', .65, 0], [4.6, -11, 's'], [6.6, -26.6, 'l', .9, 0], [6.5, -26.6, 'l', .6, .9], [5.4, -26.8, 't', 1], [-12.3, -18.3, 'l', .8, 0], [-11.4, -18.2, 't', 1], [-12.2, -26.6, 't', .9], [-24.6, 6.2, 'l', .8, 0], [-25.5, 5.9, 't', 1], [-16, -4.1, 's'], [-15.5, 6.4, 's'], [18.2, -4.2, 's'], [13.6, -4.2, 't', .8]];
+export const plats = (x, z) => { const [u, v] = fran(x, z); return v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
+export const inom = (x, z) => iStad(x) ? inne(...fran(x, z), .3) : Math.abs(x) < 98 && Math.abs(z) < 98;
+export const heightAt = (x, z) => iStad(x) ? fran(x, z)[1] > 7.7 ? -6 : 0 : samp(H, x, z);
+export const waterDist = (x, z) => iStad(x) ? 99 : samp(dWater, x, z);
+export const pathDist = (x, z) => iStad(x) ? 99 : samp(dPath, x, z);
+export const waterAt = (x, z) => iStad(x) ? -99 : wLevel[clamp(Math.round((z + HALF) / CELL), 0, SEG) * N + clamp(Math.round((x + HALF) / CELL), 0, SEG)] ?? -99;
 export const depthAt = (x, z) => Math.max(0, waterAt(x, z) - heightAt(x, z));
 export const slopeAt = (x, z) => Math.hypot(heightAt(x + .7, z) - heightAt(x - .7, z), heightAt(x, z + .7) - heightAt(x, z - .7)) / 1.4;
 export const forest = (x, z) => smooth(.44, .6, fbm(x * .035 + 3, z * .035 + 8, 3) + smooth(85, 108, Math.max(Math.abs(x), Math.abs(z))) * .3);
@@ -168,6 +181,7 @@ seekSpots(7, 20, 80, 14, dry, (x, z) => put('stjarna', 'dig', x, z));
 // uppdragssaker: läggs sist så att alla andra saker behåller sina nummer i gamla sparfiler
 const fynd = (type, q, x0, z0) => { for (let i = 0; i < 400; i++) { const R = Math.sqrt(i) * .5, a = i * 2.4, x = x0 + Math.cos(a) * R, z = z0 + Math.sin(a) * R; if (free(x, z, .9) && waterDist(x, z) > 1 && slopeAt(x, z) < .6 && !items.some(t => Math.hypot(t.x - x, t.z - z) < 1.6)) return put(type, 'fynd', x, z, { q }); } };
 fynd('boll', 'boll', -4, 47); fynd('brev', 'brev', -62, -5); fynd('brev', 'brev', 43, 56); fynd('brev', 'brev', -8, -24);
+for (const [u, v] of [[-12, 4.6], [5.4, -12.5], [1.5, -20.5]]) put('lina', 'fynd', ...till(u, v), { q: 'pappa' });
 // röj runt de två stora platserna
 for (const s of [TORN, BO, HAX]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
 solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 });
@@ -187,21 +201,25 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
 for (const k in props) if (k !== 'lily') for (const o of props[k]) o.y = heightAt(o.x, o.z); for (const o of items) o.y = heightAt(o.x, o.z);
 
 // ---------- Vägsökning (1 m rutnät) ----------
-const G = SIZE; export const block = new Uint8Array(G * G);
+const G = SIZE, BL = [new Uint8Array(G * G), new Uint8Array(G * G)]; export { BL as rutnat }; let block = BL[0], ox = 0;
+const zon = x => { const s = iStad(x); block = BL[+s]; ox = s ? STAD.x : 0; }, iu = x => ix(x - ox); // rutnätet för den plats där x ligger
 const ix = v => clamp(Math.floor(v + HALF), 0, G - 1);
-const mark = (x, z, r) => { for (let j = ix(z - r); j <= ix(z + r); j++) for (let i = ix(x - r); i <= ix(x + r); i++) if (Math.hypot(i + .5 - HALF - x, j + .5 - HALF - z) < r) block[j * G + i] = 1; };
+const mark = (x, z, r) => { zon(x); for (let j = ix(z - r); j <= ix(z + r); j++) for (let i = iu(x - r); i <= iu(x + r); i++) if (Math.hypot(i + .5 - HALF + ox - x, j + .5 - HALF - z) < r) block[j * G + i] = 1; };
 for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF, z = j + .5 - HALF; if (Math.max(Math.abs(x), Math.abs(z)) > 101 || depthAt(x, z) > .62 || slopeAt(x, z) > 1.35) block[j * G + i] = 1; }
+for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) if (!inne(...fran(i + .5 - HALF + STAD.x, j + .5 - HALF), .38)) BL[1][j * G + i] = 1;
 solid.forEach(s => mark(s.x, s.z, s.r + .35));
 const hashG = new Map(), hk = (x, z) => (Math.floor(x / 4) + 50) * 200 + Math.floor(z / 4) + 50;
 const addSolid = s => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = hk(s.x + a * 4, s.z + b * 4); (hashG.get(k) || hashG.set(k, []).get(k)).push(s); } };
 solid.forEach(addSolid);
 export const addRect = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + .01; x += .5) for (let z = z0; z <= z1 + .01; z += .5) { addSolid({ x, z, r: .4 }); mark(x, z, .8); } };
 export const addCircle = (x, z, r) => { addSolid({ x, z, r }); mark(x, z, r + .35); };
-export const removeSolid = (x, z) => { for (const l of hashG.values()) for (let i = l.length; i--;) if (l[i].x === x && l[i].z === z) l.splice(i, 1); for (let j = ix(z - 1); j <= ix(z + 1); j++) for (let i = ix(x - 1); i <= ix(x + 1); i++) if (depthAt(i + .5 - HALF, j + .5 - HALF) < .6) block[j * G + i] = 0; };
-export const blocked = (x, z) => block[ix(z) * G + ix(x)] === 1;
+export const removeSolid = (x, z) => { for (const l of hashG.values()) for (let i = l.length; i--;) if (l[i].x === x && l[i].z === z) l.splice(i, 1); zon(x); for (let j = ix(z - 1); j <= ix(z + 1); j++) for (let i = ix(x - 1); i <= ix(x + 1); i++) if (depthAt(i + .5 - HALF, j + .5 - HALF) < .6) block[j * G + i] = 0; };
+export const blocked = (x, z) => { zon(x); return block[ix(z) * G + iu(x)] === 1; };
+{ const c = (u, v, r) => addCircle(...till(u, v), r); for (const [, u] of [...STAND, ['tove', TOVE[0]]]) for (let i = -3; i < 4; i++) { c(u + i * .42, -3.2, .3); c(u + i * .42, -4.1, .4); if (!i) c(u + SIDA[0], SIDA[1], .32); } for (const [u, v] of [...LYKTOR, ...SLACKTA]) c(u, v, .14); for (const [u, v, k, s = .6] of BRATE) c(u, v, k === 'l' ? s * .6 : .32); c(...KORG, .55); c(...BRUNN, 1.05); c(...FRANS, .35); for (const i of [-.7, 0, .7]) c(VAGN[0] + i, VAGN[1], .65); for (let i = -2; i < 3; i++) c(EKA[0] + i * .52, EKA[1] + i * .3, .62); for (const u of [-6.4, -1]) c(u, -26.8, .12); }
 // flytta med kollision; ger tillbaka ny punkt
 export function slide(x, z, nx, nz, r = .28) {
   for (const s of hashG.get(hk(nx, nz)) || []) { const dx = nx - s.x, dz = nz - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 1e-4) { nx = s.x + dx / d * m; nz = s.z + dz / d * m; } }
+  if (iStad(x)) { const [u, v] = fran(nx, nz), [a, b] = fran(x, z); return inne(u, v, .3) ? [nx, nz] : inne(u, b, .3) ? till(u, b) : inne(a, v, .3) ? till(a, v) : [x, z]; }
   const bad = (a, b) => depthAt(a, b) > .72 || Math.max(Math.abs(a), Math.abs(b)) > 102 || (slopeAt(a, b) > 1.5 && heightAt(a, b) > heightAt(x, z));
   if (bad(nx, nz)) { if (!bad(nx, z)) nz = z; else if (!bad(x, nz)) nx = x; else return [x, z]; }
   return [nx, nz];
@@ -209,21 +227,22 @@ export function slide(x, z, nx, nz, r = .28) {
 const gS = new Float32Array(G * G), from = new Int32Array(G * G), st = new Uint32Array(G * G); let run = 0;
 const los = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .35); for (let i = 1; i < n; i++) if (blocked(lerp(x0, x1, i / n), lerp(z0, z1, i / n))) return false; return true; };
 // närmaste fria ruta. fri: extra villkor
-export function ledig(x, z, R = 8, fri = () => true) { const a = ix(x), c = ix(z); let b = 1e9, q = null; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const u = a + i, v = c + j; if (u < 0 || v < 0 || u >= G || v >= G || block[v * G + u] || !fri(v * G + u)) continue; const X = u + .5 - HALF, Z = v + .5 - HALF, d = Math.hypot(X - x, Z - z); if (d < b) { b = d; q = [X, Z]; } } return q; }
-// alla rutor som går att nå från gläntan
-export function nabart() { const m = new Uint8Array(G * G), q = [ix(3) * G + ix(0)]; m[q[0]] = 1; while (q.length) { const c = q.pop(), i = c % G, j = c / G | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, n = v * G + u; if (u < 0 || v < 0 || u >= G || v >= G || m[n] || block[n]) continue; m[n] = 1; q.push(n); } } return m; }
+export function ledig(x, z, R = 8, fri = () => true) { zon(x); const a = iu(x), c = ix(z); let b = 1e9, q = null; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const u = a + i, v = c + j; if (u < 0 || v < 0 || u >= G || v >= G || block[v * G + u] || !fri(v * G + u)) continue; const X = u + .5 - HALF + ox, Z = v + .5 - HALF, d = Math.hypot(X - x, Z - z); if (d < b) { b = d; q = [X, Z]; } } return q; }
+// alla rutor som går att nå från gläntan, eller från stadsporten
+export function nabart(x = 0) { const s = iStad(x) ? till(24, 2) : [0, 3]; zon(s[0]); const m = new Uint8Array(G * G), q = [ix(s[1]) * G + iu(s[0])]; m[q[0]] = 1; while (q.length) { const c = q.pop(), i = c % G, j = c / G | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, n = v * G + u; if (u < 0 || v < 0 || u >= G || v >= G || m[n] || block[n]) continue; m[n] = 1; q.push(n); } } return m; }
 // sitter man fast? null = nej, annars närmaste ruta med väg hem. Den som står intill ett träd kan gå runt och räknas inte
 export function fast(x, z) {
-  if (!blocked(x, z)) return null; const m = nabart();
-  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const u = ix(x) + i, v = ix(z) + j; if (u < 0 || v < 0 || u >= G || v >= G || !m[v * G + u]) continue; const X = u + .5 - HALF, Z = v + .5 - HALF; let a = x, b = z; for (let k = 0; k < 60; k++) { const d = Math.hypot(X - a, Z - b); if (d < .4) return null; [a, b] = slide(a, b, a + (X - a) / d * .12, b + (Z - b) / d * .12); } }
+  if (!blocked(x, z)) return null; const m = nabart(x); zon(x);
+  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const u = iu(x) + i, v = ix(z) + j; if (u < 0 || v < 0 || u >= G || v >= G || !m[v * G + u]) continue; const X = u + .5 - HALF + ox, Z = v + .5 - HALF; let a = x, b = z; for (let k = 0; k < 60; k++) { const d = Math.hypot(X - a, Z - b); if (d < .4) return null; [a, b] = slide(a, b, a + (X - a) / d * .12, b + (Z - b) / d * .12); } }
   return ledig(x, z, 14, k => m[k]);
 }
-export const ruta = (x, z) => ix(z) * G + ix(x);
+export const ruta = (x, z) => { zon(x); return ix(z) * G + iu(x); };
 export function findPath(x0, z0, x1, z1) {
-  let gi = ix(x1), gj = ix(z1);
-  if (block[gj * G + gi]) { let b = 1e9, q = null; for (let r = 1; r < 14 && !q; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = gi + i, c = gj + j; if (a < 0 || c < 0 || a >= G || c >= G || block[c * G + a]) continue; const d = Math.hypot(a + .5 - HALF - x1, c + .5 - HALF - z1) + .02 * Math.hypot(a + .5 - HALF - x0, c + .5 - HALF - z0); if (d < b) { b = d; q = [a, c]; } } if (!q) return null; [gi, gj] = q; x1 = gi + .5 - HALF; z1 = gj + .5 - HALF; }
+  if (iStad(x0) !== iStad(x1)) return null; zon(x0); // olika platser: ingen väg till fots
+  let gi = iu(x1), gj = ix(z1);
+  if (block[gj * G + gi]) { let b = 1e9, q = null; for (let r = 1; r < 14 && !q; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = gi + i, c = gj + j; if (a < 0 || c < 0 || a >= G || c >= G || block[c * G + a]) continue; const d = Math.hypot(a + .5 - HALF + ox - x1, c + .5 - HALF - z1) + .02 * Math.hypot(a + .5 - HALF + ox - x0, c + .5 - HALF - z0); if (d < b) { b = d; q = [a, c]; } } if (!q) return null; [gi, gj] = q; x1 = gi + .5 - HALF + ox; z1 = gj + .5 - HALF; }
   if (los(x0, z0, x1, z1)) return [[x1, z1]];
-  if (blocked(x0, z0)) { const f = ledig(x0, z0, 5); if (f) [x0, z0] = f; } const s = ix(z0) * G + ix(x0), e = gj * G + gi, heap = [[0, s]]; run++; gS[s] = 0; st[s] = run; from[s] = -1; let best = s, bh = 1e9, cnt = 0;
+  if (blocked(x0, z0)) { const f = ledig(x0, z0, 5); if (f) [x0, z0] = f; } const s = ix(z0) * G + iu(x0), e = gj * G + gi, heap = [[0, s]]; run++; gS[s] = 0; st[s] = run; from[s] = -1; let best = s, bh = 1e9, cnt = 0;
   const push = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= n[0]) break; heap[i] = heap[p]; i = p; } heap[i] = n; };
   const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[i] = heap[c]; i = c; } heap[i] = l; } return t; };
   while (heap.length && cnt++ < 45000) {
@@ -235,6 +254,6 @@ export function findPath(x0, z0, x1, z1) {
       st[n] = run; gS[n] = g; from[n] = c; const h = Math.hypot(i - gi, j - gj); if (h < bh) { bh = h; best = n; } push([g + h, n]);
     }
   }
-  const pts = []; for (let c = best; c !== -1; c = from[c]) pts.push([c % G + .5 - HALF, (c / G | 0) + .5 - HALF]); pts.reverse(); if (best === e) pts.push([x1, z1]);
+  const pts = []; for (let c = best; c !== -1; c = from[c]) pts.push([c % G + .5 - HALF + ox, (c / G | 0) + .5 - HALF]); pts.reverse(); if (best === e) pts.push([x1, z1]);
   const out = []; let a = [x0, z0], i = 0; while (i < pts.length) { let j = Math.min(pts.length - 1, i + 24); while (j > i && !los(a[0], a[1], pts[j][0], pts[j][1])) j--; out.push(a = pts[j]); i = j + 1; } return out;
 }
