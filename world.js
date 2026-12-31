@@ -114,7 +114,10 @@ export const STAND = [['bim', 20.2], ['alma', 11.6], ['lovisa', -1.4], ['gosta',
 export const BRATE = [[24, 6, 't', 1], [23.2, 6.3, 't', .9], [8.2, -4.1, 'l', .7, 0], [6.8, -7.2, 'l', .6, 0], [6.9, -13, 't', 1], [6.8, -13.8, 'l', .65, 0], [4.6, -11, 's'], [6.6, -26.6, 'l', .9, 0], [6.5, -26.6, 'l', .6, .9], [5.4, -26.8, 't', 1], [-12.3, -18.3, 'l', .8, 0], [-11.4, -18.2, 't', 1], [-12.2, -26.6, 't', .9], [-24.6, 6.2, 'l', .8, 0], [-25.5, 5.9, 't', 1], [-16, -4.1, 's'], [-15.5, 6.4, 's'], [18.2, -4.2, 's'], [13.6, -4.2, 't', .8]];
 export const plats = (x, z) => { const [u, v] = fran(x, z); return v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
 export const inom = (x, z) => iStad(x) ? inne(...fran(x, z), .3) : Math.abs(x) < 98 && Math.abs(z) < 98;
-export const heightAt = (x, z) => iStad(x) ? fran(x, z)[1] > 7.7 ? -6 : 0 : samp(H, x, z);
+// den torra ån söder om muren, och de flata stenarna man går över på
+export const STENAR = [[14, 8.7], [14.5, 9.8], [13.8, 10.9], [14.4, 12], [13.9, 13.1], [14.3, 14.2]];
+export const botten = (u, v) => v < 7.7 ? 0 : lerp(-1.75 - .3 * smooth(8, 10.6, v), -.35, smooth(12.4, 16, v));
+export const heightAt = (x, z) => iStad(x) ? botten(...fran(x, z)) : samp(H, x, z);
 export const waterDist = (x, z) => iStad(x) ? 99 : samp(dWater, x, z);
 export const pathDist = (x, z) => iStad(x) ? 99 : samp(dPath, x, z);
 export const waterAt = (x, z) => iStad(x) ? -99 : wLevel[clamp(Math.round((z + HALF) / CELL), 0, SEG) * N + clamp(Math.round((x + HALF) / CELL), 0, SEG)] ?? -99;
