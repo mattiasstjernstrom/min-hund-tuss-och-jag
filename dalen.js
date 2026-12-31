@@ -52,12 +52,12 @@ function flode() {
   const n = 18, P = [], A = [], I = [], F = W.FARA, R = []; let l = 0; const rad = (u, v, x, y, b) => R.push([u, v, x, y, b]);
   for (let v = -21.2; v < F.at(-1)[1] - .3; v += .7) rad(-61, v, 0, 1, 5.4);
   for (let i = F.length - 1; i > 0; i--) for (let k = 0; k < 2; k++) { const p = F[i], q = F[i - 1], t = k / 2, L = Math.hypot(q[0] - p[0], q[1] - p[1]), v = lerp(p[1], q[1], t); rad(lerp(p[0], q[0], t), v, (q[0] - p[0]) / L, (q[1] - p[1]) / L, lerp(4.4, 5.4, smooth(-9, -14, v))); }
-  for (let u = -22; u < 57; u += 1.1) rad(u, 11.6, 1, 0, 4.4);
+  for (let u = -22; u < 149; u += 1.1) rad(u, 11.6, 1, 0, 4.4);
   R.forEach(([u, v, x, y, b], i) => { if (i) l += Math.hypot(u - R[i - 1][0], v - R[i - 1][1]); for (let j = 0; j <= n; j++) { const o = (j / n * 2 - 1) * b, U = u - y * o, V2 = Math.max(v + x * o, U > -36.5 ? 7.7 : -99), h = W.niva(U, V2); P.push(U, h, V2); A.push(Math.max(0, l - 5), o, h - W.botten(U, V2), 0); if (i && j) { const q = i * (n + 1) + j; I.push(q, q - 1, q - n - 1, q - 1, q - n - 2, q - n - 1); } } });
   // strålen: i rännan, över kanten och ner
   const s = [[.36, -23.1], [.3, -22.3], [.21, -21.3], [.12, -20.25], [.05, -20.02], [-.14, -19.84], [-.42, -19.72], [-.68, -19.64]], b0 = P.length / 3; s.forEach(([y, v], i) => { for (let j = 0; j < 3; j++) { P.push(-61 + (j - 1) * (i > 3 ? .15 + .03 * i : .17), y + (i > 3 && j === 1 ? .05 : 0), v + (i > 3 && j === 1 ? .06 : 0)); A.push(i * .55 - 4, (j - 1) * .2, .3, 1); if (i && j) { const q = b0 + i * 3 + j; I.push(q, q - 1, q - 3, q - 1, q - 4, q - 3); } } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); const uF = { value: -99 }, lj = W.LYKTOR.filter(q => q[1] > 0).map(q => q[0].toFixed(1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: G.U.uT, uNoise: G.U.uNoise, fogC: G.WU.fogC, fogR: G.WU.fogR, uF }, vertexShader: 'attribute vec4 a; uniform float uF; varying vec4 A; varying float vD; varying vec3 w; void main(){ A=a; vec3 p=position; float s=a.w>.5?0.:.34*(1.-smoothstep(0.,14.,uF-a.x)); p.y-=s; A.z-=s; w=p; vec4 m=modelViewMatrix*vec4(p,1.); vD=-m.z; gl_Position=projectionMatrix*m; }',
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); const uF = { value: -99 }, uH = { value: 0 }, lj = W.LYKTOR.filter(q => q[1] > 0).map(q => q[0].toFixed(1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: G.U.uT, uNoise: G.U.uNoise, fogC: G.WU.fogC, fogR: G.WU.fogR, uF, uH }, vertexShader: 'attribute vec4 a; uniform float uF,uH; varying vec4 A; varying float vD; varying vec3 w; void main(){ A=a; vec3 p=position; float s=a.w>.5?0.:.34*(1.-smoothstep(0.,14.,uF-a.x)); s-=uH*smoothstep(-36.,-24.,p.x)*(1.-a.w); p.y-=s; A.z-=s; w=p; vec4 m=modelViewMatrix*vec4(p,1.); vD=-m.z; gl_Position=projectionMatrix*m; }',
     fragmentShader: `varying vec4 A; varying float vD; varying vec3 w; uniform sampler2D uNoise; uniform float uT,uF; uniform vec3 fogC; uniform vec2 fogR; void main(){ float k=uF-A.x, st=A.w; vec2 f=vec2(A.x+(1.-st)*min(0.,w.z+16.2),A.y);
       float a=texture2D(uNoise,f*vec2(.07,.16)-vec2(uT*.085,0.)).g, b=texture2D(uNoise,f*vec2(.13,.29)-vec2(uT*.16,uT*.01)).g, c2=texture2D(uNoise,w.xz*.23+uT*.02).g; if(k<(a-.5)*3.+.4) discard;
       float d=A.z-.07*(1.-st); vec3 c=mix(vec3(.06,.14,.155),vec3(.016,.07,.105),smoothstep(0.,.36,d)); c+=vec3(.2,.3,.38)*smoothstep(.56,.74,a*.5+b*.5)*.55; c+=vec3(.03,.06,.075)*(b-.4);
@@ -68,7 +68,7 @@ function flode() {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` });
-  const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = -1; q.visible = false; q.uF = uF; return q;
+  const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = -1; q.visible = false; q.uF = uF; q.uH = uH; return q;
 }
 function dammen(l) { // stockar, ris och lera i en båge tvärs över fåran, och hyddan ute i tjärnen
   W.setSeed(311); const n = 34; for (let i = 0; i < n; i++) { const u = D.u - D.b + (i + .5) / n * D.b * 2, v = kron(u), y = kronY(u), b = Math.min(W.botten(u, v + 1.2), W.botten(u, v)); l.push([warp(S(9, 7), .35, 2), 0x2e251c, 0x5a4a38, at(u, lerp(b, y, .42), v, .5, (y - b) * .58, .85)]); }
