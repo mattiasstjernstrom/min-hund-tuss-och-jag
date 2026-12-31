@@ -16,6 +16,7 @@ export const sfx = {
   chest: () => { tone(150, 0, .22, .12, 'triangle', 240); hiss(.02, .12, .14, 500); [440, 587].forEach((f, i) => tone(f, .12 + i * .08, .4, .07, 'triangle')); hiss(1.3, .08, .2, 300); },
   woof: () => [0, .17].forEach(t => { tone(330, t, .1, .045, 'sawtooth', 170); hiss(t, .06, .025, 700); }),
   fiol: (f, v) => { tone(f, 0, .3, .035 * v, 'sawtooth'); tone(f * 2.003, .01, .24, .012 * v, 'triangle'); }, snark: v => { hiss(0, .9, .09 * v, 260, 1.6); hiss(1.15, .6, .04 * v, 900, 3); },
+  klocka: (v = 1) => [1, 2.76, 5.4, .5].forEach((m, i) => tone(660 * m, 0, [1.9, 1, .5, 1.4][i], [.09, .035, .018, .03][i] * v)), brus: (v = 1) => { hiss(0, 1.7, .1 * v, 520, .6); hiss(.7, 2, .08 * v, 780, .5); },
   mjau: () => { tone(560, 0, .2, .05, 'triangle', 940); tone(940, .19, .3, .045, 'triangle', 520); tone(1880, .19, .22, .01, 'sine', 1040); }, spinn: v => [0, .5].forEach((t, i) => hiss(t, .42, (i ? .07 : .1) * v, i ? 150 : 190, 2)),
   blubb: () => { const f = 130 + Math.random() * 120; tone(f, 0, .11, .06, 'sine', f * 2.1); }, lys: () => { hiss(0, .3, .06, 4200, 1.5); [880, 1175, 1568, 2093].forEach((f, i) => tone(f, .05 + i * .05, .7, .04)); },
   caw: () => [0, .24].forEach(t => { tone(620, t, .17, .05, 'sawtooth', 390); tone(1560, t, .14, .03, 'sine', 1150); hiss(t, .13, .035, 1500, 2); }), flap: () => hiss(0, .12, .06, 380), paper: () => [0, .09, .2].forEach(t => hiss(t, .08, .09, 3200, .8)),
