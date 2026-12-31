@@ -630,7 +630,7 @@ $('ga').onclick = () => { $('slut').hidden = true; document.body.classList.remov
 $('stanna').onclick = () => { $('slut').hidden = true; document.body.classList.remove('slutet'); kino.t = 0; P.still = 0; if (!has('resa')) { track('resa'); hud(); } say('Jag', 'I morgon, Tuss. I kväll sitter vi här.'); save(); };
 
 // ---------- Resan över bergen och staden ----------
-let T2 = null; const NAMN = { bim: 'Bim', alma: 'Alma', lovisa: 'Lovisa', gosta: 'Gösta', frans: 'Frans', tove: 'Tove', pappa: 'Pappa' };
+let T2 = null; const NAMN = { bim: 'Bim', alma: 'Alma', lovisa: 'Lovisa', gosta: 'Gösta', frans: 'Frans', tove: 'Tove', pappa: 'Pappa', pim: 'Pim' };
 const stadSyn = () => T2?.lag(has('lampa') ? 2 : has('stand') ? 1 : 0);
 function byggStad() {
   if (T2) return; T2 = St.stad(); scene.add(T2.g);
@@ -654,11 +654,13 @@ function stadsLampa(dt, fl) { // den närmaste lyktan får kasta riktigt ljus
   const [x, z] = W.till(b[0], b[1]), byt = Math.hypot(x - sL.x, z - sL.z) > .3; sL.i = clamp((sL.i ?? 0) + (byt ? -dt * 5 : dt * 2.5)); if (byt && sL.i <= 0) { sL.x = x; sL.z = z; sL.y = b[2]; sL.s = b[3]; } fireL.color.setHex(0xff9c4c); fireL.position.set(sL.x, sL.y || 3.6, sL.z); fireL.distance = 15; fireL.intensity = 24 * sL.i * (sL.s || 1) * fl;
   if (lysK > .01 && !safe) { fireL.color.setHex(0xffe9b0); fireL.position.set(P.x + .5, 4.6, P.z + .5); fireL.distance = 21; fireL.intensity = 40 * lysK; }
 }
-const skog = () => [natur, grass, ...marker]; let varT = null, fioT = 0, fioN = 0, snT = 0;
+const skog = () => [natur, grass, ...marker]; let varT = null, fioT = 0, fioN = 0, snT = 0, spT = 0;
 const LAT = [0, 2, 4, 5, 7, 7, 5, 4, 2, 4, 5, 2, 0, null, 7, null, 9, 9, 7, 5, 4, 5, 7, 4, 2, 4, 2, -1, 0, null, null, null];
 function stadStep(dt, t) {
   const s = iStad() && mode !== 'title'; if (varT !== s) { varT = s; for (const o of skog()) o.visible = !s; if (T2) T2.g.visible = s; } if (!s || !T2) return;
-  stadK += (ljusK() - stadK) * Math.min(1, dt * 1.8); const [u, v] = stadUV(); St.leva(T2, dt, t, u, v);
+  stadK += (ljusK() - stadK) * Math.min(1, dt * 1.8); const [u, v] = stadUV(); T2.tuss = W.fran(Tuss.pos.x, Tuss.pos.z); St.leva(T2, dt, t, u, v);
+  if (mode === 'play' && has('stand') && !S.tips.includes('kund') && T2.kund.some(f => f.s === 'tove' && f.framme) && u < -12 && $('say').hidden && $('card').hidden && $('sheet').hidden && !document.querySelector('.fri,.quest')) { S.tips.push('kund'); say('Tove', 'Hej, hej! Titta så mycket du vill. Vi har öppet igen!'); }
+  if (mode === 'play' && T2.pim.lage === 2 && (spT -= dt) < 0) { spT = 1; const d = Math.hypot(u - W.LEK[0], v - W.LEK[1]); if (d < 6) sfx.spinn(smooth(6, 1.5, d)); }
   const df = Math.hypot(u - W.FRANS[0], v - W.FRANS[1]); if (mode === 'play' && df < 20 && (fioT -= dt) < 0) { fioT = .24; const n = LAT[fioN++ % LAT.length]; if (n !== null) sfx.fiol(392 * 2 ** (n / 12), smooth(20, 3, df)); }
   if (mode === 'play' && v > 4.4 && !S.tips.includes('kanal') && $('say').hidden && $('card').hidden && $('sheet').hidden && !document.querySelector('.fri,.quest')) { S.tips.push('kanal'); anN = 1; say('Jag', KANAL); }
   const de = Math.hypot(u - W.EKA[0], v - W.EKA[1]); if (mode === 'play' && de < 13 && (snT -= dt) < 0) { snT = 3.4; sfx.snark(smooth(13, 2, de)); }
@@ -703,14 +705,20 @@ const PLANK = {
   gosta: 'Kanalen är full av gammalt trä. Trappan ner ligger en bit bort längs muren, och det finns en till borta vid porten.',
   frans: 'Det ligger en lös bräda högst upp på bryggan. Den knarrar i fiss när det blåser. Men dit upp når nog bara någon som klättrar.',
 };
-const fragan = f => { const k = f.id === 'tove' ? null : has('tove') && !has('pappa') ? 'pappa' : has('pappa') && !has('stand') && plankor() < 6 && PLANK[f.id] ? 'stand' : null; return k && !(f.sagt === k && (f.vax = !f.vax)) ? k : null; };
+const fragan = f => { const k = f.id === 'tove' ? null : has('tove') && !has('pappa') && SETT[f.id] ? 'pappa' : has('pappa') && !has('stand') && plankor() < 6 && PLANK[f.id] ? 'stand' : null; return k && !(f.sagt === k && (f.vax = !f.vax)) ? k : null; };
 let fragT = 0; function fraga(f, k) { // pojken frågar, och svaret kommer strax efter
   const vem = NAMN[f.id] || '', svar = () => { if (iStad() && $('card').hidden) say(vem, (k === 'stand' ? PLANK : SETT)[f.id]); }; f.hal = 7; clearTimeout(fragT); if (f.sagt === k) return svar(); f.sagt = k; sfx.pick(); say('Jag', k === 'stand' ? 'Ursäkta, har du sett några gamla plankor?' : 'Ursäkta, har du sett Toves pappa?'); fragT = setTimeout(svar, 2600);
 }
+const KUND = {
+  k1: ['Jag ska bara titta. Det säger jag varje kväll, och varje kväll blir korgen full.', 'Känn så gott det luktar här. Bröd och äpplen och eld.'],
+  k2: ['Jag letar efter en present. Den ska vara liten, fin och helst gå att äta.', 'Jag kan aldrig bestämma mig. Det är det bästa med marknaden.'],
+  k3: ['En sån fin halsduk du har! Den ser varm ut.', 'Hör du fiolen? Då går man lite långsammare, utan att märka det.'],
+  tove: ['Titta, Tove har öppnat igen! Så fina små båtar.', 'Den här fisken är täljd för hand. Den tar jag med hem.', 'Det var så tomt här borta förut. Nu blir man glad av att gå hit.'],
+}, PIM = ['Det här är Sill. Sill är världens snabbaste katt. Nästan.', 'Sill gillar din hund! Man ser det på svansen.', 'Vill du klappa? Bakom örat är bäst.', 'Fjädern hittade jag i kanalen. Snöret är från mormors stickning, men det är hemligt.'];
 function prata(f) {
   const [x, z] = f.id === 'tove' ? W.till(W.TOVE[0] + 1.9, -1.7) : f.salj || f.id === 'frans' ? W.till(...standVid(f.id)) : W.till(f.r.position.x, f.r.position.z);
-  if (!P.go(x, z, f.a != null ? 1.5 : .5, () => {
-    const [a, b] = W.till(f.r.position.x, f.r.position.z); P.a = Math.atan2(a - P.x, b - P.z); { const k = fragan(f); if (k) return fraga(f, k); } if (f.a != null) { f.hal = 4; return say('', ['God kväll! Akta fötterna, det är kullersten.', 'Vilken hund! Han ser klok ut.', 'Ursäkta, jag ska bara köpa bröd.'][+f.id[1] - 1]); } if (f.id === 'tove') return motTove();
+  if (!P.go(x, z, f.barn || f.kund ? 1.3 : f.a != null ? 1.5 : .5, () => {
+    const [a, b] = W.till(f.r.position.x, f.r.position.z); P.a = Math.atan2(a - P.x, b - P.z); { const k = fragan(f); if (k) return fraga(f, k); } if (f.kund) { const l = f.s === 'tove' ? KUND.tove : KUND[f.id], n = f.n || 0; f.n = n + 1; f.hal = 4.5; sfx.pick(); return say('', l[n % l.length]); } if (f.barn) { const n = f.n || 0; f.n = n + 1; f.hal = 6; n % 2 ? sfx.mjau() : sfx.pick(); return say('Pim', PIM[n % PIM.length]); } if (f.a != null) { f.hal = 4; return say('', ['God kväll! Akta fötterna, det är kullersten.', 'Vilken hund! Han ser klok ut.', 'Ursäkta, jag ska bara köpa bröd.'][+f.id[1] - 1]); } if (f.id === 'tove') return motTove();
     const l = HEJ[f.id], n = f.n || 0; f.n = n + 1; sfx.pick(); say(NAMN[f.id], l[n % l.length]); if (known(goal('omkring')) && !S.halsat.includes(f.id)) { S.halsat.push(f.id); hud(); save(); if (S.halsat.length > 2 && !has('omkring')) { finish(goal('omkring')); setTimeout(() => { if (!iStad() || has('tove')) return; sfx.caw(); newQuest('tove'); setTimeout(() => say('Flinga', 'Kra! Flinga stirrar mot det mörka ståndet längst bort på gatan. Hon känner igen något.'), 3000); }, 5200); } }
   })) sfx.no();
 }
@@ -804,6 +812,7 @@ function tap(sx, sy) {
   if (dist(W.TORN, P) < 34) { const g = goal('stora'), y = torn.g.position.y, f = () => near2(W.TORN, 2.7, () => { if (has('stora')) return say('', 'Stora lyktan brinner lugnt och lyser över hela skogen.'); if (known(g) && !missing(g).length) return buildGoal('stora'); say('', known(g) ? 'Lyktan är för slät att klättra på, men Flinga kan flyga upp med elden när vi har allt som behövs.' : 'En jättelik gammal lykta av sten. Den har varit släckt länge.'); }); c(W.TORN.x, y + 1.2, W.TORN.z, 60, f); c(W.TORN.x, y + 5.5, W.TORN.z, 60, f); }
   if (dist(KI, P) < 34) { c(HX.x, HX.y + 1.2, HX.z, 52, haxan); c(KI.x, KI.y + .6, KI.z, 46, haxan); }
   if (T2) for (const f of T2.folk) { const [x, z] = W.till(f.r.position.x, f.r.position.z); if (dist({ x, z }, P) < 34) c(x, 1.15 * f.r.scale.y / 1.3, z, 40, () => prata(f)); if (f.salj || f.id === 'tove') { const [X, Z] = W.till(f.u - W.SIDA[0], -3); c(X, 1.1, Z, 46, () => prata(f)); } }
+  if (T2) { const [x, z] = W.till(T2.sill.r.position.x, T2.sill.r.position.z); if (dist({ x, z }, P) < 30) c(x, .3, z, 34, () => { if (!P.go(x, z, 1.1, () => { const [a, b] = W.till(T2.sill.r.position.x, T2.sill.r.position.z); P.a = Math.atan2(a - P.x, b - P.z); T2.pim.hal = 6; sfx.mjau(); say('Pim', 'Mjau betyder hej på Sills språk.'); })) sfx.no(); }); }
   if (T2) { const [x, z] = W.till(...W.EKA), [a, b] = W.till(...W.KORG), [e, h] = W.till(...W.BRUNN), [i, j] = W.till(27, 1.8); c(x, .8, z, 60, vidEkan); for (const [m, n] of W.EKOR) { const [q, r] = W.till(m, n); if (dist({ x: q, z: r }, P) < 20) c(q, -1.4, r, 46, () => near2({ x: q, z: r }, 2.2, anTorr)); } { const [q, r] = W.till(W.TOVE[0], -3); if (known(goal('stand'))) c(q, 1.1, r, 54, () => prata(T2.tove)); } c(a, 1, b, 40, () => near2({ x: a, z: b }, 1.7, () => say('', 'Eldkorgen värmer och fyller sakta på din glimmer.'))); c(e, 1, h, 40, () => near2({ x: e, z: h }, 1.9, () => say('Jag', 'Långt där nere blänker det. Här finns lite vatten kvar i alla fall.'))); c(i, 1.6, j, 56, () => { const [u, v] = W.till(25.6, 1.8); P.go(u, v, .5, () => ask('Gå hem över bergen till gläntan?', 'Gå hem', () => res(false))); }); }
   if (best) return best(); const g = groundAt(sx, sy); if (!g) return; if (iStad()) { const [u, v] = W.fran(g.x, g.z); if (v > 14) [g.x, g.z] = W.till(u, 13.9); } if (P.go(g.x, g.z)) { const e = P.path.at(-1); ring.position.set(e[0], Math.max(heightAt(e[0], e[1]), W.waterAt(e[0], e[1])) + .12, e[1]); ring.t = .7; ring.visible = true; } else sfx.no();
 }
