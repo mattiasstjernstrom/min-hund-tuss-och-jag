@@ -116,7 +116,7 @@ export const FB = 2.6, PLAN = [-61, -16, 4.6], DAMM = { u: -61, v: -21.7, y: .5,
 export const STJ = [{ u: -33.6, v: 7.86, h: 1.15, vid: [-33.6, 9.5] }, { u: -47.6, v: 7.75, h: .95, vid: [-47.2, 9.2], lov: 1 }, { u: -60.35, v: -1.1, h: .62, vid: [-59.5, -.2] }, { u: -57.3, v: -17.6, h: 1.75, vid: [-57.9, -16.6] }];
 export const DSTEN = [[-47.6, 7.1, .85], [-40.6, 13.6, .5], [-53.2, 7.2, .45], [-57.6, -8.4, .5], [-62.6, -10.6, .45], [-57.3, -17.9, .14], [-60.9, -1.9, .5], [-61.9, -2.5, .5], [-62.9, -3.1, .5]], BAVER = [[-63.9, -18.2], [-59.2, -18.5]]; // stenar och stockar, och var bävrarna sitter
 // trånga hål där det glittrar av lyspulver, dit bara Sill vågar sig: var hon ställer sig, öppningen, och längst in
-export const HAL = [{ fram: [-30.6, 9.3], mun: [-30.6, 7.9], in: [-30.6, 6.2] }, { fram: [-55.7, -1.2], mun: [-54.6, -2.2], in: [-53.2, -4.1] }];
+export const HAL = [{ fram: [-30.6, 9.3], mun: [-30.6, 7.9], in: [-30.6, 6.2] }, { fram: [-55.7, -1.2], mun: [-54.6, -2.2], in: [-53.2, -4.1] }, { fram: [1.5, -18.2], mun: [1.9, -17.2], in: [2.2, -16.35], mur: 1.23 }]; // två hål i dalen, och bakom muren på bakgården
 let upp = true; // vägen upp öppnas när man vet vart man ska
 export const uppe = () => upp, dFara = (u, v) => near(FARA, u, v)[0], dUt = (u, v) => Math.min(dFara(u, v) - FB, Math.hypot(u - PLAN[0], v - PLAN[1]) - PLAN[2]), dTjarn = (u, v) => (Math.hypot((u - TJARN.u) / TJARN.a, (v - TJARN.v) / TJARN.b) - 1) * TJARN.b;
 const FS = FARA.map((_, i) => i / (FARA.length - 1));
