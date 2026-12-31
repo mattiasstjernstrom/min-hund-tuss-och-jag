@@ -226,6 +226,8 @@ put('snacka', 'fynd', ...till(11.3, -1.7), { q: 'vacka', tak: 1, upp: [11.2, 2.4
 put('ranna', 'fynd', ...till(-56.6, 1.5), { q: 'ranna', grav: 1 });
 put('ranna', 'fynd', ...till(...TORRT), { q: 'ranna', kl: 1, s: .6, topp: 2.5, upp: [TORRT[0] + .3, botten(...TORRT) + 2.75, TORRT[1] + .1], mal: [-50, 7] });
 put('ranna', 'fynd', ...till(-62.6, -18.9), { q: 'ranna', tak: 1, upp: [-66, 1.12, -22.15], mal: [-62.3, -18.7] });
+// Alvas ballongtyg ligger i vindskupan bakom bakgården
+put('tyg', 'fynd', ...till(-3.2, -25.3), { q: 'tyg', tak: 1, upp: [-4.2, 6.35, -27.85], mal: [-3.2, -25.3] });
 // röj runt de två stora platserna
 for (const s of [TORN, BO, HAX]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
 solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 });
