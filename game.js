@@ -356,7 +356,7 @@ function sqAnim(m, dt, t) { if (!m.task) { m.kl = null; m.duk = 0; m.climb = 0; 
 const ekorrar = () => { for (const m of wild.splice(0)) scene.remove(m.m.r); for (const [x, z] of [[-43,-18],[53,-19],[-50,22],[6,69],[-23,-58]]) wild.push(mkSq(x, z)); };
 let near = null;
 // Vissling: toner svävar från pojken mot ekorren, en ton per not
-const noteS = G.tex.notes.flatMap(m => Array.from({ length: 6 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, transparent: true, depthWrite: false, fog: false })); s.visible = false; s.k = 9; scene.add(s); return s; }));
+const noteS = G.tex.notes.flatMap(m => Array.from({ length: 9 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, transparent: true, depthWrite: false, fog: false })); s.visible = false; s.k = 9; scene.add(s); return s; }));
 const TUNE = [0, 2, 4, 2, 5, 4, 2, null, 0, 2, 4, 5, 7, 5, 4, null], TON = [1047, 1175, 1319, 1397, 1568, 1760, 1976, 2093]; let whT = .3, whN = 0, whK = 0, whOn = false;
 function note(from, to, spread = .25) { const s = noteS.filter(n => !n.visible); if (!s.length) return; const n = s[Math.random() * s.length | 0]; n.k = 0; n.a = from.clone(); n.b = to.clone().add(V(rand(-spread, spread), rand(0, spread), rand(-spread, spread))); n.w = rand(0, 6); n.visible = true; n.material.opacity = 0; }
 function whistleStep(dt) {
@@ -672,7 +672,7 @@ function stadStep(dt, t) {
   stadK += (ljusK() - stadK) * Math.min(1, dt * 1.8); const [u, v] = stadUV(); T2.tuss = W.fran(Tuss.pos.x, Tuss.pos.z); if (!(T2.ater > 0)) T2.matt = has('fisk'); if (T2.kel > 0 && !(T2.matt || T2.ater)) T2.kel = 0; if (T2.pim.lage === 3 && mode === 'play') S.glim = Math.min(100, S.glim + dt * 2); St.leva(T2, dt, t, u, v);
   if (mode === 'play' && has('stand') && !S.tips.includes('kund') && T2.kund.some(f => f.s === 'tove' && f.framme) && u < -12 && $('say').hidden && $('card').hidden && $('sheet').hidden && !document.querySelector('.fri,.quest')) { S.tips.push('kund'); say('Tove', 'Hej, hej! Titta så mycket du vill. Vi har öppet igen!'); }
   if (mode === 'play' && (T2.pim.lage === 2 || T2.pim.lage === 3) && (spT -= dt) < 0) { spT = 1; const d = Math.hypot(u - W.LEK[0], v - W.LEK[1]); if (d < 6) sfx.spinn(smooth(6, 1.5, d)); }
-  const df = Math.hypot(u - W.FRANS[0], v - W.FRANS[1]); if (mode === 'play' && df < 20 && (fioT -= dt) < 0) { fioT = .24; const n = LAT[fioN++ % LAT.length]; if (n !== null) sfx.fiol(392 * 2 ** (n / 12), smooth(20, 3, df)); }
+  const df = Math.hypot(u - W.FRANS[0], v - W.FRANS[1]); if (mode === 'play' && df < 20 && (fioT -= dt) < 0) { fioT = .24; const n = LAT[fioN++ % LAT.length]; if (n !== null) { sfx.fiol(392 * 2 ** (n / 12), smooth(20, 3, df)); if (fioN % 2) { const p = T2.fiol.getWorldPosition(V()); note(p, V(p.x + rand(-.5, .5), p.y + 1.5 + n * .04, p.z + rand(-.5, .5)), .35); } } }
   if (mode === 'play' && v > 4.4 && !S.tips.includes('kanal') && $('say').hidden && $('card').hidden && $('sheet').hidden && !document.querySelector('.fri,.quest')) { S.tips.push('kanal'); anN = 1; say('Jag', KANAL); }
   const de = Math.hypot(u - W.EKA[0], v - W.EKA[1]); if (mode === 'play' && de < 13 && (snT -= dt) < 0) { snT = 3.4; sfx.snark(smooth(13, 2, de)); }
   const K = W.till(...W.KORG); if (Math.random() < dt * 10) fxA.emit(K[0] + rand(-.2, .2), 1.3, K[1] + rand(-.2, .2), rand(-.3, .3), rand(1, 2.2), rand(-.3, .3), 1.7, .07, 0xffa040, 1, .3);
