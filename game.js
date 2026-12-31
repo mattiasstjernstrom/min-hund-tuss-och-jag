@@ -510,7 +510,7 @@ function titta() { P.go(5.4, -2.7, .4, () => { P.a = Math.atan2(5.5 - P.x, -7 - 
 // ---------- Uppdragssaker: brev och boll ----------
 function hittat(it) { S.sok = 0; flNolla(); S.sokSagt = 0;
   if (it.type === 'boll') { sfx.fan(); hearts(Tuss.pos); setTimeout(sfx.bark, 300); return card('boll', 'Sidouppdrag klart', 'Tuss röda boll', 'Svansen går som en propeller. Tryck på Tuss när du vill kasta, varannan gång blir det boll och varannan gång blir det kel.', () => {}, () => finish(goal('boll'))); }
-  if (it.type === 'lina') { const n = linor(); sfx.pick(); hud(); save(); if (n > 2) { S.sniff = null; hud(); sfx.snark(1); setTimeout(() => say('Jag', 'Schh, Tuss. Hör du? Någon snarkar här på gården.'), 500); } else say('Jag', n < 2 ? 'Fiskelina? Men ån är ju alldeles torr. Vem har tappat den här?' : 'Mer lina! Jag tror att Toves pappa är fiskare, Tuss. Den här kan vi göra ett fiskespö av.'); return; }
+  if (it.type === 'lina') { const n = linor(); sfx.pick(); hud(); save(); if (n > 2) { S.sniff = null; hud(); sfx.snark(1); setTimeout(() => say('Jag', 'Schh, Tuss. Hör du? Någon snarkar här på gården.'), 500); } else say('Jag', n < 2 ? 'Fiskelina? Men kanalen är ju alldeles torr. Vem har tappat den här?' : 'Mer lina! Jag tror att Toves pappa är fiskare, Tuss. Den här kan vi göra ett fiskespö av.'); return; }
   const n = lasta(); sfx.paper(); hud(); save(); card('brev', `Sida ${n + 1} av 4`, 'Alvas plan', BREV[n - 1], () => { if (n > 2) say('', 'Hela planen är samlad. Djuren känner sig hemma och stannar dubbelt så länge innan de tröttnar.'); }, () => { if (n > 2) finish(goal('brev')); });
 }
 const boll = G.mesh(G.itemGeo.boll); boll.visible = false; scene.add(boll); let kast = null, kel = 0;
@@ -642,6 +642,7 @@ function stadStep(dt, t) {
   const s = iStad() && mode !== 'title'; if (varT !== s) { varT = s; for (const o of skog()) o.visible = !s; if (T2) T2.g.visible = s; } if (!s || !T2) return;
   stadK += (ljusK() - stadK) * Math.min(1, dt * 1.8); const [u, v] = stadUV(); St.leva(T2, dt, t, u, v);
   const df = Math.hypot(u - W.FRANS[0], v - W.FRANS[1]); if (mode === 'play' && df < 20 && (fioT -= dt) < 0) { fioT = .24; const n = LAT[fioN++ % LAT.length]; if (n !== null) sfx.fiol(392 * 2 ** (n / 12), smooth(20, 3, df)); }
+  if (mode === 'play' && v > 4.4 && !S.tips.includes('kanal') && $('say').hidden && $('card').hidden && $('sheet').hidden && !document.querySelector('.fri,.quest')) { S.tips.push('kanal'); anN = 1; say('Jag', KANAL); }
   const de = Math.hypot(u - W.EKA[0], v - W.EKA[1]); if (mode === 'play' && de < 13 && (snT -= dt) < 0) { snT = 3.4; sfx.snark(smooth(13, 2, de)); }
   const K = W.till(...W.KORG); if (Math.random() < dt * 10) fxA.emit(K[0] + rand(-.2, .2), 1.3, K[1] + rand(-.2, .2), rand(-.3, .3), rand(1, 2.2), rand(-.3, .3), 1.7, .07, 0xffa040, 1, .3);
   for (const r of T2.rok) if (Math.random() < dt * 2.2) { const [x, z] = W.till(r.x, r.z); if (Math.hypot(x - P.x, z - P.z) < 26) fxN.emit(x, r.y, z, .3, .8, .1, 4.5, 1.1, 0x9a94a4, .18, .02, .1); }
@@ -662,8 +663,8 @@ function res(stad) {
 }
 const HEJ = {
   bim: ['Välkommen, välkommen! Bullarna är varma och hunden får smaka först.', 'Mitt bröd jäser bäst när Frans spelar. Han vet inte om det.', 'Ta en bulle till. Du ser ut att ha gått långt.'],
-  alma: ['Nej men, ett nytt ansikte! Och en så fin hund. Mina äpplen kommer från andra sidan ån. Den är torr nu, så jag går rakt över.', 'Förr kom det folk ända från skogen hit. Sedan slocknade lyktan där hemma hos er.', 'Röda är sötast. Gröna är modigast.'],
-  lovisa: ['Ser du alla lyktor? De flesta är mina. Men den finaste i hela gatan är någon annans, och den är släckt.', 'Håll dig där det lyser. Bortom gatan är det mörkt, och där har ingen tänt på länge.', 'Förr speglade sig alla lyktorna i ån. Det var fint det.', 'En riktig lampa behöver någon som bryr sig om den.'],
+  alma: ['Nej men, ett nytt ansikte! Och en så fin hund. Mina äpplen kommer från andra sidan kanalen. Den är torr nu, så jag går rakt över.', 'Förr kom det folk ända från skogen hit. Sedan slocknade lyktan där hemma hos er.', 'Röda är sötast. Gröna är modigast.'],
+  lovisa: ['Ser du alla lyktor? De flesta är mina. Men den finaste i hela gatan är någon annans, och den är släckt.', 'Håll dig där det lyser. Bortom gatan är det mörkt, och där har ingen tänt på länge.', 'Förr speglade sig alla lyktorna i kanalen. Det var fint det.', 'En riktig lampa behöver någon som bryr sig om den.'],
   gosta: ['Hm? Garn! Allt är garn, om man har tid. Den där halsduken är förresten mycket välgjord.', 'Ett stånd längre bort är det mörkt. Där sitter hon för sig själv, den lilla. Hon säger inte mycket.', 'Jag stickar en mössa till din ekorre. Det tar en stund.'],
   frans: ['Hör du? Den här låten handlar om en flicka som följde ett vatten. Hon lärde mig den själv.', 'Tuss håller takten med svansen! Det gör inte alla.', 'Jag spelar tills alla har gått hem. Ingen går någonsin hem.'],
 };
@@ -691,9 +692,9 @@ function motTove() {
   if (!has('omkring')) return say('Tove', 'Hej. Jag har inget att sälja just nu.'); if (!out('flinga') && friend('flinga')) call('flinga'); sfx.magic();
   card('tove', 'Det mörka ståndet', 'Flickan i mörkret', 'Vänta. Den där fågeln … det är ju Flinga! Hon satt alltid på min systers axel. Känner du Alva?', () =>
     card('jag', 'Du berättar', 'Alvas ljus', 'Vi hittade hennes plan och byggde klart huset. När Stora lyktan tändes låg det ett brev där. Vi har följt hennes ljus hit, över bergen.', () =>
-      card('tove', 'Alvas lillasyster', 'Tove', 'Alva är min storasyster! Hon bodde här medan ån fortfarande rann. När den sinade gick hon för att se vart vattnet tog vägen. Hon mår bra, hon skriver ibland. Stjärnan på skylten har hon snidat.', () => card('tove', 'Alvas lillasyster', 'Ståndet är trasigt', 'Men mitt stånd är trasigt, så jag kan inte tända hennes lampa. Pappa hämtar plankor åt mig. Han gick i morse.', () => { finish(goal('tove')); setTimeout(() => { if (has('pappa')) return; newQuest('pappa'); S.sniff = 'lina'; hud(); save(); setTimeout(() => iStad() && !linor() && say('Jag', 'I morse? Så lång tid tar det väl inte att hämta plankor. Kom, Tuss, vi tar reda på vart han gick.'), 3000); }, 3600); }))));
+      card('tove', 'Alvas lillasyster', 'Tove', 'Alva är min storasyster! Hon bodde här medan det fanns vatten i kanalen. När den sinade gick hon för att se vart vattnet tog vägen. Hon mår bra, hon skriver ibland. Stjärnan på skylten har hon snidat.', () => card('tove', 'Alvas lillasyster', 'Ståndet är trasigt', 'Men mitt stånd är trasigt, så jag kan inte tända hennes lampa. Pappa hämtar plankor åt mig. Han gick i morse.', () => { finish(goal('tove')); setTimeout(() => { if (has('pappa')) return; newQuest('pappa'); S.sniff = 'lina'; hud(); save(); setTimeout(() => iStad() && !linor() && say('Jag', 'I morse? Så lång tid tar det väl inte att hämta plankor. Kom, Tuss, vi tar reda på vart han gick.'), 3000); }, 3600); }))));
 }
-let anN = 0; const anTorr = () => say('Jag', ['Titta, Tuss. Här har det runnit en å, men nu är den alldeles torr. Till och med båtarna ligger kvar.', 'Undrar vart vattnet tog vägen.', 'Man ser på stenarna hur högt vattnet gick förr.'][anN++ % 3]);
+const KANAL = 'Oj, Tuss, kolla! Inte ens en droppe vatten i kanalen.'; let anN = 0; const anTorr = () => say('Jag', [KANAL, 'Till och med båtarna ligger kvar där nere.', 'Undrar vart vattnet tog vägen.', 'Man ser på stenarna hur högt vattnet gick förr.'][anN++ % 4]);
 function vidEkan() {
   const [x, z] = W.till(W.EKA[0] + 1.3, W.EKA[1] + 1.9); P.go(x, z, .7, () => {
     const [a, b] = W.till(...W.EKA); P.a = Math.atan2(a - P.x, b - P.z); if (has('pappa')) return say('Pappa', 'Zzz … bara fem minuter till … zzz.'); if (!has('tove')) return say('Jag', 'Någon sover i en eka, mitt på en gård. Vi ska inte väcka honom.');
