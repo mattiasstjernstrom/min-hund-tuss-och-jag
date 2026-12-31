@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
+import { dalen, dalMark } from './dalen.js';
 const { build, at, S, Cy, B, Co, Lt, node, lock, rund, paint, SK, ogon, mix, plume, sten, warp } = G.verktyg, { rnd, lerp, smooth } = W, { M, mesh, glow, geo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = l => l[rnd() * l.length | 0];
 const TRA = [0x4a3322, 0x8a6442], JARN = [0x22242a, 0x565c66];
 
@@ -131,14 +132,14 @@ function eka(tom) {
 }
 
 // ---------- Ån nedanför muren, som har torkat ut ----------
-function torrAn() {
+let lera; function torrAn() {
   W.setSeed(140); const g = new THREE.Group(), N = 256, k = 7, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), pt = Array.from({ length: k * k }, () => [rnd(), rnd(), rnd()]);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { // sprucken lera: mörka springor där två rutor möts
     const X = i / N * k, Y = j / N * k, a = X | 0, b = Y | 0; let d1 = 9, d2 = 9, l = 0; for (let q = -1; q < 2; q++) for (let r = -1; r < 2; r++) { const p = pt[(b + r + k) % k * k + (a + q + k) % k], d = Math.hypot(a + q + p[0] - X, b + r + p[1] - Y); if (d < d1) { d2 = d1; d1 = d; l = p[2]; } else if (d < d2) d2 = d; }
     const e = smooth(0, .11, d2 - d1), v = lerp(104, 188 + l * 36, e) + (rnd() - .5) * 10, o = (j * N + i) * 4; im.data[o] = v; im.data[o + 1] = v * .93; im.data[o + 2] = v * .85; im.data[o + 3] = 255; }
-  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-  const p = new THREE.PlaneGeometry(112, 34, 112, 40), P = p.attributes.position, K = [], a = new THREE.Color(), ler = new THREE.Color(0xa09480), djup = new THREE.Color(0x766a5c), gras = new THREE.Color(0x8a8450); p.rotateX(-Math.PI / 2); p.translate(0, 0, 24.6);
-  for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = P.getZ(i), m = 10.9 + Math.sin(u * .16) * .9; P.setY(i, W.botten(u, v) + (W.noise(u * .5, v * .5) - .5) * .16); p.attributes.uv.setXY(i, u / 3.3, v / 3.3); a.copy(ler).lerp(djup, smooth(1.7, .5, Math.abs(v - m)) * .8).lerp(gras, smooth(14, 15.6, v + W.noise(u * .4, v * .4))).multiplyScalar(.85 + .3 * W.noise(u * .3, v * .3)); K.push(a.r, a.g, a.b); }
+  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; lera = t;
+  const p = new THREE.PlaneGeometry(86, 34, 86, 40), P = p.attributes.position, K = [], a = new THREE.Color(), ler = new THREE.Color(0xa09480), djup = new THREE.Color(0x766a5c), gras = new THREE.Color(0x8a8450); p.rotateX(-Math.PI / 2); p.translate(13, 0, 24.6);
+  for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = P.getZ(i), m = 10.9 + Math.sin(u * .16) * .9; P.setY(i, W.botten(u, Math.max(v, W.TRAPPA.some(t => Math.abs(u - t) < 2.5) ? 0 : 7.95)) + (W.noise(u * .5, v * .5) - .5) * .16); p.attributes.uv.setXY(i, u / 3.3, v / 3.3); a.copy(ler).lerp(djup, smooth(1.7, .5, Math.abs(v - m)) * .8).lerp(gras, smooth(14, 15.6, v + W.noise(u * .4, v * .4))).multiplyScalar(.85 + .3 * W.noise(u * .3, v * .3)); K.push(a.r, a.g, a.b); }
   p.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); p.computeVertexNormals(); const b = new THREE.Mesh(p, G.mat({ map: t, vertexColors: true }, { ground: 1 })); b.receiveShadow = true; g.add(b);
   const l = [], sten = [0x5a544c, 0xaaa092], y = (u, v) => W.botten(u, v), kl = (u, v, r, h = .6) => l.push([warp(new THREE.SphereGeometry(1, 9, 7), .22, 2), sten[0], pick([sten[1], 0x94907e, 0xb4a690]), at(u, y(u, v) + r * h * .3, v, r, r * h, r * (.75 + rnd() * .3), 0, rnd() * 6)]);
   // kajen under muren, med mörka vattenmärken från när ån var full
@@ -160,7 +161,7 @@ export function stad() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#4a4440'; x.fillRect(0, 0, 512, 512); W.setSeed(5); for (let j = 0; j < 12; j++) for (let i = 0; i < 9; i++) { const X = (i + (j % 2) * .5 + .06 * (rnd() - .5)) * 512 / 9, Y = (j + .06 * (rnd() - .5)) * 512 / 12, w = 512 / 9 - 7 - rnd() * 5, h = 512 / 12 - 6 - rnd() * 4, l = 118 + rnd() * 52, t = rnd() * 14; for (const o of [0, -512]) { const q = x.createLinearGradient(0, Y, 0, Y + h); q.addColorStop(0, `rgb(${l + 26 + t},${l + 18},${l + 8})`); q.addColorStop(1, `rgb(${l - 14 + t},${l - 20},${l - 24})`); x.fillStyle = q; x.beginPath(); x.roundRect(X + o + 3, Y + 3, w, h, 12); x.fill(); } }
   const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace; ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.anisotropy = 4; const gm = G.mat({ map: ct, vertexColors: true }, { ground: 1 }), a = new THREE.Color(), b2 = new THREE.Color(0x66747c), lj = new THREE.Color(0xb4a497);
   const mark = (u0, u1, v0, v1) => { const p = new THREE.PlaneGeometry(u1 - u0, v1 - v0, Math.ceil(u1 - u0), Math.ceil(v1 - v0)), P = p.attributes.position, K = []; p.rotateX(-Math.PI / 2); p.translate((u0 + u1) / 2, 0, (v0 + v1) / 2); for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = P.getZ(i); p.attributes.uv.setXY(i, u / 4.2, v / 4.2); a.copy(b2).lerp(lj, smooth(-7, -3.4, v) * smooth(-21, -15, u)).multiplyScalar(.9 + .25 * W.noise(u * .6, v * .6)); K.push(a.r, a.g, a.b); } p.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const m = new THREE.Mesh(p, gm); m.receiveShadow = true; g.add(m); };
-  mark(-32, 32, -30, 7.8); mark(32, 56, -20, 7.8); mark(-56, -32, -20, 7.8);
+  mark(-32, 32, -30, 7.8); mark(32, 56, -20, 7.8); mark(-36, -32, -20, 7.7);
   // husrader. Norr om gatan står de höga, söder om muren ligger ån och andra sidan, lågt så att inget skymmer
   const PU = [[0x9a7440, 0xe0bc80], [0x8a4634, 0xcc8264], [0x4a6c66, 0x92b8ac], [0x9c8a70, 0xe8dcc0], [0x7a5a6a, 0xc09cac], [0x6a7448, 0xb4bc84]], TA = [[0x5a2a20, 0xa85a40], [0x3a4450, 0x74848e], [0x6a3a24, 0xb8704a], [0x44403c, 0x88807a]]; T.rok = [];
   [[-24.4, 0, 1, 5.6, 1], [-18.15, 3, 3, 6.3], [-11.4, 1, 1, 5.7], [-5.1, 0, 2, 6.5], [1, 2, 0, 5.8], [10.6, 4, 1, 6.4], [16.9, 0, 0, 5.7], [23.2, 5, 2, 6.2]].forEach(([u, p, t, h, m], i) => { const q = put(hus(6, 4.9, h, PU[p], TA[t], { fro: i + 1, morkt: m }), u, -7.75); if (!m && i % 2) T.rok.push(q.rok.clone().add(q.position)); });
@@ -213,7 +214,7 @@ export function stad() {
   { const p = T.pa = folk(FOLK.pappa), h = T.eka.hatt.clone(); h.position.set(0, .272, -.03); h.scale.setScalar(1.13); h.rotation.x = -.1; p.head.add(h); p.r.visible = false; g.add(p.r); p.kna = node(p.r, 0, 0, 0, [-1, 1].flatMap(q => [[S(16, 12), 0x24405c, 0x55809c, at(q * .115, .4, .24, .105, .1, .2, .25), , 2], [S(14, 12), 0x24405c, 0x55809c, at(q * .115, .27, .37, .082, .16, .085, -.1), , 2], [S(16, 11), 0x3a2417, 0x7a5232, at(q * .12, .1, .43, .078, .065, .13)]]), M.tyg); }
   T.saker = [['tjara', -.32, 1.62, -.62], ['snacka', .42, 1.55, -.95], ['klocka', .05, 1.95, -.35]].map(([k, a, y, b]) => { const m = mesh(G.itemGeo[k], M.prop); m.position.set(W.EKA[0] + a, y, W.EKA[1] + b); m.visible = false; g.add(m); return m; }); T.eg = glow(0x8fb0ff, 4, .1); T.eg.position.set(W.EKA[0], 1.4, W.EKA[1]); g.add(T.eg);
   T.zz = [0, 1, 2].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.zz, transparent: true, depthWrite: false, fog: false })); g.add(s); return s; });
-  g.updateMatrixWorld(true); T.g = g; return T;
+  T.dal = dalen(lera); { const l = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 22; i++) { if (j === 2 && rnd() < .45) continue; l.push([warp(new THREE.BoxGeometry(.6, .37, .46, 2, 1, 2), .22, 2), 0x4f4b46, pick([0x9d978d, 0x8a857c, 0x7f8570]), at(-36, .15 + j * .345, -6 + (i + (j % 2) * .5) * .62, 1, 1, 1, 0, 1.57 + (rnd() - .5) * .08)]); } T.dal.g.add(mesh(build(l), M.solid)); } g.add(T.dal.g); { const ror = new Set([T.dal.g, T.mat, T.fj, T.sno, T.pa.r, T.sill.r, T.stand, T.nya, T.eg, ...T.saker, ...T.zz, ...T.folk.map(f => f.r)]); T.fast = g.children.filter(o => !ror.has(o) && o.visible); } g.updateMatrixWorld(true); T.g = g; return T;
 }
 // ---------- Kunderna: går till ett stånd, tittar en stund och går vidare ----------
 const VAD = -2.05, STEG = [-1, .15];
@@ -295,9 +296,9 @@ function pappan(T, dt, t, pu, pv) {
   p.sj = Math.min(1, (p.sj ?? 1) + dt * 1.6); q.set(W.SITT[0], lerp(0, -.53, p.sj), W.SITT[1]); p.r.rotation.set(0, 0, 0); p.body.rotation.set(.2 - n * .08 - su * .06, 0, Math.sin(t * .5) * .012); p.body.scale.set(1, 1 + su * .012, 1 + su * .03); p.head.rotation.set(lerp(.36, .02, n) + su * .08, h * n * .8 + Math.sin(t * .35) * .16 * (1 - n), 0); p.aL.rotation.set(-.62, 0, -.02); p.aR.rotation.set(-.62, 0, .02); p.aL.f.rotation.x = p.aR.f.rotation.x = -.75;
 }
 // kartan ritas i stadens mått, sedan vrids den som staden
-export function karta(g) {
+export function karta(g, dal, damm) {
   g.save(); g.translate(W.STAD.x, W.STAD.z); g.rotate(-Math.PI / 4); const r = (c, u0, v0, u1, v1) => { g.fillStyle = c; g.fillRect(u0, v0, u1 - u0, v1 - v0); };
   r('#8f8272', -27.4, -5, 27.4, 7.4); r('#5f6258', 4, -21, 7.4, -5); r('#5f6258', -13, -27.5, 7.4, -17.5); const h = (c, u, v, w, d) => { r('#1d1a18', u - w / 2 - .25, v - d / 2 - .25, u + w / 2 + .25, v + d / 2 + .25); r(c, u - w / 2, v - d / 2, u + w / 2, v + d / 2); g.fillStyle = '#0003'; g.fillRect(u - w / 2, v, w, d / 2); };
-  [-24.4, -18.15, -11.4, -5.1, 1, 10.6, 16.9, 23.2].forEach((u, i) => h(['#7a4a3a', '#5a6872', '#8a5a3a', '#6a6460'][i % 4], u, -7.75, 6, 4.9)); [-10.4, -4.2, 2].forEach((u, i) => h(['#5a6872', '#6a6460', '#7a4a3a'][i], u, -30.4, 5.8, 4.4)); h('#7a4a3a', 10.4, -14, 4.6, 6); h('#6a6460', 10.4, -20.6, 4.6, 6); r('#a39d92', -28, 7.2, 28, 7.8); r('#6e5a44', -32, 7.8, 32, 15); r('#8a7458', -32, 9.6, 32, 12.6); for (const t of W.TRAPPA) for (let i = 0; i < 4; i++) r(i % 2 ? '#a39d92' : '#7f786c', t - 1.5, 7.2 + i * .8, t + 1.5, 8 + i * .8); g.fillStyle = '#a89c88'; for (const [u, v] of W.STENAR) { g.beginPath(); g.arc(u, v, .5, 0, 7); g.fill(); }
+  [-24.4, -18.15, -11.4, -5.1, 1, 10.6, 16.9, 23.2].forEach((u, i) => h(['#7a4a3a', '#5a6872', '#8a5a3a', '#6a6460'][i % 4], u, -7.75, 6, 4.9)); [-10.4, -4.2, 2].forEach((u, i) => h(['#5a6872', '#6a6460', '#7a4a3a'][i], u, -30.4, 5.8, 4.4)); h('#7a4a3a', 10.4, -14, 4.6, 6); h('#6a6460', 10.4, -20.6, 4.6, 6); r('#a39d92', -28, 7.2, 28, 7.8); r('#6e5a44', -32, 7.8, 32, 15); r('#8a7458', -32, 9.6, 32, 12.6); if (dal) dalMark(g, damm); for (const t of W.TRAPPA) for (let i = 0; i < 4; i++) r(i % 2 ? '#a39d92' : '#7f786c', t - 1.5, 7.2 + i * .8, t + 1.5, 8 + i * .8); g.fillStyle = '#a89c88'; for (const [u, v] of W.STENAR) { g.beginPath(); g.arc(u, v, .5, 0, 7); g.fill(); }
   for (const [id, u] of W.STAND) r({ bim: '#d06a3c', alma: '#5a9c62', lovisa: '#4a7ab4', gosta: '#a4649a' }[id], u - 1.4, -4.2, u + 1.4, -2.6); r('#3f5a60', W.TOVE[0] - 1.4, -4.2, W.TOVE[0] + 1.4, -2.6); g.fillStyle = '#ffb050'; for (const [u, v] of [...W.LYKTOR, W.KORG]) { g.beginPath(); g.arc(u, v, .45, 0, 7); g.fill(); } g.fillStyle = '#7fb0c0'; g.beginPath(); g.arc(...W.BRUNN, 1, 0, 7); g.fill(); g.restore();
 }
