@@ -277,7 +277,7 @@ function kant(u, v) {
 // flytta med kollision; ger tillbaka ny punkt
 export function slide(x, z, nx, nz, r = .28) {
   for (const s of hashG.get(hk(nx, nz)) || []) { const dx = nx - s.x, dz = nz - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 1e-4) { nx = s.x + dx / d * m; nz = s.z + dz / d * m; } }
-  if (iStad(x)) { const [u, v] = fran(nx, nz), [a, b] = fran(x, z); if (inne(u, v, .3)) return [nx, nz]; if (upp && u < -26) return kant(u, v); return inne(u, b, .3) ? till(u, b) : inne(a, v, .3) ? till(a, v) : [x, z]; }
+  if (iStad(x)) { const [u, v] = fran(nx, nz), [a, b] = fran(x, z); if (inne(u, v, .3)) return [nx, nz]; if (upp && u < -26 && (b > 7.7 || a < -27.5)) return kant(u, v); return inne(u, b, .3) ? till(u, b) : inne(a, v, .3) ? till(a, v) : [x, z]; }
   const bad = (a, b) => depthAt(a, b) > .72 || Math.max(Math.abs(a), Math.abs(b)) > 102 || (slopeAt(a, b) > 1.5 && heightAt(a, b) > heightAt(x, z));
   if (bad(nx, nz)) { if (!bad(nx, z)) nz = z; else if (!bad(x, nz)) nx = x; else return [x, z]; }
   return [nx, nz];
