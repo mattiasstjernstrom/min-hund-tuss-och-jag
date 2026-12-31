@@ -105,18 +105,21 @@ const samp = (A, x, z) => {
 // Allt i staden mäts i u (längs marknadsgatan, åt höger på skärmen) och v (mot kameran)
 export const STAD = { x: 400, z: 0 }, iStad = x => x > 200, Q2 = Math.SQRT1_2;
 export const till = (u, v) => [STAD.x + (u + v) * Q2, (v - u) * Q2], fran = (x, z) => [(x - STAD.x - z) * Q2, (x - STAD.x + z) * Q2];
-export const YTOR = [[-27, 27, -4.7, 7], [4, 7.4, -21, -4.7], [-13, 7.4, -27.5, -17.5]]; // gatan, gränden, bakgården
-export const inne = (u, v, m = 0) => YTOR.some(([a, b, c, d], i) => u > a + m && u < b - m && v > c + (i === 1 ? 0 : m) && v < d - (i === 1 ? -1 : m));
+export const TRAPPA = [21, -18]; // stentrapporna ner i kanalen
+// allt man kan gå på: [u0, u1, v0, v1, smal]. Nya gator läggs bara till här. smal: en gång som får sticka in i ytorna den binder ihop
+export const YTOR = [[-27, 27, -4.7, 7], [4, 7.4, -21, -4.7, 1], [-13, 7.4, -27.5, -17.5], [-27, 27, 8.3, 14.4], ...TRAPPA.map(u => [u - 1.5, u + 1.5, 6.2, 9.4, 1])]; // gatan, gränden, bakgården, kanalen, trapporna
+export const inne = (u, v, m = 0) => YTOR.some(([a, b, c, d, s]) => u > a + m && u < b - m && v > c + (s ? 0 : m) && v < d - (s ? -1 : m));
 // stadens inredning i [u, v]
 export const LYKTOR = [[25, -4.3], [18, 6.5], [15.4, -4.3], [9, 6.5], [3.4, -4.3], [-1, 6.5], [-6.2, -4.3], [-9.5, 6.5], [-14.6, -4.3]].sort((a, b) => b[0] - a[0]), SLACKTA = [[7, -9.5], [4.4, -15.5], [-2, -18], [-20.5, 6.4]];
 export const SIDA = [1.95, -2.95]; // försäljaren står bredvid sitt stånd
 export const STAND = [['bim', 20.2], ['alma', 11.6], ['lovisa', -1.4], ['gosta', -10]], TOVE = [-22, -3.35], EKA = [-9.4, -23.6], KORG = [6.2, 2.2], BRUNN = [-5.5, 4.4], VAGN = [13.5, 5.2], FRANS = [1.6, 4.6];
 export const BRATE = [[24, 6, 't', 1], [23.2, 6.3, 't', .9], [8.2, -4.1, 'l', .7, 0], [6.8, -7.2, 'l', .6, 0], [6.9, -13, 't', 1], [6.8, -13.8, 'l', .65, 0], [4.6, -11, 's'], [6.6, -26.6, 'l', .9, 0], [6.5, -26.6, 'l', .6, .9], [5.4, -26.8, 't', 1], [-12.3, -18.3, 'l', .8, 0], [-11.4, -18.2, 't', 1], [-12.2, -26.6, 't', .9], [-24.6, 6.2, 'l', .8, 0], [-25.5, 5.9, 't', 1], [-16, -4.1, 's'], [-15.5, 6.4, 's'], [18.2, -4.2, 's'], [13.6, -4.2, 't', .8]];
-export const plats = (x, z) => { const [u, v] = fran(x, z); return v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
+export const plats = (x, z) => { const [u, v] = fran(x, z); return v > 7.5 ? 'Kanalen' : v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
 export const inom = (x, z) => iStad(x) ? inne(...fran(x, z), .3) : Math.abs(x) < 98 && Math.abs(z) < 98;
 // den torra ån söder om muren, och de flata stenarna man går över på
 export const STENAR = [[14, 8.7], [14.5, 9.8], [13.8, 10.9], [14.4, 12], [13.9, 13.1], [14.3, 14.2]];
-export const botten = (u, v) => v < 7.7 ? 0 : lerp(-1.75 - .3 * smooth(8, 10.6, v), -.35, smooth(12.4, 16, v));
+export const botten = (u, v) => { if (v < 7.7) return 0; const b = lerp(-1.75 - .3 * smooth(8, 10.6, v), -.35, smooth(12.4, 16, v)); return v < 10.6 && TRAPPA.some(t => Math.abs(u - t) < 1.5) ? Math.max(b, (7.75 - v) * .76) : b; };
+export const BRYGGA = [-14, 8.7, 11], EKOR = [[-9.6, 10.6, 1.2, .3], [9, 11.4, 2.2, -.26]], PALAR = [[3, 9.6, 2.1], [5.2, 9.9, 1.8], [17, 10.2, 2]];
 export const heightAt = (x, z) => iStad(x) ? botten(...fran(x, z)) : samp(H, x, z);
 export const waterDist = (x, z) => iStad(x) ? 99 : samp(dWater, x, z);
 export const pathDist = (x, z) => iStad(x) ? 99 : samp(dPath, x, z);
@@ -185,6 +188,8 @@ seekSpots(7, 20, 80, 14, dry, (x, z) => put('stjarna', 'dig', x, z));
 const fynd = (type, q, x0, z0) => { for (let i = 0; i < 400; i++) { const R = Math.sqrt(i) * .5, a = i * 2.4, x = x0 + Math.cos(a) * R, z = z0 + Math.sin(a) * R; if (free(x, z, .9) && waterDist(x, z) > 1 && slopeAt(x, z) < .6 && !items.some(t => Math.hypot(t.x - x, t.z - z) < 1.6)) return put(type, 'fynd', x, z, { q }); } };
 fynd('boll', 'boll', -4, 47); fynd('brev', 'brev', -62, -5); fynd('brev', 'brev', 43, 56); fynd('brev', 'brev', -8, -24);
 for (const [u, v] of [[-12, 4.6], [5.4, -12.5], [1.5, -20.5]]) put('lina', 'fynd', ...till(u, v), { q: 'pappa' });
+// plankor till Toves stånd. grav: Tuss gräver fram den. kl: Kotte klättrar upp och knuffar ner den
+for (const [u, v, o] of [[25.6, -2.5], [-12, -21.4], [-2.4, -25.2], [3.8, 12.9], [-4.6, 11.6, { grav: 1 }], [BRYGGA[0] + .8, BRYGGA[2], { kl: 1, s: .42 }]]) put('planka', 'fynd', ...till(u, v), { q: 'stand', ...o });
 // röj runt de två stora platserna
 for (const s of [TORN, BO, HAX]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
 solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 });
@@ -218,7 +223,9 @@ export const addRect = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + .01; x +
 export const addCircle = (x, z, r) => { addSolid({ x, z, r }); mark(x, z, r + .35); };
 export const removeSolid = (x, z) => { for (const l of hashG.values()) for (let i = l.length; i--;) if (l[i].x === x && l[i].z === z) l.splice(i, 1); zon(x); for (let j = ix(z - 1); j <= ix(z + 1); j++) for (let i = ix(x - 1); i <= ix(x + 1); i++) if (depthAt(i + .5 - HALF, j + .5 - HALF) < .6) block[j * G + i] = 0; };
 export const blocked = (x, z) => { zon(x); return block[ix(z) * G + iu(x)] === 1; };
-{ const c = (u, v, r) => addCircle(...till(u, v), r); for (const [, u] of [...STAND, ['tove', TOVE[0]]]) for (let i = -3; i < 4; i++) { c(u + i * .42, -3.2, .3); c(u + i * .42, -4.1, .4); if (!i) c(u + SIDA[0], SIDA[1], .32); } for (const [u, v] of [...LYKTOR, ...SLACKTA]) c(u, v, .14); for (const [u, v, k, s = .6] of BRATE) c(u, v, k === 'l' ? s * .6 : .32); c(...KORG, .55); c(...BRUNN, 1.05); c(...FRANS, .35); for (const i of [-.7, 0, .7]) c(VAGN[0] + i, VAGN[1], .65); for (let i = -2; i < 3; i++) c(EKA[0] + i * .52, EKA[1] + i * .3, .62); for (const u of [-6.4, -1]) c(u, -26.8, .12); }
+{ const c = (u, v, r) => addCircle(...till(u, v), r); for (const [, u] of [...STAND, ['tove', TOVE[0]]]) for (let i = -3; i < 4; i++) { c(u + i * .42, -3.2, .3); c(u + i * .42, -4.1, .4); if (!i) c(u + SIDA[0], SIDA[1], .32); } for (const [u, v] of [...LYKTOR, ...SLACKTA]) c(u, v, .14); for (const [u, v, k, s = .6] of BRATE) c(u, v, k === 'l' ? s * .6 : .32); c(...KORG, .55); c(...BRUNN, 1.05); c(...FRANS, .35); for (const i of [-.7, 0, .7]) c(VAGN[0] + i, VAGN[1], .65); for (let i = -2; i < 3; i++) c(EKA[0] + i * .52, EKA[1] + i * .3, .62); for (const u of [-6.4, -1]) c(u, -26.8, .12);
+  for (const t of TRAPPA) for (const k of [-1.5, 1.5]) for (let v = 8.2; v < 10.2; v += .35) c(t + k, v, .12); for (const v of [BRYGGA[1], BRYGGA[2]]) for (const k of [-.8, .8]) c(BRYGGA[0] + k, v, .11); for (const [u, v] of PALAR) c(u, v, .1);
+  for (const [u, v, r] of EKOR) for (let i = -2; i < 3; i++) c(u + Math.sin(r) * i * .55, v + Math.cos(r) * i * .55, .55); }
 // flytta med kollision; ger tillbaka ny punkt
 export function slide(x, z, nx, nz, r = .28) {
   for (const s of hashG.get(hk(nx, nz)) || []) { const dx = nx - s.x, dz = nz - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 1e-4) { nx = s.x + dx / d * m; nz = s.z + dz / d * m; } }
