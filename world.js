@@ -120,14 +120,17 @@ export const HAL = [{ fram: [-30.6, 9.3], mun: [-30.6, 7.9], in: [-30.6, 6.2] },
 let upp = true; // vägen upp öppnas när man vet vart man ska
 export const uppe = () => upp, dFara = (u, v) => near(FARA, u, v)[0], dUt = (u, v) => Math.min(dFara(u, v) - FB, Math.hypot(u - PLAN[0], v - PLAN[1]) - PLAN[2]), dTjarn = (u, v) => (Math.hypot((u - TJARN.u) / TJARN.a, (v - TJARN.v) / TJARN.b) - 1) * TJARN.b;
 const FS = FARA.map((_, i) => i / (FARA.length - 1));
-export const inne = (u, v, m = 0) => (upp && u < -20 && dUt(u, v) < -m) || YTOR.some(([a, b, c, d, s]) => u > a + m && u < b - m && v > c + (s ? 0 : m) && v < d - (s ? -1 : m));
+// Bryggan: spärrad av lådor tills Toves stånd är lagat, sedan går man ut på den från gatan. BRO: [u0, u1, v1]
+export const BRO = [-15.1, -12.9, 11.3], LADOR = [[[-14.52, 7, .47], [-13.46, 7.02, .44]], [[-11.75, 6.68, .42], [-10.95, 6.72, .38]]]; let bro = false;
+export const broFri = () => bro, paBro = (u, v, m = 0) => u > BRO[0] - m && u < BRO[1] + m && v > 7 && v < BRO[2] + m;
+export const inne = (u, v, m = 0) => bro && v > 6.2 && paBro(u, Math.max(v, 7.01), m) ? v < 7 - m || (u > BRO[0] + m && u < BRO[1] - m && v < BRO[2] - m) : (upp && u < -20 && dUt(u, v) < -m) || YTOR.some(([a, b, c, d, s]) => u > a + m && u < b - m && v > c + (s ? 0 : m) && v < d - (s ? -1 : m));
 // stadens inredning i [u, v]
 export const LYKTOR = [[25, -4.3], [18, 6.5], [15.4, -4.3], [9, 6.5], [3.4, -4.3], [-1, 6.5], [-6.2, -4.3], [-9.5, 6.5], [-13, -4.3]].sort((a, b) => b[0] - a[0]), SLACKTA = [[7, -9.5], [4.4, -15.5], [-2, -18], [-20.5, 6.4]];
 export const SIDA = [1.95, -2.95]; // försäljaren står bredvid sitt stånd
 export const STAND = [['bim', 20.2], ['alma', 11.6], ['lovisa', -1.4], ['gosta', -10]], TOVE = [-22, -3.35], EKA = [-9.4, -23.6], KORG = [6.2, 2.2], BRUNN = [-5.5, 4.4], VAGN = [13.5, 5.2], FRANS = [1.6, 4.6], LEK = [-12.2, 4.1], TORK = [-6.4, -22.6], GANG = [-14.78, -5.2], SITT = [-19.05, 7.62]; // SITT: översta trappsteget, där Toves pappa sätter sig.
 // GANG: den smala gången mellan två hus, dit bara Sill kommer. TORK: ställningen med torkad fisk. LEK: där Pim leker med katten
 export const BRATE = [[24, 6, 't', 1], [23.2, 6.3, 't', .9], [8.2, -4.1, 'l', .7, 0], [6.8, -7.2, 'l', .6, 0], [6.9, -13, 't', 1], [6.8, -13.8, 'l', .65, 0], [4.6, -11, 's'], [6.6, -26.6, 'l', .9, 0], [6.5, -26.6, 'l', .6, .9], [5.4, -26.8, 't', 1], [-12.3, -18.3, 'l', .8, 0], [-11.4, -18.2, 't', 1], [-12.2, -26.6, 't', .9], [-24.6, 6.2, 'l', .8, 0], [-25.5, 5.9, 't', 1], [-16, -4.1, 's'], [-15.5, 6.4, 's'], [18.2, -4.2, 's'], [13.6, -4.2, 't', .8]];
-export const plats = (x, z) => { const [u, v] = fran(x, z); return u > 62 ? 'Lysgrottan' : u < -29 && v < -12 ? 'Bäverdammen' : u < -29 ? 'Uppströms' : v > 7.5 ? 'Kanalen' : v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
+export const plats = (x, z) => { const [u, v] = fran(x, z); return u > 62 ? 'Lysgrottan' : u < -29 && v < -12 ? 'Bäverdammen' : u < -29 ? 'Uppströms' : bro && paBro(u, v) ? 'Bryggan' : v > 7.5 ? 'Kanalen' : v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
 export const inom = (x, z) => iStad(x) ? inne(...fran(x, z), .3) : Math.abs(x) < 98 && Math.abs(z) < 98;
 // den torra ån söder om muren, och de flata stenarna man går över på
 export const STENAR = [[14, 8.7], [14.5, 9.8], [13.8, 10.9], [14.4, 12], [13.9, 13.1], [14.3, 14.2]];
@@ -139,7 +142,7 @@ export const botten = (u, v) => { if (u > -28) return stadsbotten(u, v); const k
 const stadsbotten = (u, v) => { if (v < 7.7) return 0; const b = lerp(-1.75 - .3 * smooth(8, 10.6, v), -.35, smooth(12.4, 16, v)); return v < 10.6 && TRAPPA.some(t => Math.abs(u - t) < 1.5) ? Math.max(b, (7.75 - v) * .76) : b; };
 export const TORRT = [-50.4, 4.7]; // det torra trädet i dalen
 export const BRYGGA = [-14, 8.7, 11], EKOR = [[-9.6, 10.6, 1.2, .3], [9, 9.95, 2.2, -.26]], PALAR = [[3, 9.6, 2.1], [5.2, 9.9, 1.8], [17, 10.2, 2]];
-export const heightAt = (x, z) => iStad(x) ? botten(...fran(x, z)) : samp(H, x, z);
+export const heightAt = (x, z) => { if (!iStad(x)) return samp(H, x, z); const [u, v] = fran(x, z); return bro && paBro(u, v) ? 0 : botten(u, v); };
 export const waterDist = (x, z) => iStad(x) ? 99 : samp(dWater, x, z);
 export const pathDist = (x, z) => iStad(x) ? 99 : samp(dPath, x, z);
 // Vattnet som kommer tillbaka: flod är hur långt det har hunnit från dammen, räknat längs fåran
@@ -216,7 +219,7 @@ const fynd = (type, q, x0, z0) => { for (let i = 0; i < 400; i++) { const R = Ma
 fynd('boll', 'boll', -4, 47); fynd('brev', 'brev', -62, -5); fynd('brev', 'brev', 43, 56); fynd('brev', 'brev', -8, -24);
 for (const [u, v] of [[-12, 4.6], [5.4, -12.5], [1.5, -20.5]]) put('lina', 'fynd', ...till(u, v), { q: 'pappa' });
 // plankor till Toves stånd. grav: Tuss gräver fram den. kl: Kotte klättrar upp och knuffar ner den
-for (const [u, v, o] of [[25.6, -2.5], [-12, -21.4], [-2.4, -25.2], [3.8, 12.9], [-4.6, 11.6, { grav: 1 }], [BRYGGA[0] + .8, BRYGGA[2], { kl: 1, s: .42 }]]) put('planka', 'fynd', ...till(u, v), { q: 'stand', ...o });
+for (const [u, v, o] of [[25.6, -2.5], [-12, -21.4], [-2.4, -25.2], [3.8, 12.9], [-4.6, 11.6, { grav: 1 }], [BRYGGA[0] + 1.15, BRYGGA[2], { kl: 1, s: .42 }]]) put('planka', 'fynd', ...till(u, v), { q: 'stand', ...o });
 put('torkfisk', 'fynd', ...till(TORK[0], TORK[1] + .1), { q: 'fisk' });
 // det som väcker Toves pappa: ett till varje djur. upp: [u, höjd, v] där saken hänger eller ligger, mal: dit den faller
 put('tjara', 'fynd', ...till(-22.6, 11.7), { q: 'vacka', grav: 1 });
@@ -263,8 +266,12 @@ export const removeSolid = (x, z) => { for (const l of hashG.values()) for (let 
 export const blocked = (x, z) => { zon(x); return block[ix(z) * G + iu(x)] === 1; };
 { const c = (u, v, r) => addCircle(...till(u, v), r); for (const [, u] of [...STAND, ['tove', TOVE[0]]]) for (let i = -3; i < 4; i++) { c(u + i * .42, -3.2, .3); c(u + i * .42, -4.1, .4); if (!i) c(u + SIDA[0], SIDA[1], .32); } for (const [u, v] of [...LYKTOR, ...SLACKTA]) c(u, v, .14); for (const [u, v, k, s = .6] of BRATE) c(u, v, k === 'l' ? s * .6 : .32); c(...KORG, .55); c(...BRUNN, 1.05); c(...FRANS, .35); for (const i of [-.7, 0, .7]) c(VAGN[0] + i, VAGN[1], .65); for (let i = -2; i < 3; i++) c(EKA[0] + i * .52, EKA[1] + i * .3, .62); for (const u of [-6.4, -1]) c(u, -26.8, .12); for (const k of [-.95, .95]) c(TORK[0] + k, TORK[1], .14);
   for (const [u, v, r] of DSTEN) c(u, v, r); for (const [u, v] of BAVER) c(u, v, .36); c(...TORRT, .2);
-  for (const t of TRAPPA) for (const k of [-1.5, 1.5]) for (let v = 8.2; v < 10.2; v += .35) c(t + k, v, .12); for (const v of [BRYGGA[1], BRYGGA[2]]) for (const k of [-.8, .8]) c(BRYGGA[0] + k, v, .11); for (const [u, v] of PALAR) c(u, v, .1);
+  for (const t of TRAPPA) for (const k of [-1.5, 1.5]) for (let v = 8.2; v < 10.2; v += .35) c(t + k, v, .12); for (const [u, v] of PALAR) c(u, v, .1);
   for (const [u, v, r] of EKOR) for (let i = -2; i < 3; i++) c(u + Math.sin(r) * i * .55, v + Math.cos(r) * i * .55, .55); }
+// spärra eller öppna bryggan. När den är öppen går man ovanpå, och kanalen under den stängs
+const BROS = [[...LADOR[0], ...[BRYGGA[1], BRYGGA[2]].flatMap(v => [-1.15, 1.15].map(k => [BRYGGA[0] + k, v, .11]))], LADOR[1]].map(l => l.map(([u, v, r]) => { const [x, z] = till(u, v); return { x, z, r }; }));
+export const bryggan = (on, tvinga) => { if (on === bro && !tvinga) return; bro = on; for (const l of hashG.values()) for (let i = l.length; i--;) if (BROS[+!on].includes(l[i])) l.splice(i, 1); BROS[+on].forEach(addSolid);
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF + STAD.x, z = j + .5 - HALF, [u, v] = fran(x, z); if (u > -17 && u < -9 && v > 5 && v < 13) BL[1][j * G + i] = +(!inne(u, v, .38) || !!hashG.get(hk(x, z))?.some(s => Math.hypot(x - s.x, z - s.z) < s.r + .35)); } }; bryggan(false, 1);
 // stäng eller öppna vägen uppför kanalen
 const KORR = []; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) if (!BL[1][j * G + i] && fran(i + .5 - HALF + STAD.x, j + .5 - HALF)[0] < -26.6) KORR.push(j * G + i);
 export const oppna = on => { if (on === upp) return; upp = on; for (const k of KORR) BL[1][k] = on ? 0 : 1; }; oppna(false);
