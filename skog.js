@@ -71,14 +71,15 @@ function visare(g) {
   return { r, steg(dt, t, pa) { r.forEach((o, i) => { o.k += (+(pa?.[i] || 0) - o.k) * Math.min(1, dt * 4); o.visible = o.k > .02; const f = (t * .75 + i * .13) % 1; o.scale.setScalar(.8 + f * .75); o.material.opacity = Math.min(1, o.k * Math.sin(f * 3.14) * .8); }); } };
 }
 export function skog(mark) {
-  const g = new THREE.Group(), T = { g }; g.add(mark(-100, 4, -140, -62, 130, 98)); vaxt(g); stammar(g); T.ljus = lampor(g); T.spar = spar(g);
+  const g = new THREE.Group(), hg = new THREE.Group(), T = { g, hg }; // hg: hjorten för sig, så att Skimmer syns även när skogen är släckt
+  g.add(mark(-100, 4, -140, -62, 130, 98)); vaxt(g); stammar(g); T.ljus = lampor(g); T.spar = spar(g);
   // svampen som hjorten åt av, hel och tuggad, och ringen där en av sex är tuggad
   const stor = { r: .36, h: .62, top: 0x6ad8ff, ned: 0x1646b4 }, m = basic(), hel = new THREE.Mesh(svampGeo(stor), m), bit = new THREE.Mesh(svampGeo({ ...stor, bit: 1 }), m), y = W.botten(...W.SVAMP); T.hel = hel; T.bit = bit; for (const o of [hel, bit]) { o.position.set(W.SVAMP[0], y - .03, W.SVAMP[1]); g.add(o); } T.sq = glow(0x5ad0ff, 3, .45); T.sq.position.set(W.SVAMP[0], y + 1.1, W.SVAMP[1] + .35); g.add(T.sq);
   const liten = { r: .3, h: .5, top: 0x58c4f4, ned: 0x143c9c }, g1 = svampGeo(liten), g2 = svampGeo({ ...liten, bit: 1 }); T.ring = W.RING.map(([u, v], i) => { const o = new THREE.Mesh(i === W.BITEN ? g2 : g1, m), q = glow(0x4ab8ff, 1.7, .3), y = W.botten(u, v); o.position.set(u, y - .03, v); o.rotation.y = i === W.BITEN ? 0 : i * 1.3; q.position.set(u, y + .75, v + .2); g.add(o, q); return { o, q, s: 0 }; });
   // månljus i gläntorna och lite dis mellan stammarna
   T.stral = W.SKG.flatMap(([u, v], i) => [-1, 0, 1].map(k => { const q = glow(0x8fc4ff, 1, .1); q.scale.set(2 + Math.abs(k) * .4, 10, 1); q.position.set(u + k * 1.25 + .9, W.botten(u, v) + 4, v - .5 + k * .4); q.material.rotation = -.3; q.f = i * 2 + k; g.add(q); return q; }));
   W.setSeed(441); T.dis = Array.from({ length: 18 }, (_, i) => { const [u, v] = bana(i / 17 * BAN.at(-1)[2]), e = i % 2 ? 1 : -1, x = u + e * (3 + rnd() * 3), z = v - 1 - rnd() * 2, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.glow, color: 0x5c8cae, transparent: true, depthWrite: false, opacity: .12, fog: false })); s.scale.set(8, 2.6, 1); s.position.set(x, W.botten(x, z) + 1.5, z); s.u = x; s.f = rnd() * 6; g.add(s); return s; });
-  const h = T.hj = G.blahjort(); g.add(h.r); h.r.visible = false; h.q = glow(0x1f6cff, 5, 0); h.hq = glow(0x58b4ff, 2.8, 0); g.add(h.q, h.hq); T.slinga = slinga(g); T.visare = visare(g); T.h = { u: HJP.ater[0], v: HJP.ater[1], a: 1.45, ner: 0, ser: 0, sp: 0, ton: 1.5, syn: 0, bla: 0, mal: 0, N: 0, W: 0, S: 0, ph: 0, dold: 1 }; return T;
+  const h = T.hj = G.blahjort(); hg.add(h.r); h.r.visible = false; h.q = glow(0x1f6cff, 5, 0); h.hq = glow(0x58b4ff, 2.8, 0); hg.add(h.q, h.hq); T.slinga = slinga(hg); T.visare = visare(g); T.h = { u: HJP.ater[0], v: HJP.ater[1], a: 1.45, ner: 0, ser: 0, sp: 0, ton: 1.5, syn: 0, bla: 0, mal: 0, N: 0, W: 0, S: 0, ph: 0, dold: 1 }; return T;
 }
 // hjorten springer längs banan från s0 till s1 och tonar bort på slutet
 export const spring = (T, s0, s1, v = 4.7) => { T.h.lopp = { s: s0, till: s1, v, t: 0 }; T.h.dold = 0; };
@@ -94,6 +95,7 @@ export function levaSkog(T, dt, t, o) {
   T.spar.forEach((m, i) => { const pa = [n > 0 || !!o.flykt, n > 2, n > 3][i], M2 = m.l.length; m.k = pa ? Math.min(M2, m.k + dt * (o.film ? 9 : 15)) : 0; m.count = Math.floor(m.k); m.visible = m.count > 0; const nu = n < 5 && [n < 3, n === 3, n === 4][i]; m.ljus = (m.ljus ?? 0) + ((nu ? 1 : .32) - (m.ljus ?? 0)) * Math.min(1, dt * 2); m.material.opacity = m.ljus * (.82 + .18 * Math.sin(t * 2.6 + i)); });
   // hjorten
   let sp = 0; if (h.lopp) { const L = h.lopp; L.t += dt; sp = L.v * smooth(0, .5, L.t); L.s += sp * dt; const [u, v, a] = bana(L.s), k = Math.min(1, dt * 7); h.u += (u - h.u) * Math.min(1, dt * lerp(3, 12, smooth(.2, 1, L.t))); h.v += (v - h.v) * Math.min(1, dt * lerp(3, 12, smooth(.2, 1, L.t))); h.a += Math.atan2(Math.sin(a - h.a), Math.cos(a - h.a)) * k; h.ner = 0; h.ser = 0; if (L.s > L.till - 3.5) { h.dold = 1; h.ton = .8; } if (h.syn < .02 && h.dold) h.lopp = null; }
+  else if (h.folj != null) sp = h.folj; // Skimmer går med pojken, game.js flyttar
   else if (h.ga) { const [u, v] = h.ga, x = u - h.u, z = v - h.v, l = Math.hypot(x, z); if (l < .06) h.ga = null; else { sp = Math.min(1.05, l * 3); h.u += x / l * sp * dt; h.v += z / l * sp * dt; } }
   else if (h.gar) { sp = h.gar; h.u += Math.sin(h.a) * sp * dt; h.v += Math.cos(h.a) * sp * dt; }
   if (h.vand != null && !h.lopp) h.a += Math.atan2(Math.sin(h.vand - h.a), Math.cos(h.vand - h.a)) * Math.min(1, dt * 2.2);
@@ -102,6 +104,6 @@ export function levaSkog(T, dt, t, o) {
   const f = h.ph, sv = Math.sin(f), luft = Math.max(0, Math.sin(f)) * h.R, y = W.botten(h.u, h.v) + luft * .42, w = h.W * (1 - h.R), yl = h.S * clamp(Math.atan2(Math.sin(Math.atan2(o.su - h.u, o.sv - h.v) - h.a), Math.cos(Math.atan2(o.su - h.u, o.sv - h.v) - h.a)), -1.1, 1.1); d.r.position.set(h.u, y, h.v); d.r.rotation.set(0, h.a, 0);
   d.body.rotation.x = -Math.cos(f) * .2 * h.R; d.body.position.y = d.y0 + Math.abs(sv) * .02 * w; d.hals.rotation.set(lerp(.34 - .24 * h.S, 1.72, h.N) + Math.cos(f) * .16 * h.R + Math.sin(f * 2) * .05 * w + h.N * Math.sin(t * 2.4) * .04, yl * .45, 0); d.head.rotation.set(lerp(-.12 + .22 * h.S, -.5, h.N) + h.N * Math.sin(t * 7) * .05 * (h.tugg || 0), yl * .5 + Math.sin(t * .6) * .08 * (1 - h.N) * (1 - h.R), Math.sin(t * .9) * .05);
   d.legs.forEach((q, i) => { const fr = i < 2; const g = f + [0, 3.14, 3.14, 0][i], s = fr ? f + .5 + i * .35 + 3.14 : f + .2 + (i - 2) * .35; G.hjBen(d, i, Math.sin(g) * .4 * w + Math.sin(s) * .9 * h.R, Math.max(0, -Math.cos(g)) * .6 * w + Math.max(0, -Math.cos(s)) * h.R); }); d.tail.rotation.set(-h.R * 1.1 + Math.sin(t * 1.7) * .1, 0, Math.sin(t * 9) * .3 * (Math.sin(t * .8) > .6)); d.lids.visible = t % 3.7 < .13 && h.syn > .45;
-  const b = h.bla * h.syn, pu = 1 + .05 * Math.sin(t * 1.8); d.q.position.set(h.u, y + 1.95, h.v + .65); d.q.scale.setScalar(5.2 * pu); d.q.material.opacity = .3 * b; d.horn.getWorldPosition(d.hq.position); g2l(T.g, d.hq.position); d.hq.position.y += .3; d.hq.material.opacity = .2 * b;
+  const b = h.bla * h.syn, pu = 1 + .05 * Math.sin(t * 1.8); d.q.position.set(h.u, y + 1.95, h.v + .65); const ly = h.lys || 0; d.q.scale.setScalar((5.2 + 3 * ly) * pu); d.q.material.opacity = (.3 + .2 * ly) * b; d.hq.scale.setScalar(2.8 + 1.8 * ly); d.horn.getWorldPosition(d.hq.position); g2l(T.g, d.hq.position); d.hq.position.y += .3; d.hq.material.opacity = (.2 + .35 * ly) * b;
 }
 const g2l = (g, p) => g.worldToLocal(p);
