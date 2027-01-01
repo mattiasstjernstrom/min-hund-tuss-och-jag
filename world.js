@@ -112,6 +112,15 @@ export const YTOR = [[-27, 27, -4.7, 7], [4, 7.4, -21, -4.7, 1], [-13, 7.4, -27.
 const FP = [[-22, 11.35], [-31, 11.4], [-38, 11.7], [-45, 10.6], [-51, 7.4], [-55.5, 2.4], [-58.6, -3.6], [-60.4, -10], [-61, -16]], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
 export const FARA = []; for (let i = 0; i < FP.length - 1; i++) for (let k = 0; k < 6; k++) { const g = j => FP[clamp(i + j, 0, FP.length - 1)]; FARA.push([0, 1].map(n => cr(g(-1)[n], g(0)[n], g(1)[n], g(2)[n], k / 6))); } FARA.push(FP.at(-1));
 export const FB = 2.6, PLAN = [-61, -16, 4.6], DAMM = { u: -61, v: -21.7, y: .5, b: 6.8 }, TJARN = { u: -61.5, v: -32, a: 13.5, b: 11 };
+// Förbi dammen: stigen uppför backen, med staden nedanför till höger, över bäcken och fram till den mörka skogen. [u, v, höjd]
+export const STIG = [[-56.9, -15.5, -.85], [-55.5, -15.8, .05], [-53.8, -16.2, .3], [-51, -17.6, .7], [-48.4, -20.6, 1.4], [-46.6, -24.6, 2.15], [-45.8, -29, 2.55], [-45.6, -34, 2.6], [-46, -39, 2.6], [-47.4, -43.3, 2.6], [-50.6, -48.3, 2.7], [-53.6, -52.6, 2.9], [-56.6, -57.4, 3.1], [-58.4, -63, 3.2], [-59, -69, 3.2]];
+export const SB = 1.75, TERR = [-44.7, -31.6, 2.9], BACK = [[-37.5, -53.5, 2.5], [-41.5, -51, 2.25], [-45.5, -48.2, 1.95], [-49, -45.8, 1.6], [-53, -43.1, 1], [-57, -40.4, .55]]; // stigens halva bredd, platsen med utsikten, och bäcken med sin vattenyta
+export const SNAR = [-54.3, -16], FALLT = { a: [-47.72, -43.8], b: [-51.05, -49], y: 2.78, r: 1.2 }; // snåret som spärrar, och var det fällda trädet ligger
+const SPY = STIG.map(p => p[2]), BKY = BACK.map(p => p[2]); export const dStig = (u, v) => near(STIG, u, v)[0], dBack = (u, v) => near(BACK, u, v), murU = v => -42.7 - 1.7 * smooth(-27, -20, v) - .9 * smooth(-38, -43, v);
+// hur långt man kommer: 0 snåret ligger i vägen, 1 fram till bäcken, 2 hela vägen. SEG: [u, v, u, v, radie]
+const SEGL = [[], [], []]; for (let i = 0; i < STIG.length - 1; i++) { const [a, b] = STIG[i], [c, d] = STIG[i + 1]; if (i === 9) SEGL[2].push([a, b, c, d, 1.2]); else if (i < 9) { SEGL[1].push([a, b, c, d, SB]); SEGL[2].push([a, b, c, d, SB]); } else SEGL[2].push([a, b, c, d, SB]); } for (const l of SEGL.slice(1)) l.push([TERR[0], TERR[1], TERR[0], TERR[1] - .01, TERR[2]]);
+let bergN = 0; const dSeg = (u, v) => { let m = 99; for (const [a, b, c, d, r] of SEGL[bergN]) { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y)); m = Math.min(m, Math.hypot(u - a - x * k, v - b - y * k) - r); } return bergN === 1 ? Math.max(m, .55 - Math.hypot(u - FALLT.a[0], v - FALLT.a[1])) : m; };
+const paStock = (u, v) => { const [a, b] = FALLT.a, x = FALLT.b[0] - a, y = FALLT.b[1] - b, k = ((u - a) * x + (v - b) * y) / (x * x + y * y); return k > 0 && k < 1 && Math.hypot(u - a - x * k, v - b - y * k) < FALLT.r + .2 ? smooth(0, .12, k) * smooth(1, .88, k) : 0; };
 // Alvas stjärnor längs vägen: [u, v] där stjärnan sitter, höjd över marken, och var man ställer sig
 export const STJ = [{ u: -33.6, v: 7.86, h: 1.15, vid: [-33.6, 9.5] }, { u: -47.6, v: 7.75, h: .95, vid: [-47.2, 9.2], lov: 1 }, { u: -60.35, v: -1.1, h: .62, vid: [-59.5, -.2] }, { u: -57.3, v: -17.6, h: 1.75, vid: [-57.9, -16.6] }];
 export const DSTEN = [[-47.6, 7.1, .85], [-40.6, 13.6, .5], [-53.2, 7.2, .45], [-57.6, -8.4, .5], [-62.6, -10.6, .45], [-57.3, -17.9, .14], [-60.9, -1.9, .5], [-61.9, -2.5, .5], [-62.9, -3.1, .5]], BAVER = [[-63.9, -18.2], [-59.2, -18.5]]; // stenar och stockar, och var bävrarna sitter
@@ -123,7 +132,7 @@ const FS = FARA.map((_, i) => i / (FARA.length - 1));
 // Bryggan: spärrad av lådor tills Toves stånd är lagat, sedan går man ut på den från gatan. BRO: [u0, u1, v1]
 export const BRO = [-15.1, -12.9, 11.3], LADOR = [[[-14.52, 7, .47], [-13.46, 7.02, .44]], [[-11.75, 6.68, .42], [-10.95, 6.72, .38]]]; let bro = false;
 export const broFri = () => bro, paBro = (u, v, m = 0) => u > BRO[0] - m && u < BRO[1] + m && v > 7 && v < BRO[2] + m;
-export const inne = (u, v, m = 0) => bro && v > 6.2 && paBro(u, Math.max(v, 7.01), m) ? v < 7 - m || (u > BRO[0] + m && u < BRO[1] - m && v < BRO[2] - m) : (upp && u < -20 && dUt(u, v) < -m) || YTOR.some(([a, b, c, d, s]) => u > a + m && u < b - m && v > c + (s ? 0 : m) && v < d - (s ? -1 : m));
+export const inne = (u, v, m = 0) => bro && v > 6.2 && paBro(u, Math.max(v, 7.01), m) ? v < 7 - m || (u > BRO[0] + m && u < BRO[1] - m && v < BRO[2] - m) : (upp && u < -20 && (dUt(u, v) < -m || (bergN && v < -12 && dSeg(u, v) < -m))) || YTOR.some(([a, b, c, d, s]) => u > a + m && u < b - m && v > c + (s ? 0 : m) && v < d - (s ? -1 : m));
 // stadens inredning i [u, v]
 export const LYKTOR = [[25, -4.3], [18, 6.5], [15.4, -4.3], [9, 6.5], [3.4, -4.3], [-1, 6.5], [-6.2, -4.3], [-9.5, 6.5], [-13, -4.3]].sort((a, b) => b[0] - a[0]), SLACKTA = [[7, -9.5], [4.4, -15.5], [-2, -18], [-20.5, 6.4]];
 export const BANK = [4.75, .9, .745, .667]; // bänken vid eldkorgen: u, v och vart den är vänd
@@ -131,7 +140,7 @@ export const SIDA = [1.95, -2.95]; // försäljaren står bredvid sitt stånd
 export const STAND = [['bim', 20.2], ['alma', 11.6], ['lovisa', -1.4], ['gosta', -10]], TOVE = [-22, -3.35], EKA = [-9.4, -23.6], KORG = [6.2, 2.2], BRUNN = [-5.5, 4.4], VAGN = [13.5, 5.2], FRANS = [1.6, 4.6], LEK = [-12.2, 4.1], TORK = [-6.4, -22.6], GANG = [-14.78, -5.2], SITT = [-19.05, 7.62]; // SITT: översta trappsteget, där Toves pappa sätter sig.
 // GANG: den smala gången mellan två hus, dit bara Sill kommer. TORK: ställningen med torkad fisk. LEK: där Pim leker med katten
 export const BRATE = [[24, 6, 't', 1], [23.2, 6.3, 't', .9], [8.2, -4.1, 'l', .7, 0], [6.8, -7.2, 'l', .6, 0], [6.9, -13, 't', 1], [6.8, -13.8, 'l', .65, 0], [4.6, -11, 's'], [6.6, -26.6, 'l', .9, 0], [6.5, -26.6, 'l', .6, .9], [5.4, -26.8, 't', 1], [-12.3, -18.3, 'l', .8, 0], [-11.4, -18.2, 't', 1], [-12.2, -26.6, 't', .9], [-24.6, 6.2, 'l', .8, 0], [-25.5, 5.9, 't', 1], [-16, -4.1, 's'], [-15.5, 6.4, 's'], [18.2, -4.2, 's'], [13.6, -4.2, 't', .8]];
-export const plats = (x, z) => { const [u, v] = fran(x, z); return u > 62 ? 'Lysgrottan' : u < -29 && v < -12 ? 'Bäverdammen' : u < -29 ? 'Uppströms' : bro && paBro(u, v) ? 'Bryggan' : v > 7.5 ? 'Kanalen' : v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
+export const plats = (x, z) => { const [u, v] = fran(x, z); return u > 62 ? 'Lysgrottan' : u < -29 && v < -50 && dStig(u, v) < 4 ? 'Skogsbrynet' : u < -29 && v < -21 && dStig(u, v) < 4 ? 'Ovanför staden' : u < -29 && v < -12 ? 'Bäverdammen' : u < -29 ? 'Uppströms' : bro && paBro(u, v) ? 'Bryggan' : v > 7.5 ? 'Kanalen' : v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
 export const inom = (x, z) => iStad(x) ? inne(...fran(x, z), .3) : Math.abs(x) < 98 && Math.abs(z) < 98;
 // den torra ån söder om muren, och de flata stenarna man går över på
 export const STENAR = [[14, 8.7], [14.5, 9.8], [13.8, 10.9], [14.4, 12], [13.9, 13.1], [14.3, 14.2]];
@@ -139,11 +148,13 @@ const dalen = (u, v) => {
   const [d, s] = near(FARA, u, v, FS), e = Math.min(d - FB, Math.hypot(u - PLAN[0], v - clamp(v, -22.6, PLAN[1])) - PLAN[2]), t = dTjarn(u, v), land = lerp(-.15, 1.3, smooth(8, -10, v)) + 3.4 * smooth(4, 24, Math.min(e, t + 3)) * (.25 + noise(u * .09 + 40, v * .09 + 40)) + (noise(u * .45, v * .45) - .5) * .3;
   return Math.min(lerp(lerp(-2.05, -1, s), land, smooth(.1, 3.3, e)), t < 5 ? lerp(-1.3, land, smooth(-4.5, 1.8, t)) : 99);
 };
-export const botten = (u, v) => { if (u > -28) return stadsbotten(u, v); const k = v < 7.7 ? smooth(-35.5, -41, u) : smooth(-28, -36, u); return k < 1 ? lerp(stadsbotten(u, v), dalen(u, v), k) : dalen(u, v); };
+export const botten = (u, v) => { if (u > -28) return stadsbotten(u, v); const k = v < 7.7 ? smooth(-35.5, -41, u) : smooth(-28, -36, u), h = k < 1 ? lerp(stadsbotten(u, v), dalen(u, v), k) : dalen(u, v); return v < -12 && u > -75 ? backen(u, v, h) : h; };
+// backen förbi dammen: stigen ligger som en hylla ovanför staden, och bäcken skär genom den
+const backen = (u, v, h) => { const [d, y] = near(STIG, u, v, SPY), t = Math.min(d, Math.hypot(u - TERR[0], v - TERR[1]) - TERR[2] + SB); h = lerp(h, y, smooth(SB + 2.4, SB - .5, t) * smooth(-.4, 1.4, dTjarn(u, v))); const s = smooth(-17, -21, v) * smooth(-48, -43, v); if (s > 0) h = lerp(h, 0, s * smooth(-.15, .35, u - murU(v))); const [b, w] = near(BACK, u, v, BKY); return b < 2.6 ? Math.min(h, lerp(w - .38, Math.max(h, w), smooth(.55, 2.4, b))) : h; };
 const stadsbotten = (u, v) => { if (v < 7.7) return 0; const b = lerp(-1.75 - .3 * smooth(8, 10.6, v), -.35, smooth(12.4, 16, v)); return v < 10.6 && TRAPPA.some(t => Math.abs(u - t) < 1.5) ? Math.max(b, (7.75 - v) * .76) : b; };
 export const TORRT = [-50.4, 4.7]; // det torra trädet i dalen
 export const BRYGGA = [-14, 8.7, 11], EKOR = [[-9.6, 10.6, 1.2, .3], [9, 9.95, 2.2, -.26]], PALAR = [[3, 9.6, 2.1], [5.2, 9.9, 1.8], [17, 10.2, 2]];
-export const heightAt = (x, z) => { if (!iStad(x)) return samp(H, x, z); const [u, v] = fran(x, z); return bro && paBro(u, v) ? 0 : botten(u, v); };
+export const heightAt = (x, z) => { if (!iStad(x)) return samp(H, x, z); const [u, v] = fran(x, z); if (bro && paBro(u, v)) return 0; const h = botten(u, v), k = bergN > 1 && v < -43 && u < -45 ? paStock(u, v) : 0; return k ? lerp(h, FALLT.y, k) : h; };
 export const waterDist = (x, z) => iStad(x) ? 99 : samp(dWater, x, z);
 export const pathDist = (x, z) => iStad(x) ? 99 : samp(dPath, x, z);
 // Vattnet som kommer tillbaka: flod är hur långt det har hunnit från dammen, räknat längs fåran
@@ -154,6 +165,7 @@ let flod = -99; export const svamma = f => { flod = f; }, flodL = () => flod;
 // punkten l meter nedströms från dammen
 export const langs = l => { if (l > LANGD) return [l - LANGD - 22, 11.35]; let i = FARA.length - 1; while (i > 0 && FL[i - 1] < l) i--; if (!i) return FARA[0]; const k = clamp((l - FL[i]) / (FL[i - 1] - FL[i])); return [lerp(FARA[i][0], FARA[i - 1][0], k), lerp(FARA[i][1], FARA[i - 1][1], k)]; };
 const stadsvatten = (u, v) => { if (flod < 0 || (u > -36 ? v < 7.7 : dUt(u, v) > 2)) return -99; const k = flod - vag(u, v); return k < 0 ? -99 : niva(u, v) + stigit(u) - .34 * (1 - smooth(0, 14, k)); };
+export const VATTENY = .5;
 export const waterAt = (x, z) => iStad(x) ? stadsvatten(...fran(x, z)) : wLevel[clamp(Math.round((z + HALF) / CELL), 0, SEG) * N + clamp(Math.round((x + HALF) / CELL), 0, SEG)] ?? -99;
 export const depthAt = (x, z) => Math.max(0, waterAt(x, z) - heightAt(x, z));
 export const slopeAt = (x, z) => Math.hypot(heightAt(x + .7, z) - heightAt(x - .7, z), heightAt(x, z + .7) - heightAt(x, z - .7)) / 1.4;
@@ -232,6 +244,8 @@ put('ranna', 'fynd', ...till(...TORRT), { q: 'ranna', kl: 1, s: .6, topp: 2.5, u
 put('ranna', 'fynd', ...till(-62.6, -18.9), { q: 'ranna', tak: 1, upp: [-66, 1.12, -22.15], mal: [-62.3, -18.7] });
 // Alvas ballongtyg ligger i vindskupan bakom bakgården
 put('tyg', 'fynd', ...till(-3.2, -25.3), { q: 'tyg', tak: 1, upp: [-4.2, 6.35, -27.85], mal: [-3.2, -25.3] });
+// Esters strumpor: en vid stigens början, en vid bäcken och en som flyter i bävrarnas sjö. sim: dit bara Pinne når
+for (const [u, v, o] of [[-51.6, -16.6], [-45.9, -41.2], [-51.4, -30.6, { sim: 1 }]]) put('strumpa', 'fynd', ...till(u, v), { q: 'tvatt', ...o });
 // röj runt de två stora platserna
 for (const s of [TORN, BO, HAX, KOJA, { x: KOJA.x + 4.1, z: KOJA.z + 4.4, r: 1.5 }]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
 solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 }, { x: KOJA.x, z: KOJA.z, r: .6 });
@@ -279,10 +293,11 @@ export const bryggan = (on, tvinga) => { if (on === bro && !tvinga) return; bro 
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF + STAD.x, z = j + .5 - HALF, [u, v] = fran(x, z); if (u > -17 && u < -9 && v > 5 && v < 13) BL[1][j * G + i] = +(!inne(u, v, .38) || !!hashG.get(hk(x, z))?.some(s => Math.hypot(x - s.x, z - s.z) < s.r + .35)); } }; bryggan(false, 1);
 // stäng eller öppna vägen uppför kanalen
 const KORR = []; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) if (!BL[1][j * G + i] && fran(i + .5 - HALF + STAD.x, j + .5 - HALF)[0] < -26.6) KORR.push(j * G + i);
-export const oppna = on => { if (on === upp) return; upp = on; for (const k of KORR) BL[1][k] = on ? 0 : 1; }; oppna(false);
+export const oppna = on => { if (on === upp) return; upp = on; for (const k of KORR) BL[1][k] = on ? 0 : 1; berg(bergN, 1); };
+export const berg = (n, tvinga) => { if (n === bergN && !tvinga) return; bergN = n; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF + STAD.x, z = j + .5 - HALF, [u, v] = fran(x, z); if (v < -12 && u < -38) BL[1][j * G + i] = +(!upp || !inne(u, v, .38) || !!hashG.get(hk(x, z))?.some(s => Math.hypot(x - s.x, z - s.z) < s.r + .35)); } }, bergat = () => bergN; oppna(false);
 // närmaste punkt innanför fårans kant, så att man glider längs krökarna
 function kant(u, v) {
-  let b = 1e9, q = null; const t = (x, y, r) => { const d = Math.hypot(u - x, v - y), o = d - r; if (o < b) { b = o; q = [x, y, r, d]; } }; t(...PLAN);
+  let b = 1e9, q = null; const t = (x, y, r) => { const d = Math.hypot(u - x, v - y), o = d - r; if (o < b) { b = o; q = [x, y, r, d]; } }; t(...PLAN); if (bergN && v < -12) for (const [a, c, e, f, r] of SEGL[bergN]) { const dx = e - a, dy = f - c, k = clamp(((u - a) * dx + (v - c) * dy) / (dx * dx + dy * dy)); t(a + dx * k, c + dy * k, r); }
   for (let i = 0; i < FARA.length - 1; i++) { const [a, c] = FARA[i], dx = FARA[i + 1][0] - a, dy = FARA[i + 1][1] - c, k = clamp(((u - a) * dx + (v - c) * dy) / (dx * dx + dy * dy)); t(a + dx * k, c + dy * k, FB); }
   const k = Math.min(1, (q[2] - .31) / q[3]); return till(q[0] + (u - q[0]) * k, q[1] + (v - q[1]) * k);
 }
