@@ -374,7 +374,9 @@ const SOKTID = 120; let langt = false;
 function behov() { const w = wanted(), g = goal(S.track), m = g?.cost && har(g) && open(g) ? missing(g).filter(k => k !== 'timmer' || has('yxa')) : []; return w && !(g?.cost?.[w] && !missing(g).includes(w)) ? w : m[0] || w; }
 // bilden lyser bara när djuret kan hjälpa till med det man valt. Kotte: rätt sak i granen, eller korpträdet när det är valt uppdrag
 const lyser = id => id === 'pinne' ? !!pinJobb() : id === 'tuss' ? scent || langt || S.mys && !mysT : id === 'kotte' && !!high && (high === BO ? S.track === 'fagel' : high.type === behov() || (S.track === 'vacka' || S.track === 'ranna') && high.q === S.track) || id === 'flinga' && !!tak && S.track === tak.q || id === 'sill' && (vidGang() || vidHal() >= 0 || vidLuva());
-const allaAv = k => k === 'ekorre' ? iStad() ? [] : wild : [...live.values()].filter(i => i.type === k && !i.sim && W.iStad(i.x) === iStad());
+// svamp och näver ovanför staden: bara när stigen dit är öppen, och inte när man går nere på marknaden
+const nabar = i => !ITEM[i.type] || !W.iStad(i.x) || iDalen() && W.bergat() > (W.fran(i.x, i.z)[1] > -45 ? 0 : 1);
+const allaAv = k => k === 'ekorre' ? iStad() ? [] : wild : [...live.values()].filter(i => i.type === k && !i.sim && W.iStad(i.x) === iStad() && nabar(i));
 function sokStep(dt) {
   const k = behov(); if (k !== S.sokT) { S.sokT = k; S.sok = 0; S.sokSagt = 0; } if (k && !Tuss.task && S.sok < SOKTID) S.sok += dt;
   const l = !!k && S.sok >= SOKTID && !Tuss.task && allaAv(k).length > 0; if (l === langt) return; langt = l; hud();
@@ -386,13 +388,13 @@ function sokLangt() {
   if (!b) return say('Tuss', 'Tuss hittar ingen väg härifrån. Gå en bit och försök igen.');
   scent = null; if (w) { Tuss.task = { it: b, ph: 'go', live: true }; sfx.whistle(); setTimeout(sfx.bark, 200); } else Tuss.seek(b); hud(); say('Tuss', `Voff! Tuss springer före för att hitta ${nm(k)}. Följ efter!`);
 }
-function choose(k) { if (iStad() && ITEM[k]) return say('Tuss', `Tuss känner ingen doft av ${nm(k)} här i staden.`); S.sniff = k; scent = null; cool = 1.5; hud(); save(); if (!S.tips.includes('valt')) { S.tips.push('valt'); if (k === 'ved') return say('Tuss', 'Voff! Nu letar Tuss efter ved. Tryck på marken för att gå runt, så säger han till när han är nära.'); } say('Tuss', `Tuss nosar nu efter ${nm(k)}.${k === 'timmer' && !has('yxa') ? ' Du behöver en yxa för att hugga det.' : ' Gå runt så säger han till när han är nära.'}`); }
+function choose(k) { if (iStad() && ITEM[k] && !allaAv(k).length) return say('Tuss', `Tuss känner ingen doft av ${nm(k)} här i staden.`); S.sniff = k; scent = null; cool = 1.5; hud(); save(); if (!S.tips.includes('valt')) { S.tips.push('valt'); if (k === 'ved') return say('Tuss', 'Voff! Nu letar Tuss efter ved. Tryck på marken för att gå runt, så säger han till när han är nära.'); } say('Tuss', `Tuss nosar nu efter ${nm(k)}.${k === 'timmer' && !has('yxa') ? ' Du behöver en yxa för att hugga det.' : ' Gå runt så säger han till när han är nära.'}`); }
 function scentStep(dt) {
   const type = wanted(), gone = scent && (scent.type !== type || (scent.live ? !wild.includes(scent.it) : !live.has(scent.it.id)) || dist(scent.it, P) > (scent.live ? NOSEQ : NOSE) + 3);
   if (gone) { scent = null; cool = 2; hud(); }
   if (scent) { if ((barkT -= dt) < 0) { barkT = 5; sfx.woof(); } }
   else if (!Tuss.task && type && (cool -= dt) < 0) {
-    cool = .8; const w = type === 'ekorre', it = (w ? wild : [...live.values()].filter(i => i.type === type && !i.sim)).filter(i => dist(i, P) < (w ? NOSEQ : NOSE) || dist(i, Tuss) < NOSE2).sort((a, b) => dist(a, P) - dist(b, P))[0];
+    cool = .8; const w = type === 'ekorre', it = (w ? wild : [...live.values()].filter(i => i.type === type && !i.sim && nabar(i))).filter(i => dist(i, P) < (w ? NOSEQ : NOSE) || dist(i, Tuss) < NOSE2).sort((a, b) => dist(a, P) - dist(b, P))[0];
     if (it) { scent = { it, type, live: w }; barkT = 5; sfx.woof(); hud(); tip('spar', 'Tuss har fått upp ett spår! Tryck på hans bild så visar han vägen.'); }
   }
   let t = null; if (friend('kotte') && !Kotte?.task) for (const i of live.values()) if ((i.kind === 'tree' || i.kl && !i.ner) && dist(i, P) < 9 && (!t || dist(i, P) < dist(t, P))) t = i; if (!t && boVantar() && !Kotte?.task && dist(BO, P) < 9) t = BO; if (t !== high) { high = t; hud(); } { const k = friend('flinga') && iStad() ? [...live.values()].find(i => i.tak && !i.ner && dist(i, P) < 9) || null : null; if (k !== tak) { tak = k; hud(); } }
@@ -777,7 +779,7 @@ function sendTak(it) { // Flinga flyger upp på ett tak och puttar ner det som l
 function sendFl() {
   if (mode !== 'play') return; if (!friend('flinga')) return say('', info('flinga').lock); if (!out('flinga')) { call('flinga'); if (!tak) return; } if (tak && !Flinga.task) return sendTak(tak); if (Flinga.task) return say('Flinga', 'Flinga är redan i luften.'); if (weak(true) || poor(COST.flinga, 'att Flinga ska spana')) return; pay(COST.flinga, Flinga); Flinga.task = { ph: 'spana', t: 0, a: rand(0, 6) }; Flinga.mal = null; sfx.caw(); sfx.flap();
 }
-function spanat() { gumman(); reveal(P.x, P.z, 46); const k = behov(); marken = k && k !== 'ekorre' ? [...live.values()].filter(i => i.type === k && dist(i, P) < 60).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 6) : k ? wild.filter(w => dist(w, P) < 60) : []; markT = 150; sfx.caw(); say('Flinga', marken.length ? `Kra! Flinga ser ${nm(k)} på ${marken.length} ${marken.length === 1 ? 'ställe' : 'ställen'}. Titta på kartan.` : k ? `Flinga ser långt, men hittar inte ${nm(k)} här omkring.` : 'Flinga ser långt. Kartan har fått mer mark.'); }
+function spanat() { gumman(); reveal(P.x, P.z, 46); const k = behov(); marken = k && k !== 'ekorre' ? [...live.values()].filter(i => i.type === k && nabar(i) && dist(i, P) < 60).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 6) : k ? wild.filter(w => dist(w, P) < 60) : []; markT = 150; sfx.caw(); say('Flinga', marken.length ? `Kra! Flinga ser ${nm(k)} på ${marken.length} ${marken.length === 1 ? 'ställe' : 'ställen'}. Titta på kartan.` : k ? `Flinga ser långt, men hittar inte ${nm(k)} här omkring.` : 'Flinga ser långt. Kartan har fått mer mark.'); }
 // Har inget hittats på 30 sekunder tröttnar Flinga på att vänta och letar själv, längre bort för varje gång
 const FLTID = 30, FLR = [75, 110, 320]; let flT = 0, flN = 0, flK = null; const flNolla = () => { flT = 0; flN = 0; };
 function flingaLetar(dt) {
@@ -924,9 +926,15 @@ const KUND = {
 // ---------- Sill följer med i staden ----------
 const LEKV = () => W.till(W.LEK[0] + .5, W.LEK[1] + 1.3), vidGang = () => { if (!S.garn || !S.katt || has('garn') || S.gang > 1 || !iStad() || Sm?.task) return false; const [x, z] = W.till(...W.GANG); return Math.hypot(x - P.x, z - P.z) < 5; };
 function slappSill() { if (!Sm) return; Sm = null; if (T2) { T2.folj = null; T2.sill.mun.forEach(m => m.visible = false); T2.sill.r.position.set(W.LEK[0] + .5, 0, W.LEK[1] + 1.3); T2.lek = 21; T2.vila = 12; } hud(); }
+// en punkt på vägen från pojken till (x, z), strax utanför bild. Så kommer Sill alltid springande från rätt håll
+function langsVag(x, z) {
+  const w = W.findPath(P.x, P.z, x, z); if (!w) return null; let l = 0, o = [P.x, P.z];
+  for (const q of w) { const d = Math.hypot(q[0] - o[0], q[1] - o[1]), n = Math.max(1, Math.ceil(d / .5)); for (let i = 1; i <= n; i++) { const a = o[0] + (q[0] - o[0]) * i / n, b = o[1] + (q[1] - o[1]) * i / n, m = l + d * i / n; if (m < 7 || W.blocked(a, b)) continue; const [X, Y] = project(a, heightAt(a, b) + .3, b); if (m > 24 || X < -30 || X > innerWidth + 30 || Y < -30 || Y > innerHeight + 30) return { x: a, z: b }; } l += d; o = q; }
+  return null;
+}
 function ropaSill() {
   if (!friend('sill')) return; if (!iStad()) return say('', 'Sill bor i staden. Där kan du ropa på henne.'); if (T2.ater > 0) return; if (forLangt()) return say('Jag', 'Sill vill inte gå så här långt hemifrån. Hon väntar hos Pim.'); P.still = 0; T2.kel = 0;
-  if (!Sm) { const q = T2.sill.r.position, [x, z] = W.till(q.x, q.z); Sm = new Mover(x, z, 5); Sm.a = T2.sill.r.rotation.y + Math.PI / 4; Sm.r = .2; } Sm.hem = 0; Sm.vant = 0; Sm.stop(); if (dist(Sm, P) > 14) { const s = pathSpot(null, 7, 10, 18) || spot(P, 1.8); Sm.pos.set(s.x, heightAt(s.x, s.z), s.z); }
+  if (!Sm) { const q = T2.sill.r.position, [x, z] = W.till(q.x, q.z); Sm = new Mover(x, z, 5); Sm.a = T2.sill.r.rotation.y + Math.PI / 4; Sm.r = .2; } Sm.hem = 0; Sm.vant = 0; Sm.stop(); if (dist(Sm, P) > 14) { const s = langsVag(Sm.x, Sm.z) || langsVag(...LEKV()) || pathSpot(null, 7, 10, 18) || spot(P, 1.8); Sm.pos.set(s.x, heightAt(s.x, s.z), s.z); }
   sfx.whistle(); setTimeout(sfx.mjau, 600); const f = V(P.x, P.pos.y + 1.45, P.z), d = V(Sm.x - P.x, 0, Sm.z - P.z).setLength(2.2).add(f); for (let i = 0; i < 3; i++) setTimeout(() => note(f, d, .5), i * 170); hud();
 }
 function sillHem() { if (!Sm || Sm.hem || Sm.task) return; Sm.hem = 1; Sm.v = 4; sfx.mjau(); if (!Sm.go(...LEKV(), .2)) return slappSill(); hud(); }
@@ -965,7 +973,7 @@ function sillStep(dt) {
   else if (m.hem) { const [x, z] = LEKV(); if (!m.path || dist(m, P) > 14 && Math.hypot(x - P.x, z - P.z) > 14) return slappSill(); }
   else if (sillVisar(m, dt)) { }
   else if (forLangt() && !luvG) { if (lugnt()) say('Sill', 'Mjau. Sill sätter sig på stigen. Längre hemifrån än så här går hon inte.'); sillHem(); if (!Sm) return; }
-  else { const d = dist(m, P); if (P.sp > .4) m.vant = Math.max(0, (m.vant || 0) - dt * 3); else if ($('sheet').hidden && $('big').hidden && $('card').hidden) m.vant = (m.vant || 0) + dt; if (m.vant > 22) { sillHem(); tip('sillhem', 'Sill tröttnade på att vänta och sprang tillbaka till Pim. Tryck på bilden när du vill ropa på henne igen.'); if (!Sm) return; } else if (d > 20) { const s = pathSpot(null, 7, 10, 18) || spot(P, 1.6); m.stop(); m.pos.set(s.x, heightAt(s.x, s.z), s.z); } else if (d > 2.4 && (!m.path || (m.re = (m.re || 0) - dt) < 0)) { m.re = .5; const [x, z] = [2, -2.6, 2.7, -1.8, 1.2, -.8].map(k => [P.x + Math.sin(P.a + k) * 1.3, P.z + Math.cos(P.a + k) * 1.3]).sort((a, b) => W.blocked(...a) - W.blocked(...b))[0]; m.go(x, z, .35); } m.v = d < 5 ? Math.max(1.9, P.sp * 1.1) : 5.6; if (!m.path) m.turn(P.x, P.z, dt, 3); }
+  else { const d = dist(m, P); if (P.sp > .4) m.vant = Math.max(0, (m.vant || 0) - dt * 3); else if ($('sheet').hidden && $('big').hidden && $('card').hidden) m.vant = (m.vant || 0) + dt; if (m.vant > 22) { sillHem(); tip('sillhem', 'Sill tröttnade på att vänta och sprang tillbaka till Pim. Tryck på bilden när du vill ropa på henne igen.'); if (!Sm) return; } else if (d > 26) { const s = langsVag(m.x, m.z) || pathSpot(null, 7, 10, 18) || spot(P, 1.6); m.stop(); m.pos.set(s.x, heightAt(s.x, s.z), s.z); } else if (d > 2.4 && (!m.path || (m.re = (m.re || 0) - dt) < 0)) { m.re = .5; const [x, z] = [2, -2.6, 2.7, -1.8, 1.2, -.8].map(k => [P.x + Math.sin(P.a + k) * 1.3, P.z + Math.cos(P.a + k) * 1.3]).sort((a, b) => W.blocked(...a) - W.blocked(...b))[0]; m.go(x, z, .35); } m.v = d < 5 ? Math.max(1.9, P.sp * 1.1) : 5.6; if (!m.path) m.turn(P.x, P.z, dt, 3); }
   if (!m.task || m.task.ph === 'dit') m.step(dt); m.vilat = m.sp > .3 ? 0 : (m.vilat || 0) + dt; const [u, v] = W.fran(m.x, m.z); T2.folj = { u, v, y: m.pos.y, a: m.a - Math.PI / 4, sp: m.sp, still: m.vilat, duk: m.duk, lut: m.lut };
 }
 // ---------- Uppför kanalen: Alvas stjärnor, trånga hål med lyspulver, och bävrarna vid dammen ----------

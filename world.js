@@ -114,6 +114,7 @@ export const FARA = []; for (let i = 0; i < FP.length - 1; i++) for (let k = 0; 
 export const FB = 2.6, PLAN = [-61, -16, 4.6], DAMM = { u: -61, v: -21.7, y: .5, b: 6.8 }, TJARN = { u: -61.5, v: -32, a: 13.5, b: 11 };
 // Förbi dammen: stigen uppför backen, med staden nedanför till höger, över bäcken och fram till den mörka skogen. [u, v, höjd]
 export const STIG = [[-56.9, -15.5, -.85], [-55.5, -15.8, .05], [-53.8, -16.2, .3], [-51, -17.6, .7], [-48.4, -20.6, 1.4], [-46.6, -24.6, 2.15], [-45.8, -29, 2.55], [-45.6, -34, 2.6], [-46, -39, 2.6], [-47.4, -43.3, 2.6], [-50.6, -48.3, 2.7], [-53.6, -52.6, 2.9], [-56.6, -57.4, 3.1], [-58.4, -63, 3.2], [-59, -69, 3.2]];
+export const NAVB = [[-51.7, -19.9, .9], [-47.95, -38.2, .85], [-50.1, -51.1, .95], [-55.4, -60.3, 1.05]], SVB = [[-45.9, -21.9], [-44.9, -37.6], [-53.4, -50.6], [-58.6, -58.6], [-57, -62.6], [-59.9, -65.2], [-57.8, -67.6]]; // björkar med näver [u, v, storlek] och lyktsvampar
 export const SB = 1.75, TERR = [-44.7, -31.6, 2.9], BACK = [[-37.5, -53.5, 2.5], [-41.5, -51, 2.25], [-45.5, -48.2, 1.95], [-49, -45.8, 1.6], [-53, -43.1, 1], [-57, -40.4, .55]]; // stigens halva bredd, platsen med utsikten, och bäcken med sin vattenyta
 export const SNAR = [-54.3, -16], FALLT = { a: [-47.72, -43.8], b: [-51.05, -49], tr: [-45.95, -44.55], r: 1.2 }, broY = k => 2.76 + .3 * Math.sin(clamp(k) * Math.PI); // snåret som spärrar, bron från a till b, och björken den byggs av
 const SPY = STIG.map(p => p[2]), BKY = BACK.map(p => p[2]); export const dStig = (u, v) => near(STIG, u, v)[0], dBack = (u, v) => near(BACK, u, v), murU = v => -42.7 - 1.7 * smooth(-27, -20, v) - .9 * smooth(-38, -43, v);
@@ -246,6 +247,9 @@ put('ranna', 'fynd', ...till(-62.6, -18.9), { q: 'ranna', tak: 1, upp: [-66, 1.1
 put('tyg', 'fynd', ...till(-3.2, -25.3), { q: 'tyg', tak: 1, upp: [-4.2, 6.35, -27.85], mal: [-3.2, -25.3] });
 // Esters strumpor: en vid stigens början, en vid bäcken och en som flyter i bävrarnas sjö. sim: dit bara Pinne når
 for (const [u, v, o] of [[-51.6, -16.6], [-45.9, -41.2], [-51.4, -30.6, { sim: 1 }]]) put('strumpa', 'fynd', ...till(u, v), { q: 'tvatt', ...o });
+// lyktsvamp och näver längs stigen ovanför dammen, så att lyspulvret går att fylla på där också. Fasta mått, så att slumpen inte flyttar något annat
+NAVB.forEach(([u, v, s]) => { const [x, z] = till(u, v); items.push({ id: items.length, type: 'naver', kind: 'birch', x, z, y: heightAt(x, z), a: 0, s }); });
+SVB.forEach(([u, v], i) => { const [x, z] = till(u, v); items.push({ id: items.length, type: 'svamp', kind: 'pick', x, z, y: heightAt(x, z), a: i * 2.1 }); });
 // röj runt de två stora platserna
 for (const s of [TORN, BO, HAX, KOJA, { x: KOJA.x + 4.1, z: KOJA.z + 4.4, r: 1.5 }]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
 solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 }, { x: KOJA.x, z: KOJA.z, r: .6 });

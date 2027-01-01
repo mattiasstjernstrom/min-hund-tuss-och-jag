@@ -131,7 +131,7 @@ export const M = {
 };
 for (const [k, sw] of [['fir', .008], ['birch', .012], ['oak', .009]]) M[k] = mat({ map: tex[k], alphaTest: .4, side: THREE.DoubleSide, vertexColors: true }, { fade: 3.6, sway: sw, noflip: 1 });
 for (const [k, sw] of [['fern', .06], ['flower', .12], ['reed', .05]]) M[k] = mat({ map: tex[k], alphaTest: .4, side: THREE.DoubleSide }, { sway: sw, noflip: 1 });
-M.bush = mat({ map: tex.oak, alphaTest: .4, side: THREE.DoubleSide, vertexColors: true }, { sway: .02, noflip: 1 });
+M.bush = mat({ map: tex.oak, alphaTest: .4, side: THREE.DoubleSide, vertexColors: true }, { sway: .02, noflip: 1 }); M.lov = mat({ map: tex.oak, alphaTest: .4, side: THREE.DoubleSide, vertexColors: true }, { fade: 2.4, sway: .02, noflip: 1 }); // lov: som bush, men genomskinligt framför pojken
 
 // mjuka kanter på löv och genomskinliga träd, när skärmen klarar det (anropas innan något ritas)
 export const kant = on => { if (on) for (const k in M) { const m = M[k]; if (m.alphaTest || m.f.fade) { m.alphaToCoverage = true; m.f.a2c = 1; } } };
