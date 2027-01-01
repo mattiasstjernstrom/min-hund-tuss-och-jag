@@ -53,6 +53,26 @@ function stammar(g) {
   g.add(mesh(build(l), M.solid), new THREE.Mesh(build(ly), basic()));
 }
 
+// Ljusband som dröjer kvar där den blå hjorten har gått: tunna slöjor som böljar, skimrar och tonar bort. Ljusa i mitten, mjuka i kanten
+function slinga(g) {
+  const N = 72, B = 5, R = 5, p = new Float32Array(N * B * R * 3), c = new Float32Array(N * B * R * 3), ix = []; for (let b = 0; b < B; b++) for (let i = 0; i < N - 1; i++) for (let r = 0; r < R - 1; r++) { const k = (b * N + i) * R + r; ix.push(k, k + 1, k + R, k + 1, k + R + 1, k + R); }
+  const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(p, 3)); ge.setAttribute('color', new THREE.BufferAttribute(c, 3)); ge.setIndex(ix); const m = new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.frustumCulled = false; m.visible = false; g.add(m);
+  const l = [], LIV = 4.2, F = [[.06, .3, 1], [.08, .75, .95], [.4, .3, 1], [.1, .5, 1.1], [.3, .8, 1]], KANT = [0, .22, 1, .22, 0]; return { m, l, steg(dt, t, u, v, y, a, pa) {
+    for (const q of l) q.t += dt; while (l.length && l.at(-1).t > LIV) l.pop(); const f = l[0]; if (f && Math.hypot(f.u - u, f.v - v) > 2.5) l.length = 0; if (pa && (!l[0] || Math.hypot(l[0].u - u, l[0].v - v) > .2)) { l.unshift({ u, v, y, a, t: 0, n: (f?.n || 0) + 1 }); if (l.length > N) l.pop(); }
+    const M1 = l.length - 1; m.visible = M1 > 2; if (!m.visible) return;
+    for (let b = 0; b < B; b++) for (let i = 0; i < N; i++) { const q = l[Math.min(i, M1)], e = q.t / LIV, w = (.07 + .03 * (b % 3) + .3 * e) * (.8 + .3 * Math.sin(q.n * .23 + b * 3)), z = Math.sin(q.n * .33 + b * 1.9 - t * 1.5) * (.08 + .5 * e) + (b - 2) * .11, ca = Math.cos(q.a), sa = Math.sin(q.a), x0 = q.u + ca * z - sa * .6, v0 = q.v - sa * z - ca * .6, h = q.y + .6 + b * .24 + e * .5 + Math.sin(q.n * .27 + t * 1.2 + b * 1.3) * (.06 + .16 * e);
+      const s = (1 - e) ** 1.5 * smooth(0, 5, i) * smooth(0, 9, M1 - i) * (.12 + .5 * Math.max(0, Math.sin(q.n * .55 - t * 4.2 + b * 1.7)) ** 4 + .1 * Math.sin(q.n * 1.9 + t * 7 + b));
+      for (let r = 0; r < R; r++) { const k = ((b * N + i) * R + r) * 3, d = r / (R - 1) * 2 - 1, K = Math.max(0, s) * KANT[r]; p[k] = x0 + ca * w * d; p[k + 1] = h + w * .7 * d; p[k + 2] = v0 - sa * w * d; for (let j = 0; j < 3; j++) c[k + j] = (F[b][j] + K * .25) * K; } }
+    ge.attributes.position.needsUpdate = ge.attributes.color.needsUpdate = true; } };
+}
+// pulserande ringar på marken och en studsande pil: här kan man trycka
+function visare(g) {
+  const ge = new THREE.RingGeometry(.48, .56, 40); ge.rotateX(-Math.PI / 2); const ny = () => { const r = new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ color: 0xffdc8c, transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); r.visible = false; r.k = 0; g.add(r); return r; };
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = 128; x.lineJoin = 'round'; x.beginPath(); [[46, 14], [82, 14], [82, 58], [112, 58], [64, 114], [16, 58], [46, 58]].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.lineWidth = 20; x.strokeStyle = '#3a2410'; x.stroke(); x.lineWidth = 8; x.strokeStyle = '#ffe9b0'; x.stroke(); x.fillStyle = '#f0b23c'; x.fill();
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const pil = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, fog: false })); pil.renderOrder = 9; pil.visible = false; pil.k = 0; g.add(pil);
+  const r = [W.SVAMP, ...W.RING].map(([u, v]) => { const o = ny(); o.position.set(u, W.botten(u, v) + .07, v); return o; }); return { r, pil, steg(dt, t, pa, mal) { r.forEach((o, i) => { o.k += ((pa?.[i] ? 1 : 0) - o.k) * Math.min(1, dt * 4); o.visible = o.k > .02; const f = (t * .75 + i * .13) % 1; o.scale.setScalar(.8 + f * .75); o.material.opacity = o.k * Math.sin(f * 3.14) * .8; });
+    if (mal) pil.position.set(mal[0], 0, mal[1]); pil.k += ((mal ? 1 : 0) - pil.k) * Math.min(1, dt * 5); pil.visible = pil.k > .03; pil.scale.setScalar(Math.max(.01, pil.k * .85)); pil.position.y = W.botten(pil.position.x, pil.position.z) + 1.25 + Math.abs(Math.sin(t * 3.4)) * .32; } };
+}
 export function skog(mark) {
   const g = new THREE.Group(), T = { g }; g.add(mark(-100, 4, -140, -62, 130, 98)); vaxt(g); stammar(g); T.ljus = lampor(g); T.spar = spar(g);
   // svampen som hjorten åt av, hel och tuggad, och ringen där en av sex är tuggad
@@ -61,10 +81,10 @@ export function skog(mark) {
   // månljus i gläntorna och lite dis mellan stammarna
   T.stral = W.SKG.flatMap(([u, v], i) => [-1, 0, 1].map(k => { const q = glow(0x8fc4ff, 1, .1); q.scale.set(2 + Math.abs(k) * .4, 10, 1); q.position.set(u + k * 1.25 + .9, W.botten(u, v) + 4, v - .5 + k * .4); q.material.rotation = -.3; q.f = i * 2 + k; g.add(q); return q; }));
   W.setSeed(441); T.dis = Array.from({ length: 18 }, (_, i) => { const [u, v] = bana(i / 17 * BAN.at(-1)[2]), e = i % 2 ? 1 : -1, x = u + e * (3 + rnd() * 3), z = v - 1 - rnd() * 2, s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.glow, color: 0x5c8cae, transparent: true, depthWrite: false, opacity: .12, fog: false })); s.scale.set(8, 2.6, 1); s.position.set(x, W.botten(x, z) + 1.5, z); s.u = x; s.f = rnd() * 6; g.add(s); return s; });
-  const h = T.hj = G.blahjort(); g.add(h.r); h.r.visible = false; h.q = glow(0x1f6cff, 5, 0); h.hq = glow(0x58b4ff, 1.5, 0); g.add(h.q, h.hq); T.h = { u: HJP.ater[0], v: HJP.ater[1], a: 1.45, ner: 0, ser: 0, sp: 0, syn: 0, bla: 0, mal: 0, N: 0, W: 0, S: 0, ph: 0, dold: 1 }; return T;
+  const h = T.hj = G.blahjort(); g.add(h.r); h.r.visible = false; h.q = glow(0x1f6cff, 5, 0); h.hq = glow(0x58b4ff, 1.5, 0); g.add(h.q, h.hq); T.slinga = slinga(g); T.visare = visare(g); T.h = { u: HJP.ater[0], v: HJP.ater[1], a: 1.45, ner: 0, ser: 0, sp: 0, syn: 0, bla: 0, mal: 0, N: 0, W: 0, S: 0, ph: 0, dold: 1 }; return T;
 }
 // hjorten springer längs banan från s0 till s1 och tonar bort på slutet
-export const spring = (T, s0, s1, v = 6.4) => { T.h.lopp = { s: s0, till: s1, v, t: 0 }; T.h.dold = 0; };
+export const spring = (T, s0, s1, v = 4.7) => { T.h.lopp = { s: s0, till: s1, v, t: 0 }; T.h.dold = 0; };
 export const stall = (T, [u, v, a], o = {}) => Object.assign(T.h, { u, v, a, lopp: null, dold: 0, ...o });
 
 // o: lage (S.sk), pu/pv pojken, tu/tv Tuss, film: scenen styr hjorten själv
@@ -76,11 +96,11 @@ export function levaSkog(T, dt, t, o) {
   // spåren tänds ett i taget. De man redan följt falnar
   T.spar.forEach((m, i) => { const pa = [n > 0 || !!o.flykt, n > 2, n > 3][i], M2 = m.l.length; m.k = pa ? Math.min(M2, m.k + dt * (o.film ? 9 : 15)) : 0; m.count = Math.floor(m.k); m.visible = m.count > 0; const nu = n < 5 && [n < 3, n === 3, n === 4][i]; m.ljus = (m.ljus ?? 0) + ((nu ? 1 : .32) - (m.ljus ?? 0)) * Math.min(1, dt * 2); m.material.opacity = m.ljus * (.82 + .18 * Math.sin(t * 2.6 + i)); });
   // hjorten
-  let sp = 0; if (h.lopp) { const L = h.lopp; L.t += dt; sp = L.v * smooth(0, .5, L.t); L.s += sp * dt; const [u, v, a] = bana(L.s), k = Math.min(1, dt * 7); h.u += (u - h.u) * Math.min(1, dt * lerp(3, 12, smooth(.2, 1, L.t))); h.v += (v - h.v) * Math.min(1, dt * lerp(3, 12, smooth(.2, 1, L.t))); h.a += Math.atan2(Math.sin(a - h.a), Math.cos(a - h.a)) * k; h.ner = 0; h.ser = 0; if (L.s > L.till - 2.5) h.dold = 1; if (h.syn < .02 && h.dold) h.lopp = null; }
+  let sp = 0; if (h.lopp) { const L = h.lopp; L.t += dt; sp = L.v * smooth(0, .5, L.t); L.s += sp * dt; const [u, v, a] = bana(L.s), k = Math.min(1, dt * 7); h.u += (u - h.u) * Math.min(1, dt * lerp(3, 12, smooth(.2, 1, L.t))); h.v += (v - h.v) * Math.min(1, dt * lerp(3, 12, smooth(.2, 1, L.t))); h.a += Math.atan2(Math.sin(a - h.a), Math.cos(a - h.a)) * k; h.ner = 0; h.ser = 0; if (L.s > L.till - 2) h.dold = 1; if (h.syn < .02 && h.dold) h.lopp = null; }
   else if (h.ga) { const [u, v] = h.ga, x = u - h.u, z = v - h.v, l = Math.hypot(x, z); if (l < .06) h.ga = null; else { sp = Math.min(1.05, l * 3); h.u += x / l * sp * dt; h.v += z / l * sp * dt; } }
   if (h.vand != null && !h.lopp) h.a += Math.atan2(Math.sin(h.vand - h.a), Math.cos(h.vand - h.a)) * Math.min(1, dt * 2.2);
   h.syn = clamp(h.syn + (h.dold ? -1.5 : 1.2) * dt); const K = (a, b, k) => a + (b - a) * Math.min(1, dt * k); h.N = K(h.N, h.ner, 2.6); h.S = K(h.S, h.ser, 3); h.W = K(h.W, clamp(sp / 1), 5); h.R = K(h.R || 0, smooth(2.5, 5, sp), 5); h.ph += dt * (sp > 2.5 ? 8.6 : sp * 4.2);
-  const syns = h.syn > .01; d.r.visible = syns; d.q.visible = d.hq.visible = syns && h.bla > .02; if (!syns) return; d.u.uBla.value = h.bla; d.u.uSyn.value = h.syn; for (const p of d.pals) p.visible = h.bla < .98; d.eyes.visible = h.syn > .45;
+  const syns = h.syn > .01; T.slinga.steg(dt, t, h.u, h.v, W.botten(h.u, h.v), h.a, syns && h.bla > .6 && sp > .3); T.visare.steg(dt, t, o.ringar, o.pil); d.r.visible = syns; d.q.visible = d.hq.visible = syns && h.bla > .02; if (!syns) return; d.u.uBla.value = h.bla; d.u.uSyn.value = h.syn; for (const p of d.pals) p.visible = h.bla < .98; d.eyes.visible = h.syn > .45;
   const f = h.ph, sv = Math.sin(f), luft = Math.max(0, Math.sin(f)) * h.R, y = W.botten(h.u, h.v) + luft * .42, w = h.W * (1 - h.R), yl = h.S * clamp(Math.atan2(Math.sin(Math.atan2(o.su - h.u, o.sv - h.v) - h.a), Math.cos(Math.atan2(o.su - h.u, o.sv - h.v) - h.a)), -1.1, 1.1); d.r.position.set(h.u, y, h.v); d.r.rotation.set(0, h.a, 0);
   d.body.rotation.x = -Math.cos(f) * .2 * h.R; d.body.position.y = d.y0 + Math.abs(sv) * .02 * w; d.hals.rotation.set(lerp(.34 - .24 * h.S, 1.72, h.N) + Math.cos(f) * .16 * h.R + Math.sin(f * 2) * .05 * w + h.N * Math.sin(t * 2.4) * .04, yl * .45, 0); d.head.rotation.set(lerp(-.12 + .22 * h.S, -.5, h.N) + h.N * Math.sin(t * 7) * .05 * (h.tugg || 0), yl * .5 + Math.sin(t * .6) * .08 * (1 - h.N) * (1 - h.R), Math.sin(t * .9) * .05);
   d.legs.forEach((q, i) => { const fr = i < 2; const g = f + [0, 3.14, 3.14, 0][i], s = fr ? f + .5 + i * .35 + 3.14 : f + .2 + (i - 2) * .35; G.hjBen(d, i, Math.sin(g) * .4 * w + Math.sin(s) * .9 * h.R, Math.max(0, -Math.cos(g)) * .6 * w + Math.max(0, -Math.cos(s)) * h.R); }); d.tail.rotation.set(-h.R * 1.1 + Math.sin(t * 1.7) * .1, 0, Math.sin(t * 9) * .3 * (Math.sin(t * .8) > .6)); d.lids.visible = t % 3.7 < .13 && h.syn > .45;
