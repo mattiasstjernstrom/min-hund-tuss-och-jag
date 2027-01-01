@@ -63,7 +63,7 @@ export const GOALS = [
   { id: 'packa', name: 'Packa för resan', cost: { svamp: 3 }, req: ['stora'], after: ['stora'], at: [2.9, -2.3, 1.2], gor: ['Packa', 'packas', 'packa ryggsäcken'], txt: 'Vägen över bergen är lång. Några lyktsvampar är bra att ha med. Packa dem vid kistan i gläntan.' },
   { id: 'resa', name: 'Över bergen', req: ['packa'], after: ['packa'], gor: ['Ge dig av', 'påbörjas', 'ge dig av'], steg: () => [{ k: 'karta', t: 'Staden bakom bergen', n: 0, m: 1 }], gora: () => res(true), txt: 'Alva följde vattnet över bergen. Ge dig av när du är redo. Du kan alltid gå hem till gläntan igen.' },
   // Kapitel två. ort: var uppdraget hör hemma, saknas den är det gläntan
-  { id: 'omkring', ort: 'stad', name: 'Se dig omkring', after: ['resa'], steg: () => [{ k: 'jag', t: 'Hälsa på folket', n: Math.min(3, S.halsat.length), m: 3 }], plats: () => PRATARE.filter(id => !S.halsat.includes(id)).map(id => W.till(...standVid(id))), txt: 'Så mycket ljus och så många röster! Gå runt på marknaden och hälsa på folket.' },
+  { id: 'omkring', ort: 'stad', name: 'Se dig omkring', after: ['resa'], steg: () => [{ k: 'jag', t: 'Hälsa på folket', n: Math.min(3, S.halsat.length), m: 3 }], plats: () => T2 && iStad() ? T2.folk.filter(f => f.r.visible && f.id !== 'pappa' && !S.halsat.includes(f.id)).map(f => W.till(f.r.position.x, f.r.position.z)) : PRATARE.map(id => W.till(...standVid(id))), txt: 'Så mycket ljus och så många röster! Gå runt och hälsa på tre av dem. Det går bra med vem som helst.' },
   { id: 'tove', ort: 'stad', name: 'Det mörka ståndet', after: ['omkring'], steg: () => [{ k: 'tove', sil: 1, t: 'Någon sitter där', n: 0, m: 1 }], plats: () => [W.till(W.TOVE[0] + 1.9, -1.7)], txt: 'Alla stånd lyser utom ett, längst bort på gatan. Någon sitter där i mörkret.' },
   { id: 'pappa', ort: 'stad', name: 'Toves pappa', after: ['tove'], steg: () => linor() < 3 ? [{ k: 'lina', c: 'lina', sil: !linor(), t: linor() ? 'Fiskelina' : 'Ett spår', n: linor(), m: 3 }] : [{ k: 'pappa', sil: 1, t: 'Någon som snarkar', n: 0, m: 1 }], plats: () => linor() < 3 ? kvar('lina').slice(0, 1) : [W.till(W.EKA[0] + 1.5, W.EKA[1] + 2)], txt: () => linor() < 3 ? (linor() ? 'Någon har tappat fiskelina. Är det Toves pappa? Följ den, eller fråga folk på marknaden.' : 'Han skulle bara hämta plankor, men han är inte tillbaka. Någon på marknaden kanske har sett honom?') : 'Hör du? Någon snarkar på bakgården.' },
   { id: 'stand', ort: 'stad', name: 'Toves stånd', after: ['pappa'], gor: ['Laga', 'lagas', 'laga ståndet'], get gora() { return plankor() > 5 ? laga : null; }, steg: () => plankor() < 6 ? [{ k: 'planka', c: 'planka', t: 'Gamla plankor', n: plankor(), m: 6 }] : [{ k: 'planka', t: 'Laga ståndet', n: 0, m: 1 }], plats: () => plankor() < 6 ? [] : [W.till(W.TOVE[0], -1.7)], txt: () => plankor() < 6 ? 'Toves pappa somnade ifrån plankorna. Leta i hela staden, på gården, vid porten och nere i kanalen. Folk på gatan kan ha sett några.' : 'Nu räcker plankorna. Gå till Toves stånd och laga det.' },
@@ -887,6 +887,7 @@ const SETT = {
   bim: 'Han brukar vila sig på bakgården, längst in bakom gränden. Bara fem minuter, säger han alltid.',
   frans: 'Jag har inte sett honom, men jag hör honom. När jag tar en paus är det någon som snarkar bakom husen.',
   g1: 'Toves pappa? Ja, han hälsade så vänligt. Han gick åt gränden till.', g2: 'Han frågade mig efter plankor. Sedan såg han en eka och glömde visst bort plankorna.', g3: 'Farbrorn med nätet? Han gick och gäspade hela vägen in i gränden!',
+  k1: 'Toves pappa? Han svängde in i gränden vid Almas äpplen. Han såg så trött ut, stackarn.', k2: 'En man med hatt och nät? Han gick in mellan husen där borta, vid Lovisas lyktor.', k3: 'Lyssna bakom husen. Visst är det någon som snarkar?', pim: 'Toves pappa? Sill följde efter honom in i gränden. Han luktar alltid fisk!',
 };
 // och när man letar plankor
 const PLANK = {
@@ -895,6 +896,8 @@ const PLANK = {
   lovisa: 'Han hade plankor under armen när han gick in i gränden. De ligger nog kvar på gården, där han somnade.',
   gosta: 'Kanalen är full av gammalt trä. Trappan ner ligger en bit bort längs muren, och det finns en till borta vid porten.',
   frans: 'Det ligger en lös bräda högst upp på bryggan. Den knarrar i fiss när det blåser. Men dit upp når nog bara någon som klättrar.',
+  k1: 'Plankor? Titta vid porten, där stod det en i morse.', k2: 'På bakgården ligger det ett par, bredvid ekan.', k3: 'Nere i kanalen ligger det gammalt trä. Ta trappan ner.',
+  g1: 'Plankor? Ja, nere i kanalen. Akta er för leran bara.', g2: 'Jag såg en på gården bakom gränden.', g3: 'Det ligger en vid porten. Den knakar när man kliver på den.', pim: 'Sill vässade klorna på en planka nere i kanalen!',
 };
 // och när man letar det som ska väcka pappa
 const VACK = {
@@ -1380,11 +1383,18 @@ function geFisk() {
   if (!P.go(x, z, 1.5, () => { if (has('fisk') || T2.ater > 0) return; const [a, b] = W.till(s.x, s.z), l = Math.hypot(a - P.x, b - P.z) || 1; P.a = Math.atan2(a - P.x, b - P.z); T2.pim.hal = 3;
     P.do('pick', .8, 1, null, () => { if (has('fisk') || !iStad()) return; const k = .7; T2.mata(...W.fran(P.x + (a - P.x) / l * k, P.z + (b - P.z) / l * k)); sfx.mjau(); say('Pim', 'Fisk! Titta, Sill äter upp hela!'); setTimeout(() => { if (has('fisk') || !iStad() || !torkad()) return; const [h, j] = W.till(s.x, s.z); hearts(V(h, 0, j)); finish(goal('fisk')); }, 5200); }); })) sfx.no();
 }
+let halsT = 0; function halsa(f) { // alla räknas: försäljare, kunder, de som går förbi, Pim och Tove
+  if (!known(goal('omkring')) || has('omkring')) return; if (!S.halsat.includes(f.id)) { S.halsat.push(f.id); sfx.pick(); hud(); save(); } if (S.halsat.length < 3 || halsT) return;
+  halsT = setTimeout(() => { halsT = 0; if (iStad() && goalNu('omkring')) alla3(); }, 3000); // så att man hinner läsa vad den tredje säger
+}
+function alla3() {
+  finish(goal('omkring')); setTimeout(() => { if (!iStad() || has('tove')) return; sfx.caw(); newQuest('tove'); setTimeout(() => say('Flinga', 'Kra! Flinga stirrar mot det mörka ståndet längst bort på gatan. Hon känner igen något.'), 3000); }, 5200);
+}
 function prata(f) {
   const [x, z] = f.id === 'tove' ? W.till(W.TOVE[0] + 1.9, -1.7) : f.salj || f.id === 'frans' ? W.till(...standVid(f.id)) : W.till(f.r.position.x, f.r.position.z);
   if (!P.go(x, z, f.barn || f.kund ? 1.3 : f.a != null ? 1.5 : .5, () => {
-    const [a, b] = W.till(f.r.position.x, f.r.position.z); P.a = Math.atan2(a - P.x, b - P.z); if (f.id === 'gosta' && tygLage() > 2 && goalNu('tyg')) return lagaTyg(); if (f.id === 'gosta' && omGarn()) return; { const k = fragan(f); if (k) return fraga(f, k); } if (f.id === 'gosta' && S.garn && !has('garn')) return say('Gösta', 'Gången är bakom lyktan, åt Toves håll. Jag vet inte hur man ska komma åt nystanet.'); if (f.barn && Sm) return say('Pim', 'Sill är ute med dig. Hon kommer hem när hon blir trött.'); if (f.kund) { const l = f.s === 'tove' ? KUND.tove : KUND[f.id], n = f.n || 0; f.n = n + 1; f.hal = 4.5; sfx.pick(); return say('', l[n % l.length]); } if (f.barn) { f.hal = 6; if (omSill()) return; const n = f.n || 0; f.n = n + 1; n % 2 ? sfx.mjau() : sfx.pick(); return say('Pim', PIM[n % PIM.length]); } if (f.a != null) { f.hal = 4; return say('', ['God kväll! Akta fötterna, det är kullersten.', 'Vilken hund! Han ser klok ut.', 'Ursäkta, jag ska bara köpa bröd.'][+f.id[1] - 1]); } if (f.id === 'tove') return motTove();
-    const l = has('ranna') && T2.porlar && VATN[f.id] && !f.vat ? (f.vat = 1, [VATN[f.id]]) : HEJ[f.id], n = f.n || 0; f.n = n + 1; sfx.pick(); say(NAMN[f.id], l[n % l.length]); if (known(goal('omkring')) && !S.halsat.includes(f.id)) { S.halsat.push(f.id); hud(); save(); if (S.halsat.length > 2 && !has('omkring')) { finish(goal('omkring')); setTimeout(() => { if (!iStad() || has('tove')) return; sfx.caw(); newQuest('tove'); setTimeout(() => say('Flinga', 'Kra! Flinga stirrar mot det mörka ståndet längst bort på gatan. Hon känner igen något.'), 3000); }, 5200); } }
+    const [a, b] = W.till(f.r.position.x, f.r.position.z); P.a = Math.atan2(a - P.x, b - P.z); setTimeout(() => iStad() && halsa(f), 60); if (f.id === 'gosta' && tygLage() > 2 && goalNu('tyg')) return lagaTyg(); if (f.id === 'gosta' && omGarn()) return; { const k = fragan(f); if (k) return fraga(f, k); } if (f.id === 'gosta' && S.garn && !has('garn')) return say('Gösta', 'Gången är bakom lyktan, åt Toves håll. Jag vet inte hur man ska komma åt nystanet.'); if (f.barn && Sm) return say('Pim', 'Sill är ute med dig. Hon kommer hem när hon blir trött.'); if (f.kund) { const l = f.s === 'tove' ? KUND.tove : KUND[f.id], n = f.n || 0; f.n = n + 1; f.hal = 4.5; sfx.pick(); return say('', l[n % l.length]); } if (f.barn) { f.hal = 6; if (omSill()) return; const n = f.n || 0; f.n = n + 1; n % 2 ? sfx.mjau() : sfx.pick(); return say('Pim', PIM[n % PIM.length]); } if (f.a != null) { f.hal = 4; return say('', ['God kväll! Akta fötterna, det är kullersten.', 'Vilken hund! Han ser klok ut.', 'Ursäkta, jag ska bara köpa bröd.'][+f.id[1] - 1]); } if (f.id === 'tove') return motTove();
+    const l = has('ranna') && T2.porlar && VATN[f.id] && !f.vat ? (f.vat = 1, [VATN[f.id]]) : HEJ[f.id], n = f.n || 0; f.n = n + 1; sfx.pick(); say(NAMN[f.id], l[n % l.length]);
   })) sfx.no();
 }
 let toveN = 0, sillN = 0;
