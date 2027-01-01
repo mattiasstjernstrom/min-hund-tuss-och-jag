@@ -91,12 +91,13 @@ function vaxt(g) {
   { const { a, b, tr } = W.FALLT, x = b[0] - a[0], y = b[1] - a[1], q = x * x + y * y, pa = (u, v) => { const k = clamp(((u - a[0]) * x + (v - a[1]) * y) / q); return Math.hypot(u - a[0] - x * k, v - a[1] - y * k); }; for (const k in L) L[k] = L[k].filter(o => pa(o.x, o.z) > 1.9 && Math.hypot(o.x - tr[0], o.z - tr[1]) > 1.1); } // inget växer genom bron
   for (const k of ['fir', 'birch']) L[k] = L[k].filter(o => !(o.x > -61 && o.x < -52.5 && o.z > -57.4 && o.z < -47)); for (const k of ['bush', 'fern', 'rock']) L[k] = L[k].filter(o => !(o.x > -59.6 && o.x < -55 && o.z > -55.2 && o.z < -52.8)); // fri sikt mot trädet med mössan
   for (const k in L) if (k !== 'pebble') L[k] = L[k].filter(o => !W.NAVB.some(([u, v]) => Math.hypot(o.x - u, o.z - v) < (k === 'fir' || k === 'birch' ? 2.6 : .9))); W.NAVB.forEach(([u, v, s], i) => L.birch.push({ x: u, y: W.botten(u, v), z: v, a: i * 1.7, s, c: .5 }));
+  for (const k in L) L[k] = L[k].filter(o => o.z > -70); // längre in tar skog.js vid
   const I = G.instance; for (const k of ['fir', 'birch']) g.add(I(geo[k + 'T'], M.trunk, L[k], { vy: .15 }), I(geo[k + 'L'], M[k], L[k], { vy: .15, tint: k === 'birch' ? [.09, .2, .55] : [.12, .24, .2] }));
   g.add(I(geo.rock, M.rock, L.rock, { sink: .12, tilt: .5 }), I(geo.pebble, M.rock, L.pebble, { ns: 1 }), I(geo.bush, M.bush, L.bush, { tint: [.13, .26, .4] }), I(geo.fern, M.fern, L.fern, { ns: 1 }), I(geo.flower, M.flower, L.flower, { ns: 1 }), I(geo.reed, M.reed, L.reed, { ns: 1 }));
 }
 
 export function berg(mark) {
-  const g = new THREE.Group(), T = { g, rok: [] }, l = [], duk = []; g.add(mark(-104, -28, -98, -62, 84, 40)); husen(g, T.rok); muren(l); balkong(l, duk); g.add(backen()); vaxt(g);
+  const g = new THREE.Group(), T = { g, rok: [] }, l = [], duk = []; husen(g, T.rok); muren(l); balkong(l, duk); g.add(backen()); vaxt(g);
   // stenar där bäcken korsar stigen
   W.setSeed(377); for (let i = 0; i < 16; i++) { const k = i / 15, p = W.BACK[2], q = W.BACK[4], s = i % 2 ? 1 : -1, u = lerp(p[0], q[0], k) - s * .8, v = lerp(p[1], q[1], k) - s * 1.05; l.push([sten(1, .7, 2), 0x57544c, i % 3 ? 0xa8a296 : 0x8a9468, at(u, W.botten(u, v), v, .24 + rnd() * .25, .2 + rnd() * .15, .24 + rnd() * .2, 0, rnd() * 6)]); }
   // lyktorna på muren

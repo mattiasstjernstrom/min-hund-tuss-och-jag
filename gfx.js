@@ -122,6 +122,11 @@ export function mat(o = {}, f = {}) { // f: fade, rim, sway, ground, noflip, mys
         #endif
 ` : ''} }
         #include <opaque_fragment>`);
+    if (f.bla) { // hjorten som ätit av svampen: blå, genomskinlig och ljusast i kanterna. bla 0-1, syn 0-1 (0 syns inte alls)
+      Object.assign(s.uniforms, BLA); fs = fs.replace('#include <common>', '#include <common>\nuniform float uBla,uSyn;').replace('#include <opaque_fragment>', `{ float e=1.-abs(dot(normalize(normal),normalize(vViewPosition))), s_=smoothstep(.45,.7,texture2D(uNoise,vWP.xy*.42+vec2(uT*.03,-uT*.06)).g);
+        vec3 b_=mix(vec3(.0,.07,.42),vec3(.07,.42,1.15),pow(e,1.4))+vec3(.02,.13,.3)*s_; outgoingLight=mix(outgoingLight,b_,uBla); diffuseColor.a*=${f.pals ? '(1.-uBla)' : 'mix(1.,clamp(.34+.2*s_+.8*pow(e,1.3),0.,1.),uBla)'}*uSyn; }
+        #include <opaque_fragment>`);
+    }
     s.fragmentShader = fs;
   };
   return m;
@@ -519,6 +524,10 @@ export function cat() { // Sill, kattungen på marknaden
   const duk = part(body, 'kd', 0, 0, 0, () => [[new THREE.TorusGeometry(.066, .024, 10, 26), 0x7a1d19, 0xc8402f, at(0, .064, .142, 1.05, 1, 1, -.8), , 2], [new THREE.TorusGeometry(.06, .018, 8, 26), 0x8a221c, 0xd8503c, at(0, .085, .15, 1.05, 1, 1, -.72), , 2], [S(12, 9), 0x7a1d19, 0xc8402f, at(.022, .012, .206, .024, .021, .018)], ...[[.034, .16, .07, .05], [.004, -.2, .055, .04]].flatMap(([x, rz, L, w]) => [[S(14, 10), 0x7a1d19, 0xc8402f, at(x + Math.sin(rz) * L * .5, .012 - L * .62, .208, w * .5, L * .62, .011, -.1, 0, rz)], [S(10, 7), 0xb8923c, 0xf5e0a0, at(x + Math.sin(rz) * L, .012 - L * 1.12, .212, w * .46, .011, .013, 0, 0, rz)]])], null, M.tyg); duk.visible = false;
   const mun = [vante, nystan].map(f => { const m = mesh(build(f()), M.prop); m.scale.setScalar(f === vante ? .5 : .42); m.position.set(0, -.012, .135); m.visible = false; head.add(m); return m; }); { const m = mesh(geo.pulver, M.prop); m.scale.setScalar(.34); m.position.set(0, -.08, .15); m.visible = false; head.add(m); mun.push(m); } { const m = mesh(itemGeo.luva, M.prop); m.scale.setScalar(.72); m.position.set(0, -.07, .15); m.rotation.set(.35, 0, .25); m.visible = false; head.add(m); mun.push(m); }
   r.scale.setScalar(1.5); return { r, body, head, eyes, lids, tail, duk, mun, legs: [leg(.042, .1, 1), leg(-.042, .1, 1), leg(.046, -.1, 0), leg(-.046, -.1, 0)] };
+}
+const BLA = { uBla: { value: 0 }, uSyn: { value: 1 } };
+export function blahjort() { // samma hjort, med päls som kan bli blå
+  const h = hjort(), F = mat({ vertexColors: true, transparent: true }, { rim: .5, mys: 1, bla: 1 }), L = mat({ vertexColors: true, transparent: true }, { rim: .55, mys: 1, pals: 150, bla: 1 }); h.r.traverse(o => { if (o.isMesh) o.material = o.material === M.pals ? (o.pals = 1, L) : o.material === M.oga ? M.oga : F; }); h.u = BLA; h.pals = []; h.r.traverse(o => { if (o.pals) h.pals.push(o); }); return h;
 }
 export function hjort() { // hjorten i skogsbrynet: slank, med krona och ljusa fläckar
   W.setSeed(37); const r = new THREE.Group(), dk = 0x5a3620, a = 0x8c5a34, b = 0xc8935c, w = 0xf4e6cc, hv = 0x2a1c14;
