@@ -8,7 +8,7 @@ import { skog } from './skog.js';
 import { svart } from './svart.js';
 import { berg, ESTER } from './berg.js';
 import { kvarter } from './hus.js';
-const { build, at, S, Cy, B, Co, Lt, node, lock, rund, paint, SK, ogon, mix, plume, sten, warp } = G.verktyg, { rnd, lerp, smooth } = W, { M, mesh, glow, geo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = l => l[rnd() * l.length | 0];
+const { build, at, S, Cy, B, Co, Lt, node, lock, rund, paint, SK, ogon, mix, warp } = G.verktyg, { rnd, lerp, smooth } = W, { M, mesh, glow, geo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = l => l[rnd() * l.length | 0];
 const TRA = [0x4a3322, 0x8a6442], JARN = [0x22242a, 0x565c66];
 
 // ---------- Folk ----------
@@ -61,7 +61,7 @@ export const FOLK = {
   pim: { kl: [0xa8762a, 0xecc25e], vast: [0x2c5a6a, 0x68a4b4], har: [0x9a7434, 0xe8c67c], hy: 'mossa', hyc: [0x9a3a24, 0xe07048], s: .88, fro: 14, barn: 1, iris: [0x24505f, 0x7cc4d2] },
 };
 
-const glasM = new THREE.MeshBasicMaterial({ color: 0xffb860 }), dukM = G.mat ? G.mat({ vertexColors: true, side: THREE.DoubleSide }, { fade: 1.4, noflip: 1 }) : M.prop;
+const dukM = G.mat ? G.mat({ vertexColors: true, side: THREE.DoubleSide }, { fade: 1.4, noflip: 1 }) : M.prop;
 
 // ---------- Marknadsstånd ----------
 const RAND = { bim: [0xb8542e, 0xf0e2c0], alma: [0x3f7a4a, 0xf0e2c0], lovisa: [0x2f5a8a, 0xf0d48a], gosta: [0x8a4a7a, 0xe8dcc0] };
@@ -216,8 +216,8 @@ export function stad() {
   // samma pappa på benen: springer till kanalen och sätter sig på trappan
   { const p = T.pa = folk(FOLK.pappa), h = T.eka.hatt.clone(); h.position.set(0, .272, -.03); h.scale.setScalar(1.13); h.rotation.x = -.1; p.head.add(h); p.r.visible = false; g.add(p.r); p.kna = node(p.r, 0, 0, 0, [-1, 1].flatMap(q => [[S(16, 12), 0x24405c, 0x55809c, at(q * .115, .4, .24, .105, .1, .2, .25), , 2], [S(14, 12), 0x24405c, 0x55809c, at(q * .115, .27, .37, .082, .16, .085, -.1), , 2], [S(16, 11), 0x3a2417, 0x7a5232, at(q * .12, .1, .43, .078, .065, .13)]]), M.tyg); }
   T.saker = [['tjara', -.32, 1.62, -.62], ['snacka', .42, 1.55, -.95], ['klocka', .05, 1.95, -.35]].map(([k, a, y, b]) => { const m = mesh(G.itemGeo[k], M.prop); m.position.set(W.EKA[0] + a, y, W.EKA[1] + b); m.visible = false; g.add(m); return m; }); T.eg = glow(0x8fb0ff, 4, .1); T.eg.position.set(W.EKA[0], 1.4, W.EKA[1]); g.add(T.eg);
-  T.zz = [0, 1, 2].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.zz, transparent: true, depthWrite: false, fog: false })); g.add(s); return s; });
-  T.dal = dalen(lera); T.berg = berg(mark2); T.skog = skog(mark2); T.svart = svart(mark2, T.skog.granar); g.add(T.skog.g, T.skog.hg, T.svart.g); { const e = T.ester = folk(FOLK.ester), { u, v, y } = ESTER; e.r.position.set(u + .05, y, v + .1); e.r.rotation.y = -.75; T.berg.g.add(e.r); } g.add(T.berg.g); T.rok.push(...T.berg.rok); { const l = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 22; i++) { if (j === 2 && rnd() < .45) continue; l.push([warp(new THREE.BoxGeometry(.6, .37, .46, 2, 1, 2), .22, 2), 0x4f4b46, pick([0x9d978d, 0x8a857c, 0x7f8570]), at(-36, .15 + j * .345, -6 + (i + (j % 2) * .5) * .62, 1, 1, 1, 0, 1.57 + (rnd() - .5) * .08)]); } T.dal.g.add(mesh(build(l), M.solid)); } g.add(T.dal.g, T.dal.plott); { const ror = new Set([T.dal.g, T.berg.g, T.skog.g, T.eka, T.bock, T.mat, T.fj, T.sno, T.pa.r, T.sill.r, T.stand, T.nya, T.eg, ...T.saker, ...T.zz, ...T.folk.map(f => f.r)]); T.fast = g.children.filter(o => !ror.has(o) && o.visible); } g.updateMatrixWorld(true); g.add(T.dal.vatG); T.g = g; return T;
+  T.zz = [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.zz, transparent: true, depthWrite: false, fog: false })); g.add(s); return s; });
+  T.dal = dalen(lera); T.berg = berg(); T.skog = skog(mark2); T.svart = svart(mark2, T.skog.granar); g.add(T.skog.g, T.skog.hg, T.svart.g); { const e = T.ester = folk(FOLK.ester), { u, v, y } = ESTER; e.r.position.set(u + .05, y, v + .1); e.r.rotation.y = -.75; T.berg.g.add(e.r); } g.add(T.berg.g); T.rok.push(...T.berg.rok); { const l = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 22; i++) { if (j === 2 && rnd() < .45) continue; l.push([warp(new THREE.BoxGeometry(.6, .37, .46, 2, 1, 2), .22, 2), 0x4f4b46, pick([0x9d978d, 0x8a857c, 0x7f8570]), at(-36, .15 + j * .345, -6 + (i + (j % 2) * .5) * .62, 1, 1, 1, 0, 1.57 + (rnd() - .5) * .08)]); } T.dal.g.add(mesh(build(l), M.solid)); } g.add(T.dal.g, T.dal.plott); { const ror = new Set([T.dal.g, T.berg.g, T.skog.g, T.eka, T.bock, T.mat, T.fj, T.sno, T.pa.r, T.sill.r, T.stand, T.nya, T.eg, ...T.saker, ...T.zz, ...T.folk.map(f => f.r)]); T.fast = g.children.filter(o => !ror.has(o) && o.visible); } g.updateMatrixWorld(true); g.add(T.dal.vatG); T.g = g; return T;
 }
 // ---------- Kunderna: går till ett stånd, tittar en stund och går vidare ----------
 const VAD = -2.05, STEG = [-1, .15];
@@ -245,7 +245,7 @@ function lek(T, dt, t, d, pu, pv) { if (T.folj) T.kel = 0; // f.lage: 0 fjädern
   const f = T.pim, c = T.sill, [U, Z] = W.LEK, p = f.r.position, q = c.r.position, van = T.lek; T.lek += dt; if (f.hal) T.lek = Math.max(T.lek % 27, 21); let L = T.lek % 27; if (L > 13 && L < 20 && d < 3.4 && !T.runt) { T.lek += 20 - L; L = 20; }
   const nar = Math.hypot(pu - q.x, pv - q.z), hem = Math.hypot(pu - U, pv - Z); T.vila = Math.max(0, (T.vila || 0) - dt); if (T.ater > 0 && (T.ater -= dt) <= 0) { T.mat.visible = false; T.matt = 1; T.kel = 11; }
   if (T.kel > 0) { T.kel -= dt; if (hem > 5.5) T.kel = 0; if (T.kel <= 0) { T.kel = 0; T.vila = 16; T.lek = 21; } } else if (T.matt && !(T.ater > 0) && !T.vila && !f.hal && nar < 2.7 && !(L > 13 && L < 20)) T.kel = 10;
-  f.lage = T.folj ? 5 : T.ater > 0 ? 4 : T.kel > 0 ? 3 : L < 13 ? 0 : L < 20 ? 1 : 2; T.runt = f.lage === 1; if (f.lage > 2) T.lek = van; let gar = 0, mal, kg = 0, hopp = 0, vick = 0, sitt = 0, duk = 0; f.flyg = 0;
+  f.lage = T.folj ? 5 : T.ater > 0 ? 4 : T.kel > 0 ? 3 : L < 13 ? 0 : L < 20 ? 1 : 2; T.runt = f.lage === 1; if (f.lage > 2) T.lek = van; let gar = 0, mal, kg, hopp = 0, vick = 0, sitt = 0, duk = 0; f.flyg = 0;
   if (f.lage === 5) { // Sill är ute med pojken: läget kommer från spelet, Pim väntar hemma
     const F = T.folj; [gar, mal] = mot(f.r, U, Z, 1.5, dt); if (!gar) mal = Math.sin(t * .3) * .8; q.x = F.u; q.z = F.v; vrid(c.r, F.a, dt * 14); c.r.rotation.order = 'YXZ'; kg = F.sp > .2 ? Math.min(1, F.sp / 1.1) : 0; sitt = !kg && F.still > 1.1 ? 1 : 0; duk = F.duk || 0;
   } else if (f.lage === 0) { // smyga, vicka på rumpan, hoppa, trava ut igen
@@ -275,7 +275,7 @@ function knan({ kl, vast }) { // knäna och skorna syns bara när man sitter
 }
 function toveSitter(T, ja) { const f = T.tove; f.sitter = ja; f.kna.visible = ja; T.pall.position.set(f.u + (ja ? 0 : .95), 0, f.v - (ja ? 0 : .25)); T.pall.rotation.y = ja ? .1 : .35; if (!ja) f.r.position.y = 0; }
 // allt som rör sig i staden. pu, pv: pojken i stadens mått
-export function leva(T, dt, t, pu, pv, spelar) {
+export function leva(T, dt, t, pu, pv) {
   kunder(T, dt);
   for (const f of T.folk) {
     const du = pu - f.r.position.x, dv = pv - f.r.position.z, d = Math.hypot(du, dv), nara = d < 4.5; let mal = f.ry, gar = 0; f.hal = Math.max(0, (f.hal || 0) - dt);

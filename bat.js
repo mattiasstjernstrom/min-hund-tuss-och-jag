@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
 import { eka, folk, FOLK } from './stad.js';
-const { build, at, S, Cy, B, node, warp } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), TRA = [0x4a3322, 0x9a7450];
+const { build, at, S, Cy, B, node, warp } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow } = G, TRA = [0x4a3322, 0x9a7450];
 
 // plats ombord: [åt sidan, höjd, framåt]
 export const PLATS = { jag: [0, .1, .42], tuss: [0, .81, 1.42], kotte: [.42, .73, .4], pappa: [0, .16, -1.3], flinga: [0, 2.32, 2.34] }, SANK = .25;
@@ -32,7 +32,7 @@ export function pappaPose(p, k, t, h = 0, sp = 0) {
 
 // ---------- Lysgrottan ----------
 export const GROTTA = [82, 132], ALVA = 108;
-export function grotta(tex) {
+export function grotta() {
   W.setSeed(610); const g = new THREE.Group(), [u0, u1] = [66, 148], C = h => new THREE.Color(h), a = new THREE.Color(), mork = C(0x3c3768), sten = C(0x5c5480), bla = C(0x3a6a88), lera = C(0x5a4e58), n1 = (u, v) => W.fbm(u * .22 + 3, v * .3 + 7, 3);
   // botten med stränder, och en skrovlig vägg som lutar inåt
   const duk = (nu, nv, f) => { const P = [], K = [], I = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const [x, y, z] = f(i / nu, j / nv); P.push(x, y, z); K.push(a.r, a.g, a.b); if (i && j) { const q = i * (nv + 1) + j; I.push(q, q - 1, q - nv - 1, q - 1, q - nv - 2, q - nv - 1); } } const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); b.setIndex(I); b.computeVertexNormals(); const m = new THREE.Mesh(b, G.mat({ vertexColors: true, side: THREE.DoubleSide }, { ground: 1, noflip: 1 })); m.receiveShadow = true; g.add(m); };

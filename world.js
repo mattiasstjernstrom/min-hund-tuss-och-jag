@@ -219,7 +219,7 @@ strew('bush', 900, (x, z) => rnd() < .35 && free(x, z, .7), .6, .7);
 strew('fern', 2600, (x, z) => rnd() < .15 + forest(x, z) * .5, .6, .7);
 strew('flower', 4200, (x, z) => rnd() < meadow(x, z) * .55 * (noise(x * .3, z * .3) > .5), .7, .6);
 for (let i = 0; i < 1500; i++) { const x = (rnd() - .5) * 200, z = (rnd() - .5) * 200, p = pathDist(x, z), w = waterDist(x, z); if (p < 2.6 || (w > -1.5 && w < 1.6) || rnd() < .06) T('pebble', x, z, .06 + rnd() ** 2 * .22); }
-PATHS.forEach((p, k) => p.forEach(([x, z], i) => { if (i % 5 !== 2 || Math.hypot(x, z) < 9) return; const q = p[i + 1] || p[i - 1], dx = q[0] - x, dz = q[1] - z, l = Math.hypot(dx, dz), sd = i % 2 ? 1.9 : -1.9, X = x - dz / l * sd, Z = z + dx / l * sd; if (waterDist(X, Z) > 1 && free(X, Z, .3)) T('post', X, Z, .9 + rnd() * .3, .16); }));
+PATHS.forEach(p => p.forEach(([x, z], i) => { if (i % 5 !== 2 || Math.hypot(x, z) < 9) return; const q = p[i + 1] || p[i - 1], dx = q[0] - x, dz = q[1] - z, l = Math.hypot(dx, dz), sd = i % 2 ? 1.9 : -1.9, X = x - dz / l * sd, Z = z + dx / l * sd; if (waterDist(X, Z) > 1 && free(X, Z, .3)) T('post', X, Z, .9 + rnd() * .3, .16); }));
 for (const l of LAKES) for (let i = 0; i < l.r * 5; i++) { const a = rnd() * 6.283, r = l.r * (.55 + rnd() * .5), x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r, w = waterDist(x, z); if (w < -2.2 && w > -7) { const o = T('lily', x, z, .35 + rnd() * .5); o.y = l.y + .03; } }
 for (let i = 0; i < 9000; i++) { const x = (rnd() - .5) * 200, z = (rnd() - .5) * 200, w = waterDist(x, z); if (w > -1.7 && w < .5 && pathDist(x, z) > 3 && noise(x * .2, z * .2) > .42) T('reed', x, z, .7 + rnd() * .5); }
 

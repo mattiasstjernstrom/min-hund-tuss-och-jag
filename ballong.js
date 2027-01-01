@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, B, Co, warp, mix } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), VIDE = [0x7a5228, 0xc89a58], VIDE2 = [0x5c3a1c, 0xa87840], REP = [0x6a5636, 0xb89c68];
+const { build, at, S, Cy, B, Co, warp, mix } = G.verktyg, { lerp, smooth } = W, { M, mesh, glow } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), VIDE = [0x7a5228, 0xc89a58], VIDE2 = [0x5c3a1c, 0xa87840], REP = [0x6a5636, 0xb89c68];
 
 // plats ombord: [åt sidan, höjd, framåt]
 export const OMBORD = { jag: [-.3, .14, -.05], tuss: [.42, .3, .12], kotte: [-.62, .84, .68], flinga: [.86, .84, -.42] };

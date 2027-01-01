@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
 import { kvarter } from './hus.js';
-const { build, at, S, Cy, B, Co, warp, sten, trunk } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow, geo, itemGeo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = l => l[rnd() * l.length | 0];
+const { build, at, S, Cy, B, Co, warp, sten } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow, geo, itemGeo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = l => l[rnd() * l.length | 0];
 const BARK = [0x3c2a1c, 0x7a5a3c], VED = [0xa87c4c, 0xecca94], STEN = [0x9d978d, 0x8a857c, 0xaba395, 0x7f8570], JARN = [0x22242a, 0x565c66], TRA = [0x4a3322, 0x8a6442];
 const GREN = [0x5e4a36, 0xa88a66]; const stock = (p, q, r, c = BARK, r2 = r) => { const d = q.clone().sub(p), L = d.length(); return [warp(Cy(r2, r, L, 8, 2), .1, 2), ...c, o => { o.position.copy(p).lerp(q, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }]; };
 
@@ -96,7 +96,7 @@ function vaxt(g) {
   g.add(I(geo.rock, M.rock, L.rock, { sink: .12, tilt: .5 }), I(geo.pebble, M.rock, L.pebble, { ns: 1 }), I(geo.bush, M.bush, L.bush, { tint: [.13, .26, .4] }), I(geo.fern, M.fern, L.fern, { ns: 1 }), I(geo.flower, M.flower, L.flower, { ns: 1 }), I(geo.reed, M.reed, L.reed, { ns: 1 }));
 }
 
-export function berg(mark) {
+export function berg() {
   const g = new THREE.Group(), T = { g, rok: [] }, l = [], duk = []; husen(g, T.rok); muren(l); balkong(l, duk); g.add(backen()); vaxt(g);
   // stenar där bäcken korsar stigen
   W.setSeed(377); for (let i = 0; i < 16; i++) { const k = i / 15, p = W.BACK[2], q = W.BACK[4], s = i % 2 ? 1 : -1, u = lerp(p[0], q[0], k) - s * .8, v = lerp(p[1], q[1], k) - s * 1.05; l.push([sten(1, .7, 2), 0x57544c, i % 3 ? 0xa8a296 : 0x8a9468, at(u, W.botten(u, v), v, .24 + rnd() * .25, .2 + rnd() * .15, .24 + rnd() * .2, 0, rnd() * 6)]); }

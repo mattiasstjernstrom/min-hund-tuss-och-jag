@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, B, Co, warp } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow, geo } = G, pick = l => l[rnd() * l.length | 0], D = W.DAMM;
+const { build, at, S, Cy, B, Co, warp } = G.verktyg, { rnd, lerp, smooth } = W, { M, mesh, glow, geo } = G, pick = l => l[rnd() * l.length | 0], D = W.DAMM;
 const BARK = [0x3c2a1c, 0x7a5a3c], VED = [0xa87c4c, 0xecca94], kron = u => D.v - 1.1 * (1 - Math.min(1, ((u - D.u) / D.b) ** 2)); // dammens båge
 export const kronY = u => D.y + .42 + .1 * Math.sin(u * 2.1);
 

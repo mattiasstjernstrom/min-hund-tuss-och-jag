@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, Co, warp } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow, geo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const { build, at, S, Cy, warp } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow, geo } = G;
 const TAU = 6.2832, basic = () => new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x8fa4b0 });
 
 // ---------- Banan: stigens mittlinje med mjuka krökar. Spåren ligger längs den, och hjorten springer på den ----------

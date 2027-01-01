@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
 import { lagBana, bana, framfor } from './skog.js';
-const { build, at, S, Cy, B, warp, sten } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, glow, geo } = G, TAU = 6.2832;
+const { build, at, S, Cy, B, warp, sten } = G.verktyg, { rnd, lerp, clamp } = W, { M, glow, geo } = G, TAU = 6.2832;
 const BAN = lagBana(W.SVST); export const LANGD = BAN.at(-1)[2], vid = s => bana(s, BAN), langs = (u, v) => BAN.reduce((m, p) => { const d = Math.hypot(p[0] - u, p[1] - v); return d < m[0] ? [d, p[2]] : m; }, [99, 0])[1]; export const HALVA = langs(...W.SVST[W.SVM]); // så långt är det till blomstergläntan // meter längs stigen, och tvärtom
 
 // ---------- Blommorna ----------
@@ -87,7 +87,7 @@ export function svart(mark, granar) {
     const nackros = []; for (let i = 0; i < 40; i++) { const u = U.u + (rnd() - .5) * 7, v = U.v + (rnd() - .5) * 14; if (W.dKarr(u, v) < -.6 && D(u, v) > .5 && Math.abs((u - W.FLOT.A[0]) * -W.FLOT.d[1] + (v - W.FLOT.A[1]) * W.FLOT.d[0]) > 2.9) nackros.push({ x: u, y: U.y + .015, z: v, a: rnd() * TAU, s: .2 + rnd() * .22, c: rnd() }); }
     g.add(I(geo.reed, M.reed, vass, { ns: 1 }), I(geo.lily, M.prop, nackros, { ns: 1 })); g.add(I(geo.firT, M.trunk, L.fir, { vy: .15 }), I(geo.firL, M.fir, L.fir, { vy: .15, tint: [.3, .48, .3] }), I(geo.rock, M.rock, L.rock, { sink: .12, tilt: .5 }), I(geo.bush, M.bush, L.bush, { tint: [.3, .45, .35] }), I(geo.fern, M.fern, L.fern, { ns: 1 })); }
   const B = T.blom = platser(), o = new THREE.Object3D(), inst = (ge, m, n) => { const q = new THREE.InstancedMesh(ge, m, n); q.frustumCulled = false; g.add(q); return q; };
-  const stj = inst(stjalk(), M.solid, B.length), kn = inst(knopp(), M.solid, B.length), ljus = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x9aa6b4, side: THREE.DoubleSide, fog: false }), ut = FARG.map((f, i) => inst(blomma(...f), ljus, B.length)); ut.forEach(q => q.count = 0);
+  const stj = inst(stjalk(), M.solid, B.length), kn = inst(knopp(), M.solid, B.length), ljus = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x9aa6b4, side: THREE.DoubleSide, fog: false }), ut = FARG.map(f => inst(blomma(...f), ljus, B.length)); ut.forEach(q => q.count = 0);
   B.forEach((b, i) => { o.position.set(b.u, b.y - .02, b.v); o.rotation.set(0, b.a, 0); o.scale.setScalar(b.s); o.updateMatrix(); stj.setMatrixAt(i, o.matrix); b.i = i; b.l = langs(b.u, b.v); b.q = glow(SKEN[b.f], 1, 0); b.q.position.set(b.u, b.y + .5 * b.s, b.v + .1); b.q.visible = false; g.add(b.q); });
   T.rita = () => { const n = [0, 0, 0]; for (const b of B) { const k = b.k, e = k * k * (3 - 2 * k), y = b.y - .02; o.rotation.set(0, b.a, 0); o.position.set(b.u, y, b.v); o.scale.setScalar(b.s * (1 - e) || .0001); if (e > 0) o.position.y += STJ * b.s * e; o.updateMatrix(); kn.setMatrixAt(b.i, o.matrix);
     if (e > .02) { const ov = 1 + .22 * Math.sin(k * Math.PI); o.position.set(b.u, y + STJ * b.s, b.v); o.rotation.set(.34, b.a * .2, .1 * Math.sin(b.a), 'XYZ'); o.scale.set(b.s * 1.15 * e * ov, b.s * 1.15 * lerp(1.25, 1, e) * e, b.s * 1.15 * e * ov); o.updateMatrix(); ut[b.f].setMatrixAt(n[b.f]++, o.matrix); } } ut.forEach((q, i) => { q.count = n[i]; q.instanceMatrix.needsUpdate = true; }); kn.instanceMatrix.needsUpdate = true; }; T.rita();
