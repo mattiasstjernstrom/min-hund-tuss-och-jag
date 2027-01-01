@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, B, Co, warp, trunk } = G.verktyg, { rnd } = W, { M, mesh, glow, geo, itemGeo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const { build, at, S, Cy, B, Co, Lt, warp, trunk } = G.verktyg, { rnd } = W, { M, mesh, glow, geo, itemGeo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export const GOLV = 2.3, STAM = { h: 9.5, r: .55 }; // golvets höjd, stammens mått
 export const BOET = { kotte: [.1, 3.16, .66], flinga: [1.62, 5.06, .5] }; // där djuren sitter när de är hemma
@@ -45,6 +45,18 @@ export function koja() {
   for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .09 * Math.sqrt(i % 7); n.push(...kotten(.56 + Math.cos(a) * r, Y + .18 + (i / 7 | 0) * .1, -.5 + Math.sin(a) * r, .95, rnd() * 3, rnd() * 3)); } n.push([new THREE.TorusGeometry(.27, .05, 6, 18), 0x7d6a3a, 0xd0b070, at(.56, Y + .15, -.5, 1, 1, 1, 1.5708)], [new THREE.TorusGeometry(.29, .045, 6, 18), 0x6e5f36, 0xc4a862, at(.56, Y + .25, -.5, 1, 1, 1, 1.5708)]); // kottförrådet i en vasskorg
   const [fx, fy, fz] = BOET.flinga; for (let i = 0; i < 64; i++) { const a = i * 2.4, r = .3 + (i % 4) * .045, y = fy - .1 + (i % 5) * .05; n.push([Cy(.011, .017, .5, 4), i % 3 ? 0x5a4630 : 0x8a7248, i % 3 ? 0x9a7e56 : 0xd0b070, at(fx + Math.cos(a) * r, y, fz + Math.sin(a) * r, 1, 1, 1, 1.5708 + (rnd() - .5) * .45, 0, a + (rnd() - .5) * .6)]); } n.push([S(14, 8), 0x8a7248, 0xd9c08a, at(fx, fy - .08, fz, .3, .1, .3)]);
   add('bon', n); for (const [a, l] of [[.4, .3], [2.3, .32], [3.9, .3], [5.3, .34]]) { const o = mesh(itemGeo.fjader, M.hero); o.scale.setScalar(.6); o.position.set(fx + Math.cos(a) * l, fy + .02, fz + Math.sin(a) * l); o.rotation.set(Math.sin(a) * .5, a, -Math.cos(a) * .5); part.bon.add(o); } { const q = glow(0xcfe6ff, 1.7, .25); q.position.set(fx, fy + .15, fz + .1); part.bon.add(q); gl.push(q); }
-  return { g, part, gl, gm };
+  const gk = gavokorg(); part.bon.add(gk.g); return { g, part, gl, gm, gk };
 }
-export function leva(K, t, natt) { K.gl.forEach((q, i) => q.material.opacity = [.1 + natt * .5, .22 + natt * .5, .12 + natt * .22][i] * (.92 + .08 * Math.sin(t * 2 + i * 2))); K.gm.color.setHex(0xffb54d).multiplyScalar(.5 + natt * .45); }
+// korgen vid trädets fot, där Kotte och Flinga lägger sina gåvor
+export const KORG = [1.5, .95], KORGMAX = 6;
+function gavokorg() {
+  const g = new THREE.Group(), l = [[Lt([[.004, .03], [.25, .03], [.3, .05], [.36, .3], [.385, .33], [.355, .335], [.325, .3], [.27, .09], [.004, .08]], 26), 0x6b4a2a, 0xc79a5e]];
+  for (let j = 0; j < 5; j++) l.push([new THREE.TorusGeometry(.292 + j * .0165, .019, 6, 26), j % 2 ? 0x7d5a34 : 0x644524, j % 2 ? 0xd6ac70 : 0xb98a50, at(0, .07 + j * .055, 0, 1, 1, 1, 1.5708)]);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; l.push(stock([Math.cos(a) * .3, .04, Math.sin(a) * .3], [Math.cos(a) * .375, .33, Math.sin(a) * .375], .013, [0x8a6238, 0xe0b87c])); }
+  l.push([new THREE.TorusGeometry(.372, .03, 7, 28), 0x7d5a34, 0xd6ac70, at(0, .33, 0, 1, 1, 1, 1.5708)]); for (const s of [-1, 1]) l.push([new THREE.TorusGeometry(.1, .02, 6, 14, Math.PI), 0x7d5a34, 0xd6ac70, at(s * .385, .33, 0, 1, 1, 1, 0, 1.5708, 0)]);
+  l.push([S(16, 8), 0x7a6a3a, 0xc9b26c, at(0, .15, 0, .29, .07, .29)]); g.add(mesh(build(l), M.solid));
+  const i = []; for (let n = 0; n < KORGMAX; n++) { const a = n * 2.4 + .5, r = n ? .17 : .02, o = ['kada', 'fjader'].map(k => { const m = mesh(itemGeo[k], k === 'kada' ? M.prop : M.hero); m.scale.setScalar(k === 'kada' ? .72 : .8); m.position.set(Math.cos(a) * r, k === 'kada' ? .17 : .2, Math.sin(a) * r); m.rotation.set(k === 'kada' ? 0 : Math.sin(a) * .35, k === 'kada' ? a : .2, k === 'kada' ? 0 : -Math.cos(a) * .35); m.visible = false; g.add(m); return m; }); i.push(o); }
+  const q = glow(0xffe0a0, 1.5, .3); q.position.y = .42; q.visible = false; g.add(q); g.position.set(KORG[0], 0, KORG[1]);
+  return { g, q, visa: l => { i.forEach((o, n) => o.forEach((m, k) => m.visible = l[n] === k)); q.visible = l.length > 0; } }; // l: 0 för kåda och 1 för fjäder, i den ordning de lades dit
+}
+export function leva(K, t, natt) { K.gk.q.material.opacity = .24 + .1 * Math.sin(t * 2.2); K.gl.forEach((q, i) => q.material.opacity = [.1 + natt * .5, .22 + natt * .5, .12 + natt * .22][i] * (.92 + .08 * Math.sin(t * 2 + i * 2))); K.gm.color.setHex(0xffb54d).multiplyScalar(.5 + natt * .45); }
