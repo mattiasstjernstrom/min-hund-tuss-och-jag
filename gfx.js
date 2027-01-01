@@ -641,4 +641,4 @@ export function tunnel() {
   const sv2 = [[-1.28, .3, .95, .85], [-.72, .3, .1, .75], [.74, .3, -.15, .8], [1.42, .3, .85, .7]].map(([x, y, z, s], i) => { const m = new THREE.Mesh(itemGeo.svamp, new THREE.MeshBasicMaterial({ vertexColors: true })), k = glow(0x5fe8dc, s * 1.1, .3); m.position.set(x, y, z); m.rotation.y = i * 2; m.scale.setScalar(s); k.position.set(x, y + .25, z + .05); g.add(m, k); return k; });
   const q = glow(0xffb860, .9, .75), p = glow(0xffa850, 2.6, .3); q.position.set(0, 1.62, 1.12); p.position.set(0, 1.0, .5); g.add(q, p); return { g, q, p, sv: sv2 };
 }
-export const verktyg = { build, at, S, Cy, B, Co, Lt, node, lock, rund, paint, SK, ogon, mix, hue, plume, sten, warp, log };
+export const verktyg = { build, at, S, Cy, B, Co, Lt, node, lock, rund, paint, SK, ogon, mix, hue, plume, sten, warp, log, trunk };

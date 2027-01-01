@@ -17,7 +17,7 @@ export const fbm = (x, y, o = 4) => { let s = 0, a = .5, n = 0; for (let k = 0; 
 // ---------- Platser ----------
 export const CAMP = { fire: [0, 0], hammock: [-6, -.5], cabin: [5.5, -7], stump: [3.6, 1.6] };
 // Stora lyktan på Trollkullen och korpens gamla träd
-export const TORN = { x: -73, z: -62, r: 4.5 }, BO = { x: 61, z: -67, r: 2.6 }, HAX = { x: -68, z: 46.6, r: 4.6 }; // HAX: häxans plats där bäcken börjar, ovanför vattenfallet
+export const TORN = { x: -73, z: -62, r: 4.5 }, BO = { x: 61, z: -67, r: 2.6 }, HAX = { x: -68, z: 46.6, r: 4.6 }, KOJA = { x: 46, z: 54, r: 3.6 }; // HAX: häxans plats där bäcken börjar, ovanför vattenfallet
 export const LAKES = [
   { x: 6, z: -36, r: 14, y: 1.0, name: 'Spegeltjärnen' },
   { x: 68, z: 14, r: 23, y: .2, name: 'Storsjön' },
@@ -233,8 +233,8 @@ put('ranna', 'fynd', ...till(-62.6, -18.9), { q: 'ranna', tak: 1, upp: [-66, 1.1
 // Alvas ballongtyg ligger i vindskupan bakom bakgården
 put('tyg', 'fynd', ...till(-3.2, -25.3), { q: 'tyg', tak: 1, upp: [-4.2, 6.35, -27.85], mal: [-3.2, -25.3] });
 // röj runt de två stora platserna
-for (const s of [TORN, BO, HAX]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
-solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 });
+for (const s of [TORN, BO, HAX, KOJA, { x: KOJA.x + 4.1, z: KOJA.z + 4.4, r: 1.5 }]) { const far = o => Math.hypot(o.x - s.x, o.z - s.z) > s.r; for (const k in props) if (k !== 'fern' && k !== 'flower' && k !== 'post') props[k] = props[k].filter(far); for (let i = solid.length; i--;) if (!far(solid[i])) solid.splice(i, 1); }
+solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 }, { x: KOJA.x, z: KOJA.z, r: .6 });
 
 // ---------- Bäckarnas väg ner till sjöarna ----------
 // Marken sjunker mot sjöarna, så bäcken och dess stränder får sjunka i samma takt. Görs efter placeringen så att alla saker behåller sina platser och nummer.
@@ -264,6 +264,10 @@ solid.forEach(addSolid);
 export const addRect = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + .01; x += .5) for (let z = z0; z <= z1 + .01; z += .5) { addSolid({ x, z, r: .4 }); mark(x, z, .8); } };
 export const addCircle = (x, z, r) => { addSolid({ x, z, r }); mark(x, z, r + .35); };
 export const removeSolid = (x, z) => { for (const l of hashG.values()) for (let i = l.length; i--;) if (l[i].x === x && l[i].z === z) l.splice(i, 1); zon(x); for (let j = ix(z - 1); j <= ix(z + 1); j++) for (let i = iu(x - 1); i <= iu(x + 1); i++) { const a = i + .5 - HALF + ox, b = j + .5 - HALF; if (depthAt(a, b) < .6 && !(ox && hashG.get(hk(x, z))?.some(s => Math.hypot(a - s.x, b - s.z) < s.r + .35))) block[j * G + i] = 0; } };
+// trädkojan i Björkdungen. vidKojan: från kojans egna mått (a åt höger, b mot kameran) till världen. kojan: stolparna och stegen går att gå in i först när golvet är byggt
+export const vidKojan = (a, b) => [KOJA.x + (a + b) * Math.SQRT1_2, KOJA.z + (b - a) * Math.SQRT1_2];
+const KS = [...[-2.4, -1.6, -.8, 0, .6].flatMap(a => [-1.95, -1.15, -.35].map(b => [a, b, .5])), [-1.24, .75, .34]].map(([a, b, r]) => { const [x, z] = vidKojan(a, b); return { x, z, r }; }), KR = []; let kojaPa = false;
+export const kojan = on => { if (on === kojaPa) return; kojaPa = on; if (on) { const f = BL[0].slice(); for (const s of KS) { addSolid(s); mark(s.x, s.z, s.r + .35); } BL[0].forEach((v, i) => { if (v && !f[i]) KR.push(i); }); } else { for (const l of hashG.values()) for (let i = l.length; i--;) if (KS.includes(l[i])) l.splice(i, 1); for (const i of KR.splice(0)) BL[0][i] = 0; } };
 export const blocked = (x, z) => { zon(x); return block[ix(z) * G + iu(x)] === 1; };
 { const c = (u, v, r) => addCircle(...till(u, v), r); for (const [, u] of [...STAND, ['tove', TOVE[0]]]) for (let i = -3; i < 4; i++) { c(u + i * .42, -3.2, .3); c(u + i * .42, -4.1, .4); if (!i) c(u + SIDA[0], SIDA[1], .32); } for (const [u, v] of [...LYKTOR, ...SLACKTA]) c(u, v, .14); for (const [u, v, k, s = .6] of BRATE) c(u, v, k === 'l' ? s * .6 : .32); c(...KORG, .55); { const [u, v, a, b] = BANK; for (const k of [-.6, 0, .6]) c(u - a * .3 - b * k, v - b * .3 + a * k, .16); for (const k of [-.84, .84]) c(u - b * k, v + a * k, .1); } c(...BRUNN, 1.05); c(...FRANS, .35); for (const i of [-.7, 0, .7]) c(VAGN[0] + i, VAGN[1], .65); for (let i = -2; i < 3; i++) c(EKA[0] + i * .52, EKA[1] + i * .3, .62); for (const u of [-6.4, -1]) c(u, -26.8, .12); for (const k of [-.95, .95]) c(TORK[0] + k, TORK[1], .14);
   for (const [u, v, r] of DSTEN) c(u, v, r); for (const [u, v] of BAVER) c(u, v, .36); c(...TORRT, .2);
