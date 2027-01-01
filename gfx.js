@@ -553,6 +553,8 @@ export function hjort() { // hjorten: högrest, med välvd hals, lång man över
 }
 // ben i: rot svänger hela benet, lyft 0-1 viker det
 export const hjBen = (d, i, rot, lyft) => { const l = d.legs[i]; l.rotation.x = rot; l.k.rotation.x = (i < 2 ? 1.25 : -.75) * lyft; };
+// foten till en punkt: z framåt och y uppåt från höften. Framknät böjs framåt, hasen bakåt. Ger [rot, knä]
+export const hjFot = (i, z, y) => { const fr = i < 2, A = fr ? .41 : .419, B = .455, d = Math.min(A + B - .004, Math.max(.16, Math.hypot(z, y))), q = Math.atan2(-z, -y), al = Math.acos((A * A + d * d - B * B) / (2 * A * d)), bo = Math.PI - Math.acos((A * A + B * B - d * d) / (2 * A * B)); return fr ? [q - al, bo + .014] : [q + al - .204, .264 - bo]; };
 export function beaver() { // bävrarna vid dammen: sitter upprätt, platt svans
   W.setSeed(31); const r = new THREE.Group(), dk = 0x4a2a16, a = 0x7a4826, b = 0xa8703e, w = 0xd8a878, sv = 0x33281f;
   const bc = p => { const n = W.noise(p.x * 30 + 7, p.z * 24 + p.y * 18) - .5; return mix(mix(b, a, smooth(-.08, .1, p.y + n * .08)), w, smooth(.13, .07, Math.abs(p.x) + n * .03) * smooth(.06, .12, p.z + n * .02) * .8); };
