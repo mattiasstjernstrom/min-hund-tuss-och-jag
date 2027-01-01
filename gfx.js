@@ -124,7 +124,7 @@ export function mat(o = {}, f = {}) { // f: fade, rim, sway, ground, noflip, mys
         #include <opaque_fragment>`);
     if (f.bla) { s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vOP;\nvoid main() {\nvOP=position;'); // hjorten som ätit av svampen: blå, genomskinlig och ljusast i kanterna. bla 0-1, syn 0-1 (0 syns inte alls)
       Object.assign(s.uniforms, BLA); fs = fs.replace('#include <common>', '#include <common>\nuniform float uBla,uSyn;varying vec3 vOP;').replace('#include <opaque_fragment>', `{ float e=1.-abs(dot(normalize(normal),normalize(vViewPosition))), s_=smoothstep(.45,.7,texture2D(uNoise,vWP.xy*.42+vec2(uT*.03,-uT*.06)).g);
-        vec3 b_=mix(vec3(.0,.07,.42),vec3(.07,.42,1.15),pow(e,1.4))+vec3(.02,.13,.3)*s_; ${f.krona ? 'b_=mix(b_,vec3(.3,.78,1.25),.62);' : ''} vec3 g_=vOP*24., c_=floor(g_); float h_=fract(sin(dot(c_,vec3(12.9898,78.233,37.719)))*43758.5), p_=step(.9,h_)*smoothstep(.4,.06,length(fract(g_)-.5))*(.35+.65*sin(uT*1.7+h_*90.)*sin(uT*1.7+h_*90.)); b_+=vec3(.55,.85,1.1)*p_; outgoingLight=mix(outgoingLight,b_,uBla); diffuseColor.a*=${f.pals ? '(1.-uBla)' : `mix(1.,clamp(${f.krona ? '.85' : '.36'}+.2*s_+.8*pow(e,1.3)+p_,0.,1.),uBla)`}*uSyn; }
+        vec3 b_=mix(vec3(.0,.07,.42),vec3(.07,.42,1.15),pow(e,1.4))+vec3(.02,.13,.3)*s_; ${f.krona ? 'b_=mix(b_,vec3(.3,.78,1.25),.62);' : ''} vec3 g_=vOP*24., c_=floor(g_); float h_=fract(sin(dot(c_,vec3(12.9898,78.233,37.719)))*43758.5), p_=step(.9,h_)*smoothstep(.4,.06,length(fract(g_)-.5))*(.35+.65*sin(uT*1.7+h_*90.)*sin(uT*1.7+h_*90.)); ${f.krona ? 'p_=0.;' : ''} b_+=vec3(.55,.85,1.1)*p_; outgoingLight=mix(outgoingLight,b_,uBla); diffuseColor.a*=${f.pals ? '(1.-uBla)' : `mix(1.,clamp(${f.krona ? '.85' : '.36'}+.2*s_+.8*pow(e,1.3)+p_,0.,1.),uBla)`}*uSyn; }
         #include <opaque_fragment>`);
     }
     s.fragmentShader = fs;
@@ -526,9 +526,9 @@ export function cat() { // Sill, kattungen på marknaden
   r.scale.setScalar(1.5); return { r, body, head, eyes, lids, tail, duk, mun, legs: [leg(.042, .1, 1), leg(-.042, .1, 1), leg(.046, -.1, 0), leg(-.046, -.1, 0)] };
 }
 const BLA = { uBla: { value: 0 }, uSyn: { value: 1 } };
-export function blahjort() { // samma hjort, med päls som kan bli blå. Kronan lyser starkast och har ett litet ljus i varje spets
+export function blahjort() { // samma hjort, med päls som kan bli blå. Kronan lyser starkast, jämnt och utan ljusprickar
   const h = hjort(), q = { rim: .5, mys: 1, bla: 1 }, F = mat({ vertexColors: true, transparent: true }, q), L = mat({ vertexColors: true, transparent: true }, { ...q, pals: 150 }), K = mat({ vertexColors: true, transparent: true }, { ...q, krona: 1 }); h.u = BLA; h.pals = [];
-  h.r.traverse(o => { if (o.isMesh) o.material = o.material === M.pals ? (h.pals.push(o), L) : o.material === M.oga ? M.oga : o.parent === h.horn ? K : F; }); h.ljus = HORNSPETS.flatMap(([x, y, z]) => [-1, 1].map(k => { const g = glow(0x9fe4ff, .2, 0); g.position.set(x * k, y, z); g.f = rnd() * 6.28; h.horn.add(g); return g; })); return h;
+  h.r.traverse(o => { if (o.isMesh) o.material = o.material === M.pals ? (h.pals.push(o), L) : o.material === M.oga ? M.oga : o.parent === h.horn ? K : F; }); return h;
 }
 const HORNSPETS = [[.1, .19, .17], [.2, .3, .08], [.38, .5, .01], [.43, .74, -.03], [.2, .82, .02], [.38, .66, -.22]];
 export function hjort() { // hjorten: högrest, med välvd hals, lång man över bringan och stor krona
