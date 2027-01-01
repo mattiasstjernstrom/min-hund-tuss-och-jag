@@ -7,9 +7,9 @@ const { build, at, S, Cy, Co, warp } = G.verktyg, { rnd, lerp, smooth, clamp } =
 const TAU = 6.2832, basic = () => new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x8fa4b0 });
 
 // ---------- Banan: stigens mittlinje med mjuka krökar. Spåren ligger längs den, och hjorten springer på den ----------
-const BAN = (() => { const P = W.SKST, l = [], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3), g = i => P[clamp(i, 0, P.length - 1)]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 10; k++) l.push([0, 1].map(n => cr(g(i - 1)[n], g(i)[n], g(i + 1)[n], g(i + 2)[n], k / 10))); l.push(P.at(-1).slice(0, 2)); let s = 0; return l.map((p, i) => [...p, s += i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0]); })();
+export const lagBana = P => { const l = [], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3), g = i => P[clamp(i, 0, P.length - 1)]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 10; k++) l.push([0, 1].map(n => cr(g(i - 1)[n], g(i)[n], g(i + 1)[n], g(i + 2)[n], k / 10))); l.push(P.at(-1).slice(0, 2)); let s = 0; return l.map((p, i) => [...p, s += i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0]); }, BAN = lagBana(W.SKST);
 // meter längs banan till [u, v, riktning], och tvärtom
-export const bana = s => { s = clamp(s, 0, BAN.at(-1)[2]); let i = 0; while (i < BAN.length - 2 && BAN[i + 1][2] < s) i++; const a = BAN[i], b = BAN[i + 1], k = (s - a[2]) / (b[2] - a[2] || 1); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), Math.atan2(b[0] - a[0], b[1] - a[1])]; };
+export const bana = (s, B = BAN) => { s = clamp(s, 0, B.at(-1)[2]); let i = 0; while (i < B.length - 2 && B[i + 1][2] < s) i++; const a = B[i], b = B[i + 1], k = (s - a[2]) / (b[2] - a[2] || 1); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), Math.atan2(b[0] - a[0], b[1] - a[1])]; };
 export const nast = (u, v) => BAN.reduce((m, p) => { const d = Math.hypot(p[0] - u, p[1] - v); return d < m[0] ? [d, p[2]] : m; }, [99, 0])[1];
 const B0 = nast(W.SVAMP[0] + .3, W.SVAMP[1] - 1.2), B1 = nast(...W.VANTE), B2 = nast(...W.SKG[1]), B3 = nast(W.SKG[2][0] - 2.6, W.SKG[2][1] + 1);
 export const HJP = { ater: [-57.55, -79.85, 1.45], vante: [...W.VANTE, 0], slut: [...W.SLUTG, 0], ban: [B0, B1, B2, B3] };
@@ -36,6 +36,8 @@ function spar(g) {
   const ring = []; for (let i = 0; i < 17; i++) { const t = i / 17 * TAU + 2.2, o = i % 2 ? .14 : -.14, R = 2.45 + o; ring.push([W.SKG[1][0] + Math.cos(t) * R, W.SKG[1][1] - .1 + Math.sin(t) * R * .92, Math.atan2(-Math.sin(t), Math.cos(t)), B2 - 1.8 + i * .2]); }
   return [steg(B0, B1 - .4), [...steg(B1 + .5, B2 - 2.3), ...ring], steg(B2 + 2.7, B3)].map(l => { const im = new THREE.InstancedMesh(ge, m.clone(), l.length), o = new THREE.Object3D(); l.forEach(([u, v, r], i) => { o.position.set(u, W.botten(u, v) + .05, v); o.rotation.y = r; o.scale.setScalar(1.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; im.count = 0; im.visible = false; im.renderOrder = 1; im.l = l; im.k = 0; g.add(im); return im; });
 }
+// hur många meter framför stigen något står (99 om inte alls), så att granarna där kan göras lägre
+export const framfor = (u, v, D) => { for (let k = 1; k < 15; k++) if (D(u, v - k) < -.2 || D(u - 1.2, v - k) < -.4 || D(u + 1.2, v - k) < -.4) return k; return 99; };
 function vaxt(g) {
   W.setSeed(411); const L = { fir: [], bush: [], fern: [], rock: [], pebble: [], flower: [] }, add = (k, u, v, s) => L[k].push({ x: u, y: W.botten(u, v), z: v, a: rnd() * TAU, s, c: rnd() }), T = [], ut = (u, v) => { const a = Math.atan2(-.38, -.92), x = u + 58.9, z = v + 73.6, k = clamp(x * Math.sin(a) + z * Math.cos(a), 0, 9); return Math.hypot(x - Math.sin(a) * k, z - Math.cos(a) * k); }; // ut: där hjorten gick in
   const lampa = (u, v, r) => W.SKL.some(q => Math.hypot(q[0] - u, q[1] - v) < r || Math.abs(q[0] - u) < r * .8 && v > q[1] && v - q[1] < 3.4), skym = (u, v, n) => { for (let k = 1; k <= n; k++) if (W.dSkog(u, v - k) < -.3) return true; return false; };
@@ -43,7 +45,9 @@ function vaxt(g) {
     const m = hog < .6 ? 1.3 : d < 7 ? 1.95 : 2.9; if (T.some(q => Math.hypot(q[0] - u, q[1] - v) < m)) continue; T.push([u, v]); add('fir', u, v, Math.min(hog, 1.1 + rnd() * .6 + smooth(5, 14, d) * .3)); }
   for (let i = 0; i < 1500; i++) { const u = lerp(-74, -24, rnd()), v = lerp(-120, -70, rnd()), d = W.dSkog(u, v), r = rnd(); if (d > 9 || v > -71 && W.dStig(u, v) < 2 || lampa(u, v, .7)) continue; if (d < .15) { if (d > -.9 && r < .1) add(r < .05 ? 'pebble' : 'fern', u, v, r < .05 ? .12 : .5); continue; } r < .56 ? add('fern', u, v, .85 + rnd() * .65) : r < .68 ? skym(u, v, 2) || add('bush', u, v, .55 + rnd() * .5) : r < .78 ? skym(u, v, 1) || add('rock', u, v, .3 + rnd() * .55) : r < .9 ? add('pebble', u, v, .1 + rnd() * .2) : add('flower', u, v, .7); }
   for (const k in L) if (k !== 'pebble') L[k] = L[k].filter(o => ![...W.RING, W.SVAMP, W.SLUTG].some(([u, v]) => Math.hypot(o.x - u, o.z - v) < .6) && Math.hypot(o.x - HJP.ater[0], o.z - HJP.ater[1]) > .8);
-  const I = G.instance; g.add(I(geo.firT, M.trunk, L.fir, { vy: .15 }), I(geo.firL, M.fir, L.fir, { vy: .15, tint: [.3, .48, .3] }), I(geo.rock, M.rock, L.rock, { sink: .12, tilt: .5 }), I(geo.pebble, M.rock, L.pebble, { ns: 1 }), I(geo.bush, M.bush, L.bush, { tint: [.3, .45, .35] }), I(geo.fern, M.fern, L.fern, { ns: 1 }), I(geo.flower, M.flower, L.flower, { ns: 1 })); return T;
+  // stigen in i den svarta skogen går här emellan (svart.js): det som står på den tas bort, och granarna framför görs lägre
+  const S2 = W.dSvart; L.fir = L.fir.filter(o => { const d = S2(o.x, o.z); if (d > 16) return true; if (d < 1.9) return false; const h = framfor(o.x, o.z, S2) * .105 - .1; o.s = Math.min(o.s, h, .45 + d * .3); return h > .22; }); for (const k of ['bush', 'fern', 'rock', 'flower']) L[k] = L[k].filter(o => S2(o.x, o.z) > (k === 'fern' || k === 'flower' ? .1 : .7));
+  const I = G.instance; g.add(I(geo.firT, M.trunk, L.fir, { vy: .15 }), I(geo.firL, M.fir, L.fir, { vy: .15, tint: [.3, .48, .3] }), I(geo.rock, M.rock, L.rock, { sink: .12, tilt: .5 }), I(geo.pebble, M.rock, L.pebble, { ns: 1 }), I(geo.bush, M.bush, L.bush, { tint: [.3, .45, .35] }), I(geo.fern, M.fern, L.fern, { ns: 1 }), I(geo.flower, M.flower, L.flower, { ns: 1 })); return L.fir;
 }
 // mossiga stammar med små lysande tickor på
 function stammar(g) {
@@ -72,7 +76,7 @@ function visare(g) {
 }
 export function skog(mark) {
   const g = new THREE.Group(), hg = new THREE.Group(), T = { g, hg }; // hg: hjorten för sig, så att Skimmer syns även när skogen är släckt
-  g.add(mark(-100, 4, -140, -62, 130, 98)); vaxt(g); stammar(g); T.ljus = lampor(g); T.spar = spar(g);
+  g.add(mark(-100, 4, -140, -62, 130, 98)); T.granar = vaxt(g); stammar(g); T.ljus = lampor(g); T.spar = spar(g);
   // svampen som hjorten åt av, hel och tuggad, och ringen där en av sex är tuggad
   const stor = { r: .36, h: .62, top: 0x6ad8ff, ned: 0x1646b4 }, m = basic(), hel = new THREE.Mesh(svampGeo(stor), m), bit = new THREE.Mesh(svampGeo({ ...stor, bit: 1 }), m), y = W.botten(...W.SVAMP); T.hel = hel; T.bit = bit; for (const o of [hel, bit]) { o.position.set(W.SVAMP[0], y - .03, W.SVAMP[1]); g.add(o); } T.sq = glow(0x5ad0ff, 3, .45); T.sq.position.set(W.SVAMP[0], y + 1.1, W.SVAMP[1] + .35); g.add(T.sq);
   const liten = { r: .3, h: .5, top: 0x58c4f4, ned: 0x143c9c }, g1 = svampGeo(liten), g2 = svampGeo({ ...liten, bit: 1 }); T.ring = W.RING.map(([u, v], i) => { const o = new THREE.Mesh(i === W.BITEN ? g2 : g1, m), q = glow(0x4ab8ff, 1.7, .3), y = W.botten(u, v); o.position.set(u, y - .03, v); o.rotation.y = i === W.BITEN ? 0 : i * 1.3; q.position.set(u, y + .75, v + .2); g.add(o, q); return { o, q, s: 0 }; });
