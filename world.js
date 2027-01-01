@@ -127,7 +127,7 @@ const SPY = STIG.map(p => p[2]), BKY = BACK.map(p => p[2]); export const dStig =
 const SEGL = [[], [], []]; for (let i = 0; i < STIG.length - 1; i++) { const [a, b] = STIG[i], [c, d] = STIG[i + 1]; if (i === 9) SEGL[2].push([a, b, c, d, 1.2]); else if (i < 9) { SEGL[1].push([a, b, c, d, SB]); SEGL[2].push([a, b, c, d, SB]); } else SEGL[2].push([a, b, c, d, SB]); } for (const l of SEGL.slice(1)) l.push([TERR[0], TERR[1], TERR[0], TERR[1] - .01, TERR[2]]);
 const SKS = [...SKST.slice(1).map((p, i) => [SKST[i][0], SKST[i][1], p[0], p[1], 1.6]), ...SKG.map(([u, v, r]) => [u, v, u, v - .01, r])], SKY = SKST.map(p => p[2]); SEGL.push([...SEGL[2], ...SKS]); // 3: in i skogen
 export const dSkog = (u, v) => { let m = 99; for (const [a, b, c, d, r] of SKS) { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y)); m = Math.min(m, Math.hypot(u - a - x * k, v - b - y * k) - r); } return m; };
-let bergN = 0; const dSeg = (u, v) => { let m = 99; for (const [a, b, c, d, r] of SEGL[bergN]) { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y)); m = Math.min(m, Math.hypot(u - a - x * k, v - b - y * k) - r); } return Math.max(m, .5 - Math.hypot(u - FALLT.tr[0], v - FALLT.tr[1])); };
+let bergN = 0; const dSeg = (u, v) => { let m = 99; for (const [a, b, c, d, r] of SEGL[bergN]) { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y)); m = Math.min(m, Math.hypot(u - a - x * k, v - b - y * k) - r); } return Math.max(m, .5 - Math.hypot(u - FALLT.tr[0], v - FALLT.tr[1]), v < -19 && v > -46 ? u - murU(v) + .15 : -99); }; // aldrig över muren mot staden
 const paStock = (u, v) => { const [a, b] = FALLT.a, x = FALLT.b[0] - a, y = FALLT.b[1] - b, k = ((u - a) * x + (v - b) * y) / (x * x + y * y); return k > 0 && k < 1 && Math.hypot(u - a - x * k, v - b - y * k) < FALLT.r + .2 ? k : 0; };
 // Alvas stjärnor längs vägen: [u, v] där stjärnan sitter, höjd över marken, och var man ställer sig
 export const STJ = [{ u: -33.6, v: 7.86, h: 1.15, vid: [-33.6, 9.5] }, { u: -47.6, v: 7.75, h: .95, vid: [-47.2, 9.2], lov: 1 }, { u: -60.35, v: -1.1, h: .62, vid: [-59.5, -.2] }, { u: -57.3, v: -17.6, h: 1.75, vid: [-57.9, -16.6] }];
@@ -311,7 +311,7 @@ export const berg = (n, tvinga) => { if (n === bergN && !tvinga) return; bergN =
 function kant(u, v) {
   let b = 1e9, q = null; const t = (x, y, r) => { const d = Math.hypot(u - x, v - y), o = d - r; if (o < b) { b = o; q = [x, y, r, d]; } }; t(...PLAN); if (bergN && v < -12) for (const [a, c, e, f, r] of SEGL[bergN]) { const dx = e - a, dy = f - c, k = clamp(((u - a) * dx + (v - c) * dy) / (dx * dx + dy * dy)); t(a + dx * k, c + dy * k, r); }
   for (let i = 0; i < FARA.length - 1; i++) { const [a, c] = FARA[i], dx = FARA[i + 1][0] - a, dy = FARA[i + 1][1] - c, k = clamp(((u - a) * dx + (v - c) * dy) / (dx * dx + dy * dy)); t(a + dx * k, c + dy * k, FB); }
-  const k = Math.min(1, (q[2] - .31) / q[3]); return till(q[0] + (u - q[0]) * k, q[1] + (v - q[1]) * k);
+  const k = Math.min(1, (q[2] - .31) / q[3]), U = q[0] + (u - q[0]) * k, V = q[1] + (v - q[1]) * k; return till(bergN && V < -19 && V > -46 ? Math.min(U, murU(V) - .46) : U, V);
 }
 // flytta med kollision; ger tillbaka ny punkt
 export function slide(x, z, nx, nz, r = .28) {
