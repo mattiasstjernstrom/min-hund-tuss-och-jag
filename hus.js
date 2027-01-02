@@ -6,7 +6,7 @@ import * as G from './gfx.js';
 const { V, pick, build, at, S, Cy, B, Co, warp, mix, TRA: TRA2, JARN } = G.verktyg, { rnd, lerp } = W, TRA = [0x3a281c, 0x72502f];
 
 // ---------- Målade ytor ----------
-const duk = (w, h, fn, rep = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }, gra = (l, a = 1, v = 0) => `rgba(${l + v | 0},${l | 0},${l - v | 0},${a})`;
+const duk = (w, h, fn, rep = 1) => { const t = G.cvs(w, h, fn, 8); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }, gra = (l, a = 1, v = 0) => `rgba(${l + v | 0},${l | 0},${l - v | 0},${a})`;
 W.setSeed(801);
 const pannor = duk(512, 512, (g, w, h) => { // 8 x 10 rundade tegelpannor
   g.fillStyle = '#5a5450'; g.fillRect(0, 0, w, h); const nx = 8, ny = 10, a = w / nx, b = h / ny, F = Array.from({ length: ny }, () => Array.from({ length: nx }, () => [172 + rnd() * 62 - (rnd() < .12 ? 46 : 0), rnd() * 22 - 6, rnd()]));

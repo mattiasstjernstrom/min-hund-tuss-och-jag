@@ -263,6 +263,7 @@ function raddStep(dt) {
 }
 let tired = false, stro = 0; const front = [Math.SQRT1_2, Math.SQRT1_2]; let mode = 'title', tT = 0;
 const P = new Mover(-4.6, .1, 4.3), B = G.boy(); scene.add(B.r);
+const framfor = (r, h) => V(P.x + Math.sin(P.a) * r, P.pos.y + h, P.z + Math.cos(P.a) * r), handen = () => framfor(.3, 1.2), munnen = () => framfor(.35, 1.45); // där pojken släpper det han kastar, och där tonerna kommer ut när han visslar
 P.act = null; P.still = 0; P.do = (type, dur, hits, onHit, done) => { P.stop(); P.act = { type, t: 0, dur, hits, n: 0, onHit, done }; };
 // Sitta på stockarna vid brasan. P står på marken vid stocken, bara figuren sänks ner. Allt som får honom att röra sig reser honom upp
 const SITS = [[0, 1.9, .25], [-1.75, .7, 1.3]].map(([x, z, r]) => { const s = x * Math.sin(r) + z * Math.cos(r) > 0 ? -1 : 1, n = [Math.sin(r) * s, Math.cos(r) * s]; return { x, z, n, u: [Math.cos(r), -Math.sin(r)], a: Math.atan2(...n) }; });
@@ -283,8 +284,8 @@ function vilaStep(dt) {
 let mysT = null; const mysBort = () => { S.mys = 0; if (S.track === 'mys') after(); if (S.prev === 'mys') S.prev = null; hud(); save(); };
 function mysFram(valj) { if (S.mys || Sv.k > .05) return; S.mys = 1; S.warn = S.day; newQuest('mys', valj); if (!S.tips.includes('mys')) { S.tips.push('mys'); setTimeout(() => S.mys && iDalen() && mode === 'play' && !mysT && $('card').hidden && say(M.glimmer.liteTrott), 2900); } }
 function mysNu() {
-  if (mysT || mode !== 'play' || !S.mys) return; P.stop(); if (kast) slutKast(); $('say').hidden = true; if (dist(Tuss, P) > 9) summon(Tuss); Tuss.stop(); Tuss.lek = null; Tuss.idle = 0; mysT = { t: 0, k: 0 }; Tuss.task = { ph: 'mys', it: { id: -2, kind: 'mys', x: P.x, z: P.z } }; sfx.whistle(); setTimeout(sfx.bark, 450); hud();
-  const f = V(P.x, P.pos.y + 1.45, P.z), d = V(Tuss.x - P.x, 0, Tuss.z - P.z).setLength(2).add(f); for (let i = 0; i < 3; i++) setTimeout(() => note(f, d, .5), i * 170); Tuss.go(P.x, P.z, 1.05);
+  if (mysT || mode !== 'play' || !S.mys) return; P.stop(); if (kast) slutKast(); $('say').hidden = true; if (dist(Tuss, P) > 9) summon(Tuss); Tuss.stop(); Tuss.lek = null; Tuss.idle = 0; mysT = { t: 0, k: 0 }; Tuss.task = { ph: 'mys', it: { id: -2, kind: 'mys', x: P.x, z: P.z } }; vissla(Tuss, sfx.bark, 450); hud();
+  Tuss.go(P.x, P.z, 1.05);
 }
 function mysStep(dt) {
   const m = mysT, slut = () => { mysT = null; kino.t = 0; if (Tuss.task?.ph === 'mys') Tuss.task = null; }; if (!m) { if (S.mys && (!iDalen() || S.glim >= 99.5)) mysBort(); else if (!S.mys && iDalen() && has('pil') && S.glim < 25 && vilolage() && !motet && !Pm?.task) mysFram(); return; }
@@ -468,7 +469,7 @@ const TUNE = [0, 2, 4, 2, 5, 4, 2, null, 0, 2, 4, 5, 7, 5, 4, null], TON = [1047
 function note(from, to, spread = .25) { const s = noteS.filter(n => !n.visible); if (!s.length) return; const n = s[Math.random() * s.length | 0]; n.k = 0; n.a = from.clone(); n.b = to.clone().add(V(rand(-spread, spread), rand(0, spread), rand(-spread, spread))); n.w = rand(0, 6); n.visible = true; n.material.opacity = 0; }
 function whistleStep(dt) {
   whK += ((whOn ? 1 : 0) - whK) * Math.min(1, dt * 7);
-  if (whOn) { P.turn(near.x, near.z, dt, 4); if ((whT -= dt) < 0) { whT = .36; const n = TUNE[whN++ % TUNE.length]; if (n !== null) { sfx.tune(TON[n]); note(V(P.x + Math.sin(P.a) * .35, P.pos.y + 1.45, P.z + Math.cos(P.a) * .35), V(near.x, near.pos.y + .75, near.z)); } } } else { whT = .3; whN = 0; }
+  if (whOn) { P.turn(near.x, near.z, dt, 4); if ((whT -= dt) < 0) { whT = .36; const n = TUNE[whN++ % TUNE.length]; if (n !== null) { sfx.tune(TON[n]); note(munnen(), V(near.x, near.pos.y + .75, near.z)); } } } else { whT = .3; whN = 0; }
   for (const n of noteS) if (n.visible) { n.k += dt / 1.7; const k = n.k; if (k >= 1) { n.visible = false; continue; } n.position.lerpVectors(n.a, n.b, smooth(0, 1, k)); n.position.y += Math.sin(k * Math.PI) * .75 + Math.sin(k * 11 + n.w) * .07; n.material.rotation = Math.sin(k * 8 + n.w) * .25; n.scale.setScalar(.6 * Math.min(1, k * 6)); n.material.opacity = Math.min(1, k * 8, (1 - k) * 4); }
 }
 function strosa(m, d) { if (m.wait >= 0 || d >= 45) return; m.wait = rand(1.2, 3.5); m.v = 3; const x = m.home[0] + rand(-4, 4), z = m.home[1] + rand(-4, 4); if (!W.blocked(x, z)) m.go(x, z); } // kilar runt hemma vid sitt träd
@@ -492,7 +493,7 @@ function sendSq(it) {
 // ---------- Kotte och Flinga tröttnar, springer i väg och går att kalla på. Sill, Pinne och Skimmer har egna avsnitt ----------
 const talamod = id => DJUR[id].bored * (has('brev') ? 2 : 1); // så många sekunder kan man stå still. Med hela Alvas plan stannar de dubbelt så länge
 // pojken visslar på ett djur, och tre toner svävar åt det hållet
-function vissla(m, svar, vanta) { sfx.whistle(); if (svar) setTimeout(svar, vanta); const f = V(P.x + Math.sin(P.a) * .35, P.pos.y + 1.45, P.z + Math.cos(P.a) * .35), d = V(m.x - P.x, 0, m.z - P.z).setLength(2.2).add(f); for (let i = 0; i < 3; i++) setTimeout(() => note(f, d, .5), i * 170); }
+function vissla(m, svar, vanta) { sfx.whistle(); if (svar) setTimeout(svar, vanta); const f = munnen(), d = V(m.x - P.x, 0, m.z - P.z).setLength(2.2).add(f); for (let i = 0; i < 3; i++) setTimeout(() => note(f, d, .5), i * 170); }
 const lyfta = m => { m.sitt = m.mal = null; m.luft = 1; }, paMarken = m => { m.task = m.sitt = m.mal = m.kl = null; m.up = m.climb = m.luft = m.alt = 0; }; // upp i luften, och ner på marken utan något att göra
 function skickaFlinga(task) { if (!out('flinga')) call('flinga'); Flinga.leave = 0; lyfta(Flinga); Flinga.task = { t: 0, ...task }; } // Flinga får något att göra. Är Flinga inte med visslar pojken först
 const away = (id, on) => { S.away = S.away.filter(a => a !== id); if (on) S.away.push(id); };
@@ -725,7 +726,6 @@ function hittat(it) { S.sok = 0; flNolla(); S.sokSagt = 0;
   }
   const n = lasta(); sfx.paper(); hud(); save(); card('brev', [...M.alva.sida(n + 1, M.alva.plan.length), M.alva.plan[n]], () => { if (n > 2) say(M.fynd.helaPlanen); }, () => { if (n > 2) finish(goal('brev')); });
 }
-const handen = () => V(P.x + Math.sin(P.a) * .3, P.pos.y + 1.2, P.z + Math.cos(P.a) * .3); // där pojken släpper det han kastar
 const boll = G.mesh(G.itemGeo.boll); boll.visible = false; scene.add(boll); let kast = null, kel = 0;
 function kasta() { // Tuss hämtar bollen och kommer tillbaka
   let t = null; for (let i = 0; i < 14 && !t; i++) { const a = P.a + (i ? rand(-1.6, 1.6) : 0), q = rand(5, 7), x = P.x + Math.sin(a) * q, z = P.z + Math.cos(a) * q; if (!W.blocked(x, z) && W.depthAt(x, z) < .1) t = V(x, heightAt(x, z), z); } if (!t) return false;
@@ -817,6 +817,7 @@ function sittplats() { // synlig i bild, inte bakom kartan och inte framför poj
   const l = [...pinnar, ...[...live.values()].filter(i => i.kind === 'log').map(i => ({ x: i.x, z: i.z, k: 'log', i: i.id }))].filter(p => { const d = dist(p, P); if (d > (p.fin ? 7 : 5.5) || d < .8 || dist(p, Tuss) < .7 || !ledigPinne(p)) return false; const [X, Y] = project(p.x, heightAt(p.x, p.z) + (p.fin && p.h || 1), p.z); return X > 40 && X < innerWidth - 40 && Y > (p.fin ? 45 : 100) && Y < innerHeight - (p.fin ? 110 : 140) && !(p.fin && (X > innerWidth - 135 && Y < 190 || Math.abs(X - bx) < 55 && Math.abs(Y - by) < 95)); });
   for (const p of l.map(p => [dist(p, P) + (p.k === 'bush' ? 3 : 0) - (p.fin ? 9 : 0) + rand(0, p.fin ? 3 : 1.5), p]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1])) { const b = topp(p); if (!b) continue; b.h -= p.k === 'bush' ? .1 : .02; if (b.h > .2 && b.h < 5) return { ...p, ...b }; } return null;
 }
+const eldspar = m => fxA.emit(m.x + rand(-.1, .1), m.pos.y + m.alt - .1, m.z + rand(-.1, .1), rand(-.3, .3), -.5, rand(-.3, .3), .9, .3, 0xffb84a, 1); // gnistorna efter Flinga när hon bär eld
 function flingaStep(dt, t) {
   bo.gl.visible = !has('fagel') && known(goal('flojel')); bo.gl.material.opacity = (boVantar() ? .55 : .3) + .25 * Math.sin(t * 2.1); if (boVantar() && dist(P, BO) < 30 && Math.random() < dt * 4) fxA.emit(BO.x + rand(-.8, .8), BO.y + rand(4.8, 6), BO.z + rand(-.8, .8), 0, -.35, 0, 1.6, .15, 0xdcecff, 1);
   if (vild) { const m = vild; if (!m.glid) { m.turn(P.x, P.z, dt, 2); if (mode === 'play' && !P.act && dist(P, BO) < 10 && NARA.every(i => S.posts.includes(i))) { m.glid = .01; m.luft = 1; m.mal = spot(P, 1.5); sfx.caw(); P.stop(); } else if (dist(P, BO) < 14 && !NARA.every(i => S.posts.includes(i))) { m.rop = (m.rop || 0) - dt; if (m.rop < 0) { m.rop = 9; sfx.caw(); } } } else { m.glid += dt; const d = flyg(m, m.mal.x, m.mal.z, m.glid < .7 ? 5.4 : 0, 4.5, dt); if ((d < .4 && m.alt < .12) || m.glid > 7) return vanFlinga(m); } m.home = 1; flAnim(m, dt, t); return; }
@@ -834,10 +835,10 @@ function flingaStep(dt, t) {
   else if (T?.ph === 'hem') { T.t += dt; const b = boPlats('flinga'), h = b.y - heightAt(b.x, b.z), d2 = Math.hypot(b.x - m.x, b.z - m.z); m.luft = 1; flyg(m, b.x, b.z, d2 > 1.2 ? h + 1.3 : h, 6, dt); if (d2 < .35 && Math.abs(m.alt - h) < .2 || T.t > 7) { m.task = null; m.luft = 0; away('flinga', true); sfx.caw(); hud(); save(); return; } }
   else if (T?.ph === 'stig') stigStep(m, T, dt);
   else if (T?.ph === 'glod') { // från Stora lyktan till ballongens brännare
-    T.t += dt; m.luft = 1; const [x, z] = BTORN; if (T.t < 2.2) flyg(m, W.TORN.x + Math.sin(T.t * 2.4) * .7, W.TORN.z + Math.cos(T.t * 2.4) * .7, 6.6, 9, dt); else { flyg(m, x, z, lerp(6.6, 3, smooth(2.2, 3.8, T.t)), 6, dt); fxA.emit(m.x + rand(-.1, .1), m.pos.y + m.alt - .1, m.z + rand(-.1, .1), rand(-.3, .3), -.5, rand(-.3, .3), .9, .3, 0xffb84a, 1); }
+    T.t += dt; m.luft = 1; const [x, z] = BTORN; if (T.t < 2.2) flyg(m, W.TORN.x + Math.sin(T.t * 2.4) * .7, W.TORN.z + Math.cos(T.t * 2.4) * .7, 6.6, 9, dt); else { flyg(m, x, z, lerp(6.6, 3, smooth(2.2, 3.8, T.t)), 6, dt); eldspar(m); }
     if (T.t > 2.2 && !T.g) { T.g = 1; sfx.fire(); burst(W.TORN.x, torn.g.position.y + 6, W.TORN.z, 0xffc86a); } if (T.t > 4.4) { m.task = null; ballongTand(); }
   }
-  else if (T?.ph === 'eld') { T.t += dt; m.luft = 1; const u = clamp(T.t / 4), a = T.a + u * 7.5, R = lerp(3.2, .5, smooth(.55, 1, u)); flyg(m, W.TORN.x + Math.sin(a) * R, W.TORN.z + Math.cos(a) * R, lerp(1.2, 8.6, smooth(0, .8, u)), 9, dt); for (let i = 0; i < 2; i++) fxA.emit(m.x + rand(-.1, .1), m.pos.y + m.alt - .1, m.z + rand(-.1, .1), rand(-.3, .3), -.5, rand(-.3, .3), .9, .3, 0xffb84a, 1); if (T.t > 4.5) { m.task = null; tornTand(); } }
+  else if (T?.ph === 'eld') { T.t += dt; m.luft = 1; const u = clamp(T.t / 4), a = T.a + u * 7.5, R = lerp(3.2, .5, smooth(.55, 1, u)); flyg(m, W.TORN.x + Math.sin(a) * R, W.TORN.z + Math.cos(a) * R, lerp(1.2, 8.6, smooth(0, .8, u)), 9, dt); for (let i = 0; i < 2; i++) eldspar(m); if (T.t > 4.5) { m.task = null; tornTand(); } }
   else {
     if (d < 6 && !m.luft && restless('flinga', m, dt)) return; if (d > 28) { const a = rand(0, 6.28); m.pos.x = P.x + Math.sin(a) * 11; m.pos.z = P.z + Math.cos(a) * 11; m.alt = 5; m.luft = 1; }
     if (!m.luft) { m.vx = m.vz = 0; if (m.sitt && dist(m, m.sitt) > .5) m.sitt = null; const q = m.sitt, y = heightAt(m.x, m.z), v = W.waterAt(m.x, m.z); if (q) { const k = Math.min(1, dt * 8); m.pos.x += (q.x - m.x) * k; m.pos.z += (q.z - m.z) * k; m.alt += (q.h - m.alt) * k; } else m.alt = Math.max(0, m.alt - dt * 2); m.pos.y += ((q ? Math.max(y, v) : y) - m.pos.y) * Math.min(1, dt * 12); if (d < 7) m.turn(P.x, P.z, dt, 2);
@@ -1356,7 +1357,7 @@ function svartStep(dt, t, u, v) {
 }
 // Vid bäcken: pojken kastar i en pinne för att se om det går att vada. Strömmen tar den på en gång, och då börjar uppdraget Förbi dammen
 let strT = null, risT = 0; const stromVid = k => { const B = W.BACK.slice(2), l = B.slice(1).map((p, i) => Math.hypot(p[0] - B[i][0], p[1] - B[i][1])); let i = 0; while (i < l.length - 1 && k > l[i]) k -= l[i++]; const q = Math.min(1, k / l[i]); return [0, 1, 2].map(n => lerp(B[i][n], B[i + 1][n], q)); };
-function stromma() { const [u, v] = stromVid(2.6), [x, z] = W.till(u, v); P.stop(); P.seMot([x, z]); strT = { t: 0, ph: 'sikta' }; if (!Tuss.task) Tuss.go(P.x + Math.cos(P.a) * 1.1, P.z - Math.sin(P.a) * 1.1, .3); say(M.pinne.backen); setTimeout(() => { if (strT?.ph === 'sikta') P.path || P.dir ? strT = null : P.do('kast', .8, 2, () => { if (strT?.ph !== 'sikta') return; strT.ph = 'flyg'; strT.t = 0; skapaKvist().visible = true; strT.fran = V(P.x + Math.sin(P.a) * .3, P.pos.y + 1.2, P.z + Math.cos(P.a) * .3); sfx.flap(); }); }, 1500); }
+function stromma() { const [u, v] = stromVid(2.6), [x, z] = W.till(u, v); P.stop(); P.seMot([x, z]); strT = { t: 0, ph: 'sikta' }; if (!Tuss.task) Tuss.go(P.x + Math.cos(P.a) * 1.1, P.z - Math.sin(P.a) * 1.1, .3); say(M.pinne.backen); setTimeout(() => { if (strT?.ph === 'sikta') P.path || P.dir ? strT = null : P.do('kast', .8, 2, () => { if (strT?.ph !== 'sikta') return; strT.ph = 'flyg'; strT.t = 0; skapaKvist().visible = true; strT.fran = handen(); sfx.flap(); }); }, 1500); }
 function stromStep() {
   const s = strT, bort = () => { strT = null; if (kvist) kvist.visible = false; kino.t = 0; }; s.t += stegDt; const [pu, pv] = stadUV(); if (!iDalen() || gnag() !== 1 || S.strom && s.ph !== 'sen' || Math.hypot(pu - W.FALLT.a[0], pv - W.FALLT.a[1]) > 7) return bort(); P.still = Math.min(P.still, 2); { const [x, z] = W.till(-49.6, -44.4); if (s.ph !== 'sen') visa(x, 2.4, z, .5, 0, .7); }
   if (s.ph === 'sikta') { if (s.t > 6) bort(); return; }

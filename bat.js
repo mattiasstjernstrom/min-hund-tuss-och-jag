@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-import { eka, folk, FOLK } from './stad.js';
+import { eka, byggPappa } from './stad.js';
 const { build, at, S, Cy, B, node, warp, JARN } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow } = G, TRA = [0x4a3322, 0x9a7450];
 
 // plats ombord: [åt sidan, höjd, framåt]
@@ -16,8 +16,7 @@ export function bat(T) {
   g.add(mesh(build(l), M.solid)); const q = new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe2a0 })), gl = glow(0xffb860, 1.5, .55); q.position.set(0, 1.89, 2.56); q.scale.y = 1.3; gl.position.copy(q.position); g.add(q, gl);
   const ar = new THREE.Group(); ar.add(mesh(build([[Cy(.028, .028, 2.7, 7), ...TRA, at(0, 0, -.55, 1, 1, 1, 1.5708)], [B(.05, .24, .7), 0x6b4a2c, 0xc49a68, at(0, 0, -2.05)]]), M.solid)); ar.position.set(.12, 1.2, -1.95); ar.rotation.set(-.42, 0, 0); g.add(ar);
   // pappan, samma figur som i staden
-  const p = folk(FOLK.pappa), h = T.eka.hatt.clone(); h.position.set(0, .272, -.03); h.scale.setScalar(1.13); h.rotation.x = -.1; p.head.add(h);
-  p.kna = node(p.r, 0, 0, 0, [-1, 1].flatMap(k => [[S(16, 12), 0x24405c, 0x55809c, at(k * .115, .4, .24, .105, .1, .2, .25), , 2], [S(14, 12), 0x24405c, 0x55809c, at(k * .115, .27, .37, .082, .16, .085, -.1), , 2], [S(16, 11), 0x3a2417, 0x7a5232, at(k * .12, .1, .43, .078, .065, .13)]]), M.tyg);
+  const p = byggPappa(T.eka.hatt);
   p.spo = node(p.aR.f, 0, -.22, .03, [[Cy(.007, .016, 1.9, 6), 0x5a3a22, 0xc49a68, at(0, .12, .9, 1, 1, 1, 1.42)], [Cy(.003, .003, 1.5, 4), 0xcfd8d4, 0xf2fbf6, at(0, -.48, 1.84)], [S(10, 8), 0xc23a2a, 0xf0785a, at(0, -1.22, 1.84, .035, .045, .035)]], M.tyg); p.spo.visible = false;
   return { g, q, gl, ar, p };
 }

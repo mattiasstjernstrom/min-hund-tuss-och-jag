@@ -41,6 +41,11 @@ export function folk({ kl, vast, har, hy = '', hyc = [0x6a1a17, 0xa83426], skagg
   if (barn) head.scale.setScalar(1.24); for (const o of [...eyes.children, ...lids.children]) o.castShadow = false;
   r.scale.setScalar(s); return { r, body, head, eyes, lids, aL: arm(1), aR: arm(-1), fas: rnd() * 6 };
 }
+// Toves pappa med fiskehatten på. kna: benen när han sitter
+export function byggPappa(hatt) {
+  const p = folk(FOLK.pappa), h = hatt.clone(); h.position.set(0, .272, -.03); h.scale.setScalar(1.13); h.rotation.x = -.1; p.head.add(h);
+  p.kna = node(p.r, 0, 0, 0, [-1, 1].flatMap(k => [[S(16, 12), 0x24405c, 0x55809c, at(k * .115, .4, .24, .105, .1, .2, .25), , 2], [S(14, 12), 0x24405c, 0x55809c, at(k * .115, .27, .37, .082, .16, .085, -.1), , 2], [S(16, 11), 0x3a2417, 0x7a5232, at(k * .12, .1, .43, .078, .065, .13)]]), M.tyg); return p;
+}
 export const FOLK = {
   bim: { kl: [0x7a4a30, 0xc08a5e], vast: [0xb8ab90, 0xf4ead2], har: [0x6a4424, 0xb07c44], hy: 'bagare', forkl: 1, s: 1.4, fro: 1 },
   alma: { kl: [0x2f5a3a, 0x6a9c62], vast: [0x8c2f24, 0xd05a42], har: [0x8a8478, 0xdcd6c8], hy: 'duk', hyc: [0x8c2f24, 0xd0603e], forkl: 1, s: 1.28, iris: [0x2f6a3a, 0x92c884], fro: 2 },
@@ -75,13 +80,19 @@ const varor = {
   lovisa: (l, gl) => { for (let i = 0; i < 5; i++) lykta(l, gl, -1 + i * .5, 1.18, .05 + (i % 2) * .1, .9 + (i % 2) * .25); for (let i = 0; i < 4; i++) lykta(l, gl, -.75 + i * .5, 1.95 - (i % 2) * .16, .35, .7); },
   gosta: l => { for (let i = 0; i < 7; i++) { const c = [0xb8402c, 0x2f7a78, 0xd8a030, 0x6a4a8a, 0x4a7a3a, 0xc86a8a, 0x3a5a9a][i]; l.push([S(14, 10), mix(c, 0x100808, .4), mix(c, 0xffffff, .25), at(-1 + i * .33, 1.09, .12 - (i % 2) * .22, .155)]); for (let k = 0; k < 3; k++) l.push([new THREE.TorusGeometry(.148, .014, 5, 18), mix(c, 0xffffff, .12), mix(c, 0xffffff, .4), at(-1 + i * .33, 1.09, .12 - (i % 2) * .22, 1, 1, 1, k, k * 1.3)]); } for (let i = 0; i < 4; i++) { const c = [0x8c2f24, 0xc8963c, 0x37605c, 0x7a4a72][i]; l.push([B(.42, .7, .04), mix(c, 0, .3), mix(c, 0xffffff, .18), at(-.8 + i * .53, 1.72, -.52)]); } },
 };
+const STANDB = 2.7; // så brett är ett stånd
+// stolparna, disken och brädorna framtill. brada(i): bräda nummer i, [mörk färg, ljus färg, hur sned den sitter]
+function stomme(brada) {
+  const l = [], w = STANDB; for (const x of [-1, 1]) for (const z of [-1, 1]) l.push([Cy(.045, .055, z > 0 ? 2.15 : 2.65, 7), ...TRA, at(x * w * .47, z > 0 ? 1.07 : 1.32, z > 0 ? .3 : -1.15)]);
+  l.push([B(w, .08, .82), 0x6a4a2e, 0xb88c5c, at(0, .92, .05)]); for (let i = 0; i < 9; i++) { const [mork, ljus, sned = 0] = brada(i); l.push([B(w / 9 * .93, .86, .06), mork, ljus, at(-w / 2 + (i + .5) * w / 9, .45, .42, 1, 1, 1, 0, 0, sned)]); } return l;
+}
+const standtak = farger => { const m = markis(STANDB + .5, 1.75, farger, 2.12, 2.72); m.position.z = -.58; return m; };
 function stand(id) {
-  W.setSeed(600 + id.length * 7); const g = new THREE.Group(), l = [], gl = [], w = 2.7; for (const x of [-1, 1]) for (const z of [-1, 1]) l.push([Cy(.045, .055, z > 0 ? 2.15 : 2.65, 7), ...TRA, at(x * w * .47, z > 0 ? 1.07 : 1.32, z > 0 ? .3 : -1.15)]);
-  l.push([B(w, .08, .82), 0x6a4a2e, 0xb88c5c, at(0, .92, .05)]); for (let i = 0; i < 9; i++) l.push([B(w / 9 * .93, .86, .06), 0x4a3322, i % 2 ? 0x8a6442 : 0x7c5838, at(-w / 2 + (i + .5) * w / 9, .45, .42)]); varor[id](l, gl); lykta(l, gl, w * .47, 1.72, .52, 1.25);
-  g.add(mesh(build(l), M.solid), new THREE.Mesh(build(gl), new THREE.MeshBasicMaterial({ vertexColors: true })), (m => { m.position.z = -.58; return m; })(markis(w + .5, 1.75, RAND[id], 2.12, 2.72))); const q = glow(0xffa850, 4.6, .3); q.position.set(0, 1.7, .6); g.add(q); return g;
+  W.setSeed(600 + id.length * 7); const g = new THREE.Group(), gl = [], l = stomme(i => [0x4a3322, i % 2 ? 0x8a6442 : 0x7c5838]); varor[id](l, gl); lykta(l, gl, STANDB * .47, 1.72, .52, 1.25);
+  g.add(mesh(build(l), M.solid), new THREE.Mesh(build(gl), new THREE.MeshBasicMaterial({ vertexColors: true })), standtak(RAND[id])); const q = glow(0xffa850, 4.6, .3); q.position.set(0, 1.7, .6); g.add(q); return g;
 }
 function tovesStand() { // trasigt och släckt, med en stjärna snidad i skylten
-  W.setSeed(77); const g = new THREE.Group(), l = [], w = 2.7, D = [0x33281f, 0x665240]; for (const [x, z, h, r] of [[-1, -1, 2.6, .02], [1, -1, 2.4, -.07], [-1, 1, 2.1, -.03], [1, 1, 1.35, .22]]) l.push([Cy(.045, .055, h, 7), ...D, at(x * w * .47, h / 2, z > 0 ? .3 : -1.15, 1, 1, 1, 0, 0, r)]);
+  W.setSeed(77); const g = new THREE.Group(), l = [], w = STANDB, D = [0x33281f, 0x665240]; for (const [x, z, h, r] of [[-1, -1, 2.6, .02], [1, -1, 2.4, -.07], [-1, 1, 2.1, -.03], [1, 1, 1.35, .22]]) l.push([Cy(.045, .055, h, 7), ...D, at(x * w * .47, h / 2, z > 0 ? .3 : -1.15, 1, 1, 1, 0, 0, r)]);
   l.push([B(w * .62, .07, .8), ...D, at(-w * .19, .92, .05)], [B(w * .45, .07, .3), ...D, at(w * .3, .62, .15, 1, 1, 1, .1, 0, -.62)]); for (const i of [0, 1, 3, 4, 7]) l.push([B(w / 9 * .93, .86, .06), ...D, at(-w / 2 + (i + .5) * w / 9, .45 - (i === 7) * .06, .42, 1, 1, 1, i === 7 ? .15 : 0, 0, i === 4 ? .1 : 0)]); l.push([B(1.1, .05, .22), ...D, at(1.1, .05, 1.05, 1, 1, 1, 0, .5)], [B(.9, .05, .2), ...D, at(.5, .05, 1.3, 1, 1, 1, 0, -.3)]);
   l.push([B(1.15, .5, .07), 0x4a3828, 0x8a6c4c, at(-.42, 1.72, .5, 1, 1, 1, -.35, 0, .05)]); g.add(mesh(build(l), M.solid)); const st = mesh(geo.stjarnskylt ||= build([[stjarna(.18, .075, { depth: .04 }), 0xb08a3c, 0xf0d27a]])); st.position.set(-.42, 1.72, .54); st.rotation.x = -.35; g.add(st);
   const lj = [], ig = []; lykta(lj, ig, 0, 0, 0, 1.5); const la = mesh(build([...lj, [Cy(.085, .075, .26, 6), 0x20262a, 0x46525a, at(0, 0, 0, 1.4)]]), M.solid); la.position.set(-.95, 1.22, .15); g.add(la, (m => { m.position.z = -.58; return m; })(markis(w + .4, 1.7, [0x3f6a70, 0xa89c84], 2.1, 2.66, 1))); g.lampa = la; return g;
@@ -89,11 +100,10 @@ function tovesStand() { // trasigt och släckt, med en stjärna snidad i skylten
 
 // Toves stånd när det är lagat: gamla plankor i olika färg, ny duk och Alvas lampa mitt på disken
 function tovesNya() {
-  W.setSeed(78); const g = new THREE.Group(), l = [], w = 2.7, PL = [[0x5a4028, 0xb08a5c], [0x4a3322, 0x8a6442], [0x6a5a48, 0xb8a68c]]; for (const x of [-1, 1]) for (const z of [-1, 1]) l.push([Cy(.045, .055, z > 0 ? 2.15 : 2.65, 7), ...TRA, at(x * w * .47, z > 0 ? 1.07 : 1.32, z > 0 ? .3 : -1.15)]);
-  l.push([B(w, .08, .82), 0x6a4a2e, 0xb88c5c, at(0, .92, .05)]); for (let i = 0; i < 9; i++) l.push([B(w / 9 * .93, .86, .06), ...PL[i * 2 % 3], at(-w / 2 + (i + .5) * w / 9, .45, .42, 1, 1, 1, 0, 0, (rnd() - .5) * .05)]); l.push([B(1.15, .4, .07), 0x4a3828, 0x9a7c5c, at(-.72, .5, .5)]);
+  W.setSeed(78); const g = new THREE.Group(), PL = [[0x5a4028, 0xb08a5c], [0x4a3322, 0x8a6442], [0x6a5a48, 0xb8a68c]], l = stomme(i => [...PL[i * 2 % 3], (rnd() - .5) * .05]); l.push([B(1.15, .4, .07), 0x4a3828, 0x9a7c5c, at(-.72, .5, .5)]);
   // små snidade båtar och fiskar
   for (let i = 0; i < 4; i++) { const x = [-1.12, -.78, .72, 1.08][i], c = [0xb8402c, 0x2f7a78, 0xd8a030, 0x3a5a9a][i]; l.push([S(12, 8), 0x5a3a22, 0xb8885a, at(x, 1.03, .16, .15, .07, .07)], [Cy(.008, .008, .26, 4), ...TRA, at(x, 1.18, .16)], [Co(.09, .2, 3), mix(c, 0, .3), mix(c, 0xffffff, .25), at(x + .03, 1.2, .16, 1, 1, .2)]); } for (let i = 0; i < 5; i++) { const x = -1 + i * .5, c = [0x3f8a8a, 0xc86a4a, 0xd8b060][i % 3]; l.push([S(12, 9), mix(c, 0, .35), mix(c, 0xffffff, .3), at(x, 1.76, .42, .13, .065, .035)], [Co(.06, .1, 3), mix(c, 0, .35), mix(c, 0xffffff, .3), at(x - .15, 1.76, .42, 1, 1, .4, 0, 0, -1.57)], [Cy(.004, .004, .3, 3), 0xb8a780, 0xd8cca4, at(x, 1.95, .42)]); }
-  const st = mesh(geo.stjarnskylt); st.position.set(-.72, .5, .54); st.scale.setScalar(.95); g.add(mesh(build(l), M.solid), st, (m => { m.position.z = -.58; return m; })(markis(w + .5, 1.75, [0x2f7a78, 0xf0e2c0], 2.12, 2.72)));
+  const st = mesh(geo.stjarnskylt); st.position.set(-.72, .5, .54); st.scale.setScalar(.95); g.add(mesh(build(l), M.solid), st, standtak([0x2f7a78, 0xf0e2c0]));
   // Alvas lampa: åtta glas, en stjärna på toppen
   const lp = g.lampa = new THREE.Group(), j = [[Cy(.2, .24, .07, 8), ...JARN, at(0, .035, 0)], [Cy(.05, .27, .2, 8), 0x7a5a24, 0xe0b45c, at(0, .68, 0)], [S(10, 8), 0x7a5a24, 0xf0cc74, at(0, .8, 0, .05)]]; for (let i = 0; i < 8; i++) { const a = (i + .5) * .7854; j.push([Cy(.014, .014, .54, 5), 0x7a5a24, 0xe0b45c, at(Math.cos(a) * .2, .33, Math.sin(a) * .2)]); } lp.add(mesh(build(j), M.solid)); const s2 = mesh(geo.stjarnskylt); s2.scale.setScalar(.62); s2.position.set(0, .93, -.01); lp.add(s2);
   const slack = mesh(build([[Cy(.185, .185, .5, 8), 0x20262a, 0x4c5a62, at(0, .33, 0)]]), M.solid), tand = new THREE.Group(), sv = []; for (let i = 0; i < 3; i++) { const a = i * 2.09, x = Math.cos(a) * .08, z = Math.sin(a) * .08; sv.push([Cy(.02, .028, .2 + i * .05, 6), 0xbffff0, 0xffffff, at(x, .17 + i * .02, z)], [S(12, 7), 0x6affe4, 0xd8fff6, at(x, .29 + i * .05, z, .085, .06, .085)]); }
@@ -213,7 +223,7 @@ export function stad() {
   put(bank(), W.BANK[0], W.BANK[1], Math.atan2(W.BANK[2], W.BANK[3]));
   T.eka = put(eka(), ...W.EKA, 1.05); T.pappa = T.eka.p; T.vak = 0; T.vakMal = 0;
   // samma pappa på benen: springer till kanalen och sätter sig på trappan
-  { const p = T.pa = folk(FOLK.pappa), h = T.eka.hatt.clone(); h.position.set(0, .272, -.03); h.scale.setScalar(1.13); h.rotation.x = -.1; p.head.add(h); p.r.visible = false; g.add(p.r); p.kna = node(p.r, 0, 0, 0, [-1, 1].flatMap(q => [[S(16, 12), 0x24405c, 0x55809c, at(q * .115, .4, .24, .105, .1, .2, .25), , 2], [S(14, 12), 0x24405c, 0x55809c, at(q * .115, .27, .37, .082, .16, .085, -.1), , 2], [S(16, 11), 0x3a2417, 0x7a5232, at(q * .12, .1, .43, .078, .065, .13)]]), M.tyg); }
+  T.pa = byggPappa(T.eka.hatt); T.pa.r.visible = false; g.add(T.pa.r);
   T.saker = [['tjara', -.32, 1.62, -.62], ['snacka', .42, 1.55, -.95], ['klocka', .05, 1.95, -.35]].map(([k, a, y, b]) => { const m = mesh(G.itemGeo[k], M.prop); m.position.set(W.EKA[0] + a, y, W.EKA[1] + b); m.visible = false; g.add(m); return m; }); T.eg = glow(0x8fb0ff, 4, .1); T.eg.position.set(W.EKA[0], 1.4, W.EKA[1]); g.add(T.eg);
   T.zz = [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.zz, transparent: true, depthWrite: false, fog: false })); g.add(s); return s; });
   T.dal = dalen(lera); T.berg = berg(); T.skog = skog(mark2); T.svart = svart(mark2, T.skog.granar); g.add(T.skog.g, T.skog.hg, T.svart.g); { const e = T.ester = folk(FOLK.ester), { u, v, y } = ESTER; e.r.position.set(u + .05, y, v + .1); e.r.rotation.y = -.75; T.berg.g.add(e.r); } g.add(T.berg.g); T.rok.push(...T.berg.rok); { const l = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 22; i++) { if (j === 2 && rnd() < .45) continue; l.push([warp(new THREE.BoxGeometry(.6, .37, .46, 2, 1, 2), .22, 2), 0x4f4b46, pick([0x9d978d, 0x8a857c, 0x7f8570]), at(-36, .15 + j * .345, -6 + (i + (j % 2) * .5) * .62, 1, 1, 1, 0, 1.57 + (rnd() - .5) * .08)]); } T.dal.g.add(mesh(build(l), M.solid)); } g.add(T.dal.g, T.dal.plott); { const ror = new Set([T.dal.g, T.berg.g, T.skog.g, T.eka, T.bock, T.mat, T.fj, T.sno, T.pa.r, T.sill.r, T.stand, T.nya, T.eg, ...T.saker, ...T.zz, ...T.folk.map(f => f.r)]); T.fast = g.children.filter(o => !ror.has(o) && o.visible); } g.updateMatrixWorld(true); g.add(T.dal.vatG); T.g = g; return T;

@@ -17,7 +17,7 @@ function noiseTex() { // r: mjuka moln, g: penseldrag, b: fläckar
   }
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
-function cvs(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+export function cvs(w, h, fn, skarpa = 4) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = skarpa; return t; }
 const col = (h, s, l) => `hsl(${h},${s}%,${l}%)`;
 const T = {
   fir: () => cvs(256, 256, (g, w, h) => { // gren med barr: rot i vänsterkant
