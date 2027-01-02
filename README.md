@@ -44,4 +44,6 @@ Sparfilen ligger i webbläsaren och innehåller bara namn som koden använder, a
 2. Välj fil på raden `import * as M from './manus.js'` i `game.js`.
 3. Byt titeln och felmeddelandet i `index.html`, som visas innan spelet har laddats, och `lang="sv"`.
 
-Repliker ska helst få plats på två eller tre rader på en telefon.
+Repliker ska helst få plats på två eller tre rader på en telefon. Rutorna växer med texten, och menyerna klarar att den blir en fjärdedel längre.
+
+Bestäm först vad alla ska heta: Sill, Pinne, Kotte och Flinga är också vanliga ord på svenska.

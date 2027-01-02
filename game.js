@@ -681,8 +681,15 @@ const track = id => { if (id === S.track) return; S.prev = S.track; S.track = id
 function nya() { const l = GOALS.filter(g => !has(g.id) && known(g) && !S.kand.includes(g.id)).map(g => g.id); if (l.length) { S.kand.push(...l); S.ny = 1; } fynd(); return l; }
 function fynd() { for (const it of W.items) if (it.kind === 'fynd') { const q = goal(it.q), v = known(q) && !S.gone.includes(it.id) && (!q.ute || q.ute()); if (v && !live.has(it.id)) spawn(it); else if (!v && live.has(it.id)) { live.delete(it.id); scene.remove(it.o); } } }
 // Fri text över spelet, utan ruta: när allt är samlat och när ett uppdrag är klart
+// en skylt mitt på skärmen går före namnet på en ny plats. Namnet väntar tills skylten är borta, så att de inte hamnar på varandra
+let platsT, platsVid = 0;
+function skylt(e) { document.querySelector('.fri')?.remove(); $('hud').append(e); const d = $('disc'); if (!d.hidden) { d.hidden = true; if (T - platsVid < 1.5) platsnamn(d.dataset.plats); } }
+function platsnamn(pl, lugn = 2) { // lugn räknar halvsekunder utan skylt
+  clearTimeout(platsT); if (placeN !== pl) return; lugn = document.querySelector('.fri,.quest') ? 0 : lugn + 1; if (lugn < 3) { platsT = setTimeout(platsnamn, 500, pl, lugn); return; }
+  const e = $('disc'); e.textContent = M.platser[e.dataset.plats = pl]; e.hidden = false; e.style.animation = 'none'; e.offsetWidth; e.style.animation = ''; platsVid = T; platsT = setTimeout(() => e.hidden = true, 3600);
+}
 function fri([liten, stor, txt = ''], typ = '') {
-  document.querySelector('.fri')?.remove(); $('say').hidden = true; const e = document.createElement('div'); e.className = 'fri ' + typ; e.setAttribute('role', 'status'); e.innerHTML = `<span>${liten}</span><b>${stor}</b>${txt ? `<p>${txt}</p>` : ''}`; $('hud').append(e);
+  $('say').hidden = true; const e = document.createElement('div'); e.className = 'fri ' + typ; e.setAttribute('role', 'status'); e.innerHTML = `<span>${liten}</span><b>${stor}</b>${txt ? `<p>${txt}</p>` : ''}`; skylt(e);
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, ms = 2600 + txt.length * 45, a = 260 / ms, b = 1 - 500 / ms;
   e.animate([{ opacity: 0, transform: calm ? 'none' : 'scale(.8)' }, { opacity: 1, transform: calm ? 'none' : 'scale(1.04)', offset: a }, { opacity: 1, transform: 'none', offset: a * 1.7 }, { opacity: 1, transform: 'none', offset: b }, { opacity: 0, transform: calm ? 'none' : 'translateY(-16px)' }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () => e.remove();
 }
@@ -691,7 +698,7 @@ function klarText(g, txt = '') { // ett kort eller en skylt om nytt uppdrag går
 }
 function newQuest(id = 'van', valj = true) { // skylten visas mitt på skärmen och flyger sedan upp till valt uppdrag
   if (has(id)) return; if (id === 'van') S.van = 1; nya(); if (!known(goal(id))) return; S.ny = 1; if (valj) track(id); const g = $('ginfo'), e = document.createElement('div'); sfx.magic(); hud(); save();
-  document.querySelector('.fri')?.remove(); const q = goal(id); e.className = 'quest' + (q.sil ? ' sil' : ''); e.innerHTML = `<img src="${icons[q.ik]}" alt=""><div><span>${q.opt ? M.hud.nyttSido : M.hud.nytt}</span><b>${q.name}</b></div>`; $('hud').append(e); const a = e.getBoundingClientRect(), b = (valj ? g : $('bag')).getBoundingClientRect(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const q = goal(id); e.className = 'quest' + (q.sil ? ' sil' : ''); e.innerHTML = `<img src="${icons[q.ik]}" alt=""><div><span>${q.opt ? M.hud.nyttSido : M.hud.nytt}</span><b>${q.name}</b></div>`; skylt(e); const a = e.getBoundingClientRect(), b = (valj ? g : $('bag')).getBoundingClientRect(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   if (valj) g.animate([{ opacity: 0 }, { opacity: 0, offset: .82, transform: 'none' }, { opacity: 1, offset: .88, transform: calm ? 'none' : 'scale(1.09)' }, { opacity: 1, transform: 'none' }], { duration: 3100, easing: 'ease-out' });
   const to = calm ? 'none' : `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${valj ? .55 : .2})`; e.animate([{ opacity: 0, transform: calm ? 'none' : 'translateY(26px) scale(.8)' }, { opacity: 1, transform: 'none', offset: .13 }, { opacity: 1, transform: 'none', offset: .72, easing: 'cubic-bezier(.5,0,.3,1)' }, { opacity: 0, transform: to }], { duration: 2750, easing: 'ease-out', fill: 'forwards' }).onfinish = () => e.remove();
 }
@@ -2056,7 +2063,7 @@ function minimap() {
   { const c = Math.cos(yaw), q = Math.sin(yaw), X = -P.x, Z = -P.z, d = Math.hypot(X, Z), k = d > 33 ? 33 / d : 1; mg.setTransform(1, 0, 0, 1, 0, 0); if (d > 5 && !iStad()) house(mg, r + (c * X - q * Z) * k * sc, r + (q * X + c * Z) * k * sc, s * .062); }
   if (!$('big').hidden) bigMap(); mg.setTransform(1, 0, 0, 1, r, r); mg.rotate(yaw - P.a + Math.PI); mg.fillStyle = '#ffe2a0'; mg.strokeStyle = '#2a1c0c'; mg.lineWidth = s * .012; mg.beginPath(); mg.moveTo(0, -s * .065); mg.lineTo(s * .042, s * .05); mg.lineTo(0, s * .025); mg.lineTo(-s * .042, s * .05); mg.closePath(); mg.fill(); mg.stroke();
   const pl = iStad() ? heter(W.plats(P.x, P.z)) : W.PLACES.find(q => Math.hypot(q.x - P.x, q.z - P.z) < q.r)?.id || 'skogen'; if (pl !== placeN) { // ny plats: namnet visas stort första gången
-    placeN = pl; $('place').textContent = M.platser[pl]; if (!S.seen.includes(pl) && mode === 'play') { S.seen.push(pl); if (pl === 'morka' && goalNu('bla')) { sfx.fan(); fri(M.skogen.delTre, 'klar'); } else if (S.seen.length > 1) { const e = $('disc'); e.textContent = M.platser[pl]; e.hidden = false; e.style.animation = 'none'; e.offsetWidth; e.style.animation = ''; setTimeout(() => e.hidden = true, 3600); } }
+    placeN = pl; $('place').textContent = M.platser[pl]; if (!S.seen.includes(pl) && mode === 'play') { S.seen.push(pl); if (pl === 'morka' && goalNu('bla')) { sfx.fan(); fri(M.skogen.delTre, 'klar'); } else if (S.seen.length > 1) platsnamn(pl); }
   }
   const tva = n => String(n | 0).padStart(2, '0'); $('time').textContent = iStad() ? M.hud.skymning : M.hud.dag(S.day, `${tva(S.t)}:${tva((S.t % 1 * 6 | 0) * 10)}`);
 }
