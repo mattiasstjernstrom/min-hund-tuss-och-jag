@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, B, Co, Lt, warp, trunk } = G.verktyg, { rnd } = W, { M, mesh, glow, geo, itemGeo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const { V, build, at, mellan, S, Cy, B, Co, Lt, warp, trunk } = G.verktyg, { rnd } = W, { M, mesh, glow, geo, itemGeo } = G;
 
 export const GOLV = 2.3, STAM = { h: 9.5, r: .55 }; // golvets höjd, stammens mått
 export const BOET = { kotte: [.1, 3.16, .66], flinga: [1.62, 5.06, .5] }; // där djuren sitter när de är hemma
 const tra = [0x5a4029, 0xa67f55], tra2 = [0x4e3825, 0x92704a], gren = [0x8d877c, 0xcfc8b8];
-const stock = (p, q, r, c = tra, r2 = r) => { const a = V(...p), d = V(...q).sub(a), l = d.length(); return [Cy(r2, r, l, 7), ...c, o => { o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }]; };
+const stock = (p, q, r, c = tra, r2 = r) => { const a = V(...p), b = V(...q); return [Cy(r2, r, a.distanceTo(b), 7), ...c, mellan(a, b)]; };
 const kotten = (x, y, z, s, rx = 0, rz = 0) => [[warp(new THREE.SphereGeometry(1, 9, 8), .16, 7), 0x4a2f1c, 0xa9754a, at(x, y, z, .07 * s, .1 * s, .07 * s, rx, 0, rz)]];
 
 export function koja() {

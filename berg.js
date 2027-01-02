@@ -4,16 +4,16 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
 import { kvarter } from './hus.js';
-const { build, at, S, Cy, B, Co, warp, sten } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow, geo, itemGeo } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = l => l[rnd() * l.length | 0];
-const BARK = [0x3c2a1c, 0x7a5a3c], VED = [0xa87c4c, 0xecca94], STEN = [0x9d978d, 0x8a857c, 0xaba395, 0x7f8570], JARN = [0x22242a, 0x565c66], TRA = [0x4a3322, 0x8a6442];
-const GREN = [0x5e4a36, 0xa88a66]; const stock = (p, q, r, c = BARK, r2 = r) => { const d = q.clone().sub(p), L = d.length(); return [warp(Cy(r2, r, L, 8, 2), .1, 2), ...c, o => { o.position.copy(p).lerp(q, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }]; };
+const { V, pick, build, yta, at, mellan, S, Cy, B, Co, warp, sten, BARK, VED, JARN, TRA } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow, geo, itemGeo } = G;
+const STEN = [0x9d978d, 0x8a857c, 0xaba395, 0x7f8570], GREN = [0x5e4a36, 0xa88a66];
+const stock = (p, q, r, c = BARK, r2 = r) => [warp(Cy(r2, r, p.distanceTo(q), 8, 2), .1, 2), ...c, mellan(p, q)];
 
 export const ESTER = { u: -41.45, v: -30.2, y: 2.75, vid: [-44.1, -30.3] }; // balkongen och var man ställer sig
 export const ESTERL = [-42, -31]; // mitt bland de små lyktorna som hon hänger ut
 export const LYKTB = [[-42.75, -26.6], [-42.7, -35.2]]; // lyktorna på muren, [u, v]
 export const ALVL = [[-45, -42.7], [-56.1, -65.15]]; // Alvas egna lyktor: vid bäcken och på vägvisaren
 // det lutande trädet med mössan. Sill går från stigen till roten, uppför stammen och ut på grenen. [u, v, höjd]; de tre första är på marken
-export const LUVA = { vid: [-54.5, -53.1], fram: [-55.9, -53.9], rot: 2, vag: [[-55.9, -53.9, 0], [-57.9, -53.75, 0], [-58.75, -54.35, .12], [-58.1, -54.6, .95], [-57.3, -54.7, 1.85], [-56.5, -54.7, 2.5], [-55.6, -54.6, 2.85], [-54.95, -54.5, 2.95]] };
+export const LUVA = { hanger: [-55, -54.5], vid: [-54.5, -53.1], fram: [-55.9, -53.9], rot: 2, vag: [[-55.9, -53.9, 0], [-57.9, -53.75, 0], [-58.75, -54.35, .12], [-58.1, -54.6, .95], [-57.3, -54.7, 1.85], [-56.5, -54.7, 2.5], [-55.6, -54.6, 2.85], [-54.95, -54.5, 2.95]] };
 const LR = [0, 0, .3, .27, .22, .17, .12, .085], ly = () => W.botten(-58.6, -54.6);
 // var Sill är efter k av vägen: [u, v, y, lutning, riktning]
 export function luvPlats(k) {
@@ -44,8 +44,7 @@ function balkong(l, duk) {
 // bäcken: en smal remsa som rinner ner till bävrarnas sjö
 function backen() {
   const P = [], A = [], I = [], F = W.BACK, n = 5; let L = 0, r = 0; for (let i = 0; i < F.length - 1; i++) for (let k = 0; k < (i === F.length - 2 ? 9 : 8); k++) { const t = k / 8, p = F[i], q = F[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), x = (q[0] - p[0]) / l, y = (q[1] - p[1]) / l; for (let j = 0; j <= n; j++) { const o = (j / n - .5) * 3.2, U = lerp(p[0], q[0], t) - y * o, V2 = lerp(p[1], q[1], t) + x * o, h = lerp(p[2], q[2], t); P.push(U, h, V2); A.push(L + l * t, o, h - W.botten(U, V2)); if (r && j) { const e = r * (n + 1) + j; I.push(e, e - 1, e - n - 1, e - 1, e - n - 2, e - n - 1); } } r++; if (k === 7) L += l; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I);
-  const q = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: G.U.uT, uNoise: G.U.uNoise, fogC: G.WU.fogC, fogR: G.WU.fogR }, vertexShader: 'attribute vec3 a; varying vec3 A; varying float vD; void main(){ A=a; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }',
+  const q = new THREE.Mesh(yta(P, { a: [A, 3] }, I), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...G.DIS }, vertexShader: 'attribute vec3 a; varying vec3 A; varying float vD; void main(){ A=a; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }',
     fragmentShader: `varying vec3 A; varying float vD; uniform sampler2D uNoise; uniform float uT; uniform vec3 fogC; uniform vec2 fogR; void main(){ if(A.z<-.02) discard; float a=texture2D(uNoise,A.xy*vec2(.1,.2)-vec2(uT*.26,0.)).g, b=texture2D(uNoise,A.xy*vec2(.17,.31)-vec2(uT*.44,uT*.01)).g; vec3 c=mix(vec3(.07,.15,.165),vec3(.02,.08,.11),smoothstep(0.,.36,A.z)); c+=vec3(.2,.3,.38)*smoothstep(.56,.72,a*.5+b*.5)*.6;
       float f=smoothstep(.11,.01,A.z+(b-.5)*.1)*.6+smoothstep(.6,.7,b)*.35; c=mix(c,vec3(.55,.7,.75),clamp(f,0.,.85)); gl_FragColor=vec4(mix(c,fogC,smoothstep(fogR.x,fogR.y,vD)),mix(.6,.9,smoothstep(0.,.3,A.z))*smoothstep(-.02,.05,A.z));
       #include <tonemapping_fragment>
@@ -85,7 +84,7 @@ function luvtrad() {
   const h = new THREE.Group(), m = mesh(itemGeo.luva, M.prop), q = glow(0xffd070, 1.5, .42); m.scale.setScalar(1.9); h.position.copy(e).add(V(.15, .2, .02)); h.rotation.z = -.3; q.position.copy(h.position); q.position.y += .1; h.add(m); g.add(h, q); return { g, h, q, vagg: 0 };
 }
 function vaxt(g) {
-  W.setSeed(352); const L = { fir: [], birch: [], bush: [], fern: [], flower: [], rock: [], pebble: [], reed: [] }, add = (k, u, v, s) => L[k].push({ x: u, y: W.botten(u, v), z: v, a: rnd() * 6.28, s, c: rnd() }), back = (u, v) => W.dBack(u, v)[0], skym = (u, v, n) => { for (let k = 1; k < n; k++) if (W.dStig(u, v - k) < 1.1) return true; return false; }, T = [];
+  W.setSeed(352); const [L, add] = G.plantor('fir', 'birch', 'bush', 'fern', 'flower', 'rock', 'pebble', 'reed'), back = (u, v) => W.dBack(u, v)[0], skym = (u, v, n) => { for (let k = 1; k < n; k++) if (W.dStig(u, v - k) < 1.1) return true; return false; }, T = [];
   for (let i = 0; i < 1600 && T.length < 130; i++) { const u = lerp(-88, -38, rnd()), v = lerp(-98, -47, rnd()), m = v < -57 && Math.abs(u + 59) < 12, d = W.dStig(u, v); if (v > -70 && d < (m ? 2.5 : 2.9) || u > -41 && v > -54 || back(u, v) < 2.2 || W.dTjarn(u, v) < 2 || skym(u, v, v < -60 ? 4 : 8) || Math.abs(u - HJORT[0]) < (v > -75.5 ? 4 : 2.2) && v > -79 && v < -62 || T.some(q => Math.hypot(q[0] - u, q[1] - v) < (m ? 2 : 2.9))) continue; T.push([u, v]); add(v < -55 || rnd() < .45 ? 'fir' : 'birch', u, v, v < -58 ? 1 + rnd() * .45 : .75 + rnd() * .4); }
   for (let i = 0; i < 520; i++) { const u = lerp(-72, -42.6, rnd()), v = lerp(-80, -19, rnd()), d = W.dStig(u, v), t = Math.hypot(u - W.TERR[0], v - W.TERR[1]), b = back(u, v); if (d > 9 || W.dTjarn(u, v) < 1.2 || u > W.murU(v) - 1 && v > -46) continue; const r = rnd(); if (b < 1.7) { if (b > .9) add(r < .6 ? 'fern' : 'rock', u, v, r < .6 ? .8 : .25 + rnd() * .3); else add('pebble', u, v, .1 + rnd() * .15); continue; } if (Math.hypot(u - HJORT[0], v - HJORT[1]) < 3.4) { if (r < .5) add('flower', u, v, .8); continue; } if (d < 1.9 || t < 3) { if (d > 1.1 && t > 2.2 && r < .25) add(r < .12 ? 'pebble' : 'flower', u, v, r < .12 ? .1 : .7); continue; } r < .45 ? add('fern', u, v, .8 + rnd() * .5) : r < .7 && v > -56 ? add('flower', u, v, .8 + rnd() * .4) : r < .82 ? skym(u, v, 3) || add('bush', u, v, .6 + rnd() * .45) : add(r < .9 ? 'rock' : 'pebble', u, v, r < .9 ? .25 + rnd() * .4 : .1 + rnd() * .2); }
   for (let i = 0; i < 60; i++) { const u = lerp(-52, -46, rnd()), v = lerp(-42, -24, rnd()), t = W.dTjarn(u, v); if (t > -1 && t < .8 && Math.hypot(u + 51.4, v + 30.6) > 1.6) add('reed', u, v, .6 + rnd() * .4); }
@@ -93,8 +92,7 @@ function vaxt(g) {
   for (const k of ['fir', 'birch']) L[k] = L[k].filter(o => !(o.x > -61 && o.x < -52.5 && o.z > -57.4 && o.z < -47)); for (const k of ['bush', 'fern', 'rock']) L[k] = L[k].filter(o => !(o.x > -59.6 && o.x < -55 && o.z > -55.2 && o.z < -52.8)); // fri sikt mot trädet med mössan
   for (const k in L) if (k !== 'pebble') L[k] = L[k].filter(o => !W.NAVB.some(([u, v]) => Math.hypot(o.x - u, o.z - v) < (k === 'fir' || k === 'birch' ? 2.6 : .9))); W.NAVB.forEach(([u, v, s], i) => L.birch.push({ x: u, y: W.botten(u, v), z: v, a: i * 1.7, s, c: .5 }));
   for (const k in L) L[k] = L[k].filter(o => o.z > -70); // längre in tar skog.js vid
-  const I = G.instance; for (const k of ['fir', 'birch']) g.add(I(geo[k + 'T'], M.trunk, L[k], { vy: .15 }), I(geo[k + 'L'], M[k], L[k], { vy: .15, tint: k === 'birch' ? [.09, .2, .55] : [.12, .24, .2] }));
-  g.add(I(geo.rock, M.rock, L.rock, { sink: .12, tilt: .5 }), I(geo.pebble, M.rock, L.pebble, { ns: 1 }), I(geo.bush, M.bush, L.bush, { tint: [.13, .26, .4] }), I(geo.fern, M.fern, L.fern, { ns: 1 }), I(geo.flower, M.flower, L.flower, { ns: 1 }), I(geo.reed, M.reed, L.reed, { ns: 1 }));
+  G.vaxter(g, L, { gran: [.12, .24, .2] });
 }
 
 export function berg() {

@@ -96,7 +96,7 @@ const GOALS = [
   { id: 'boll', opt: 1, ik: 'boll', after: ['van'], steg: { k: 'boll', c: 'boll' }, plats: () => kvar('boll') },
   { id: 'fisk', opt: 1, ort: 'stad', ik: 'torkfisk', after: ['pappa'], syns: () => S.fisk, lage: () => +torkad(), steg: () => torkad() ? { k: 'torkfisk' } : { k: 'torkfisk', c: 'torkfisk' }, redo: () => torkad(), gora: () => geFisk(), plats: () => torkad() ? [W.till(...W.LEK)] : kvar('torkfisk'),
     prov: () => has('pappa'), fusk: () => { S.fisk = 1; }, ogjort: () => hungrigIgen() },
-  { id: 'garn', opt: 1, ort: 'stad', ik: 'garn', after: ['fisk'], syns: () => S.garn, lage: () => S.gang > 1 ? 2 : S.katt ? 1 : 0, steg: { k: 'garn' }, redo: () => S.gang > 1, gora: () => prata(T2.folk.find(f => f.id === 'gosta')), plats: () => [S.gang > 1 ? W.till(...standVid('gosta')) : W.till(W.GANG[0], W.GANG[1] + 1)],
+  { id: 'garn', opt: 1, ort: 'stad', ik: 'garn', after: ['fisk'], syns: () => S.garn, lage: () => S.gang > 1 ? 2 : S.katt ? 1 : 0, steg: { k: 'garn' }, redo: () => S.gang > 1, gora: () => prata(stadsbo('gosta')), plats: () => [S.gang > 1 ? W.till(...standVid('gosta')) : W.till(W.GANG[0], W.GANG[1] + 1)],
     prov: () => has('fisk'), fusk: () => { S.garn = 1; }, ogjort: () => { S.gang = S.katt = 0; } },
 
   // ---------- Stigen förbi dammen, och kapitel ett, del tre: Mörka skogen ----------
@@ -125,14 +125,15 @@ for (const g of GOALS) {
   if (steg) g.steg = () => { const t = text(m.steg); return [typeof steg === 'function' ? steg(t) : steg].flat().map(q => ({ t, n: 0, m: 1, ...q })); };
 }
 /* Djuren. via: uppdraget som gör er till vänner. cost: glimmer när man skickar dem. bored: sekunder som pojken kan stå still innan de tröttnar och springer i väg, saknas den stannar de. avstand: hur nära de ställer sig.
+   folj: hur de går med pojken. slapp: så långt efter får de komma, runt: åt vilka håll om pojken de helst ställer sig, bredvid: hur nära, nog: hur noga, nara: inom så många meter går de i hans takt, minst i farten lunk, annars i farten spring.
    ort: de bor i staden eller uppe vid dammen, och syns bland djuren längst ner bara där (vid). m: figuren, ny: när den måste skapas. skicka: vad ett tryck på bilden gör. lyser: när bilden lyser, för att djuret kan hjälpa till med det man valt. */
 const ANIMALS = [
   { id: 'tuss', m: () => Tuss, skicka: () => askDog(), lyser: () => scent || langt || blaNu() && !Tuss.task || S.mys && !mysT },
-  { id: 'kotte', via: 'van', cost: COST.kotte, bored: 35, avstand: 2.2, m: () => Kotte, ny: (x, z) => Kotte = mkSq(x, z), lat: () => sfx.chirp(), skicka: () => sendSq(), ropa: () => call('kotte'), hem: () => leave('kotte'),
+  { id: 'kotte', via: 'van', cost: COST.kotte, bored: 35, avstand: 2.2, folj: { slapp: 2.8, runt: [-2.3, -1.5, -3, 2.4, 1.6, .8], bredvid: 1.5, nog: .4, nara: 6, takt: 1.15, lunk: 2.4, spring: 6.2 }, m: () => Kotte, ny: (x, z) => Kotte = mkSq(x, z), lat: () => sfx.chirp(), skicka: () => sendSq(), ropa: () => call('kotte'), hem: () => leave('kotte'),
     lyser: () => !!high && (high === BO ? S.track === 'fagel' : high.type === behov() || (S.track === 'vacka' || S.track === 'ranna') && high.q === S.track) }, // rätt sak i granen, eller korpträdet när det är valt uppdrag
   { id: 'flinga', via: 'fagel', cost: COST.flinga, bored: 45, avstand: 2, m: () => Flinga, ny: (x, z) => Flinga = mkFl(x, z), lat: () => sfx.caw(), skicka: () => sendFl(), ropa: () => call('flinga'), hem: () => leave('flinga'), lyser: () => !!tak && S.track === tak.q },
-  { id: 'sill', via: 'fisk', ort: 'stad', bored: 22, vid: () => iStad() && !sillBorta(), m: () => Sm, skicka: () => sendSill(), ropa: () => ropaSill(), hem: () => sillHem(), lyser: () => vidGang() || vidHal() >= 0 || vidLuva() },
-  { id: 'pinne', via: 'pil', ort: 'dammen', vid: () => iDalen(), m: () => Pm, skicka: () => sendPinne(), ropa: () => ropaPinne(), hem: () => pinneHem(), lyser: () => !!pinJobb() },
+  { id: 'sill', via: 'fisk', ort: 'stad', bored: 22, folj: { slapp: 2.4, runt: [2, -2.6, 2.7, -1.8, 1.2, -.8], bredvid: 1.3, nog: .35, nara: 5, takt: 1.1, lunk: 1.9, spring: 5.6 }, vid: () => iStad() && !sillBorta(), m: () => Sm, skicka: () => sendSill(), ropa: () => ropaSill(), hem: () => sillHem(), lyser: () => vidGang() || vidHal() >= 0 || vidLuva() },
+  { id: 'pinne', via: 'pil', ort: 'dammen', folj: { slapp: 2.7, runt: [-2, 2.4, -2.8, 1.6], bredvid: 1.7, nog: .35, nara: 4.5, takt: 1.08, lunk: 1.8, spring: 5.2 }, vid: () => iDalen(), m: () => Pm, skicka: () => sendPinne(), ropa: () => ropaPinne(), hem: () => pinneHem(), lyser: () => !!pinJobb() },
   { id: 'skimmer', via: 'bla', ort: 'skogen', vid: () => iDalen(), m: () => Hm, skicka: () => sendSkimmer(), ropa: () => ropaSkimmer(), hem: () => skimmerHem(), lyser: () => Sv.k > .3 && !out('skimmer') && Sv.varm < .3 && (Sv.steg > 1 || svOk() && !has('ljuset') && Sv.blom < .4) },
 ], DJUR = Object.fromEntries(ANIMALS.map(a => [a.id, a])), KOJDJUR = Object.keys(Kj.BOET); // KOJDJUR: de två som får var sitt bo i trädkojan
 const START = () => ({ v: 1, bag: {}, store: {}, built: [], gone: [], friends: ['tuss'], away: [], paid: {}, t: 6.9, day: 1, glim: 60, track: 'brasa', sniff: null, seen: [], fog: '', tips: [], van: 0, prev: null, ny: 0, lyft: [], posts: [], fag: 0, kand: [], when: {}, sok: 0, sokT: null, lys: 0, halsat: [], zoom: 1.25, x: null, z: null });
@@ -239,7 +240,8 @@ class Mover {
   // kilat i ett hörn: kliv till närmaste fria ruta och ta om vägen därifrån, en gång per promenad
   runtom() { if (this.om) return false; const f = W.ledig(this.x, this.z, 3), g = this.goal, p = f && W.findPath(f[0], f[1], g.x, g.z); if (!p) return false; this.om = 1; this.stuck = 0; this.path = [f, ...p]; return true; }
   stop() { this.path = null; this.goal = null; }
-  stall({ x, z }) { this.stop(); this.pos.set(x, heightAt(x, z), z); } // flytta direkt till en plats på marken
+  stall(p) { const [x, z] = p.length ? p : [p.x, p.z]; this.stop(); this.pos.set(x, heightAt(x, z), z); } // flytta direkt till en plats på marken: [x, z] eller något med x och z
+  seMot(p) { const [x, z] = p.length ? p : [p.x, p.z]; this.a = Math.atan2(x - this.x, z - this.z); } // vänd dig direkt mot en plats
   turn(x, z, dt, k = 10) { let d = Math.atan2(x - this.x, z - this.z) - this.a; d = Math.atan2(Math.sin(d), Math.cos(d)); this.a += d * Math.min(1, dt * k); }
   move(dx, dz, sp, dt) { const wet = W.depthAt(this.x, this.z), s = sp * (1 - Math.min(.4, wet * (iStad() ? .4 : .9))); const nx = this.x + dx * s * dt, nz = this.z + dz * s * dt, [x, z] = this.fri ? [nx, nz] : W.slide(this.x, this.z, nx, nz, this.r); const m = Math.hypot(x - this.x, z - this.z) / dt; this.pos.x = x; this.pos.z = z; this.want = sp; return m; }
   step(dt) {
@@ -286,7 +288,7 @@ function mysNu() {
 }
 function mysStep(dt) {
   const m = mysT, slut = () => { mysT = null; kino.t = 0; if (Tuss.task?.ph === 'mys') Tuss.task = null; }; if (!m) { if (S.mys && (!iDalen() || S.glim >= 99.5)) mysBort(); else if (!S.mys && iDalen() && has('pil') && S.glim < 25 && vilolage() && !motet && !Pm?.task) mysFram(); return; }
-  m.t += dt; if (m.t > 14 || !iDalen() || Tuss.task?.ph !== 'mys') return slut(); if (!m.k) { if (P.path || P.dir) return slut(); P.turn(Tuss.x, Tuss.z, dt, 6); if (Tuss.path && m.t < 4) return; m.k = .01; Tuss.stop(); P.a = Math.atan2(Tuss.x - P.x, Tuss.z - P.z); visa((P.x + Tuss.x) / 2, P.pos.y + .6, (P.z + Tuss.z) / 2, 6.5, -.12, .8); P.do('pet', 5.6, 5, () => hearts(Tuss.pos), () => { m.klar = 1; }); return; }
+  m.t += dt; if (m.t > 14 || !iDalen() || Tuss.task?.ph !== 'mys') return slut(); if (!m.k) { if (P.path || P.dir) return slut(); P.turn(Tuss.x, Tuss.z, dt, 6); if (Tuss.path && m.t < 4) return; m.k = .01; Tuss.stop(); P.seMot(Tuss); visa((P.x + Tuss.x) / 2, P.pos.y + .6, (P.z + Tuss.z) / 2, 6.5, -.12, .8); P.do('pet', 5.6, 5, () => hearts(Tuss.pos), () => { m.klar = 1; }); return; }
   m.k += dt; P.still = Math.min(P.still, 2); Tuss.turn(P.x, P.z, dt, 6); Tuss.idle = 3; S.glim = Math.min(100, S.glim + dt * 16); if (Math.random() < dt * 9) fxA.emit(Tuss.x + rand(-.5, .5), Tuss.pos.y + rand(.2, .9), Tuss.z + rand(-.5, .5), (P.x - Tuss.x) * .4, .5, (P.z - Tuss.z) * .4, 1.3, .1, 0x7dffe4, .9);
   if (m.klar) { slut(); S.glim = 100; tired = false; sfx.fan(); setTimeout(sfx.bark, 400); burst(P.x, P.pos.y + .7, P.z, 0x7dffe4); mysBort(); fri(M.glimmer.myst, 'klar'); } else if (P.act?.type !== 'pet') slut();
 }
@@ -448,7 +450,11 @@ function flick(dx, dz) { // svep: Tuss springer en bit åt det hållet och nosar
 function pet() { if (S.mys) return mysNu(); if (has('boll') && !Tuss.task && ++kel % 2 && kasta()) return; P.go(Tuss.x, Tuss.z, 1.1, () => { P.do('pet', 1.3, 1); sfx.bark(); hearts(Tuss.pos); }); }
 const hearts = p => { for (let i = 0; i < 10; i++) fxA.emit(p.x + rand(-.3, .3), p.y + .9, p.z + rand(-.3, .3), rand(-.5, .5), rand(.6, 1.6), rand(-.5, .5), 1.3, .24, 0xff7a6a, .9); };
 const burst = (x, y, z, c) => { for (let i = 0; i < 34; i++) { const a = i * .37, s = rand(1, 3); fxA.emit(x, y + .3, z, Math.cos(a) * s, rand(1, 4), Math.sin(a) * s, rand(.7, 1.5), .22, c, 1, -2.5, 1.2); } };
-function summon(m) { m.stop(); const s = pathSpot(null, 8, 11, 20) || spot(P, 1.8); m.pos.set(s.x, heightAt(s.x, s.z), s.z); m.pop = 1; leaf(m); } // djur långt borta kommer springande ur skogen
+function folj(m, f, dt, d) { // gå med pojken, med måtten f ur tabellen över djuren. d: meter till pojken
+  if (d > f.slapp && (!m.path || (m.re = (m.re || 0) - dt) < 0)) { m.re = .5; const [plats] = f.runt.map(k => [P.x + Math.sin(P.a + k) * f.bredvid, P.z + Math.cos(P.a + k) * f.bredvid]).sort((a, b) => W.blocked(...a) - W.blocked(...b)); m.go(...plats, f.nog); }
+  m.v = d < f.nara ? Math.max(f.lunk, P.sp * f.takt) : f.spring; if (!m.path) m.turn(P.x, P.z, dt, 3);
+}
+function summon(m) { m.stall(pathSpot(null, 8, 11, 20) || spot(P, 1.8)); m.pop = 1; leaf(m); } // djur långt borta kommer springande ur skogen
 
 // ---------- Ekorrar ----------
 const mkSq = (x, z) => { const q = G.squirrel(); scene.add(q.r); const m = new Mover(x, z, 3.4); m.stride = 3.4; m.r = .1; m.m = q; m.wait = 0; m.trust = 0; m.home = [x, z]; m.up = 0; m.pop = 1; return m; };
@@ -465,12 +471,13 @@ function whistleStep(dt) {
   if (whOn) { P.turn(near.x, near.z, dt, 4); if ((whT -= dt) < 0) { whT = .36; const n = TUNE[whN++ % TUNE.length]; if (n !== null) { sfx.tune(TON[n]); note(V(P.x + Math.sin(P.a) * .35, P.pos.y + 1.45, P.z + Math.cos(P.a) * .35), V(near.x, near.pos.y + .75, near.z)); } } } else { whT = .3; whN = 0; }
   for (const n of noteS) if (n.visible) { n.k += dt / 1.7; const k = n.k; if (k >= 1) { n.visible = false; continue; } n.position.lerpVectors(n.a, n.b, smooth(0, 1, k)); n.position.y += Math.sin(k * Math.PI) * .75 + Math.sin(k * 11 + n.w) * .07; n.material.rotation = Math.sin(k * 8 + n.w) * .25; n.scale.setScalar(.6 * Math.min(1, k * 6)); n.material.opacity = Math.min(1, k * 8, (1 - k) * 4); }
 }
+function strosa(m, d) { if (m.wait >= 0 || d >= 45) return; m.wait = rand(1.2, 3.5); m.v = 3; const x = m.home[0] + rand(-4, 4), z = m.home[1] + rand(-4, 4); if (!W.blocked(x, z)) m.go(x, z); } // kilar runt hemma vid sitt träd
 function wildStep(dt, t) {
   near = null; whOn = false; for (const m of wild) {
     const d = dist(m, P), calm = P.sp < .4 && mode === 'play'; m.wait -= dt; m.r = .1;
-    if (friend('kotte')) { if (d < 6 && m.wait < 0) { m.wait = .6; m.v = 4.6; const a = Math.atan2(m.x - P.x, m.z - P.z) + rand(-.5, .5); m.go(m.x + Math.sin(a) * 5, m.z + Math.cos(a) * 5); } else if (m.wait < 0 && d < 45) { m.wait = rand(1.2, 3.5); m.v = 3; const x = m.home[0] + rand(-4, 4), z = m.home[1] + rand(-4, 4); if (!W.blocked(x, z)) m.go(x, z); } }
+    if (friend('kotte')) { if (d < 6 && m.wait < 0) { m.wait = .6; m.v = 4.6; const a = Math.atan2(m.x - P.x, m.z - P.z) + rand(-.5, .5); m.go(m.x + Math.sin(a) * 5, m.z + Math.cos(a) * 5); } else strosa(m, d); }
     else if (d < 5.5 && mode === 'play') { near = m; tip('ekorre'); if (calm) { whOn = !P.path && !P.dir && !P.act; m.trust += dt / 6.5; m.v = 1.7; if (d > 1.3 && (!m.path || m.wait < 0)) { m.wait = .6; m.go(P.x, P.z, 1.15); } else if (d <= 1.3) m.turn(P.x, P.z, dt); } else { m.trust = Math.max(0, m.trust - dt * .35); if (d < 2.6 && m.wait < 0) { m.wait = .5; m.v = 4.4; const a = Math.atan2(m.x - P.x, m.z - P.z) + rand(-.6, .6); Math.hypot(m.x - m.home[0], m.z - m.home[1]) > 10 ? m.go(...m.home) : m.go(m.x + Math.sin(a) * 3, m.z + Math.cos(a) * 3); sfx.chirp(); } } if (m.trust >= 1) { befriend(m); near = null; whOn = false; break; } }
-    else { m.trust = Math.max(0, m.trust - dt * .1); if (m.wait < 0 && d < 45) { m.wait = rand(1.2, 3.5); m.v = 3; const x = m.home[0] + rand(-4, 4), z = m.home[1] + rand(-4, 4); if (!W.blocked(x, z)) m.go(x, z); } }
+    else { m.trust = Math.max(0, m.trust - dt * .1); strosa(m, d); }
     m.step(dt); m.m.r.visible = d < 50; sqAnim(m, dt, t);
   } whistleStep(dt); trust.visible = !!near && near.trust > .02; if (near) { trust.position.set(near.x, near.pos.y + .1, near.z); trust.scale.setScalar(2.6 - near.trust * 1.6); trust.material.opacity = .35 + near.trust * .65; }
 }
@@ -480,12 +487,14 @@ function sendSq(it) {
   it ||= high; if (!it && !out('kotte')) return call('kotte'); if (!it) { sfx.no(); return say(M.kotte.klattrarNar); }
   if (weak(true)) return; if (poor(COST.kotte, M.kostar.klattra)) return; pay(COST.kotte);
   if (!out('kotte')) call('kotte'); else if (dist(Kotte, P) > 12) summon(Kotte);
-  P.stop(); P.a = Math.atan2(it.x - P.x, it.z - P.z); P.do('peka', 1.7, 1); sfx.whistle(); Kotte.task = { it, ph: 'go', d: .55 }; Kotte.v = 6; Kotte.stop(); say(it.type === 'ranna' ? M.kotte.uppTradet : it.upp ? M.kotte.uppStolpen : it.kl ? M.kotte.uppBryggan : M.kotte.uppGranen);
+  P.stop(); P.seMot(it); P.do('peka', 1.7, 1); sfx.whistle(); Kotte.task = { it, ph: 'go', d: .55 }; Kotte.v = 6; Kotte.stop(); say(it.type === 'ranna' ? M.kotte.uppTradet : it.upp ? M.kotte.uppStolpen : it.kl ? M.kotte.uppBryggan : M.kotte.uppGranen);
 }
 // ---------- Kotte och Flinga tröttnar, springer i väg och går att kalla på. Sill, Pinne och Skimmer har egna avsnitt ----------
 const talamod = id => DJUR[id].bored * (has('brev') ? 2 : 1); // så många sekunder kan man stå still. Med hela Alvas plan stannar de dubbelt så länge
 // pojken visslar på ett djur, och tre toner svävar åt det hållet
 function vissla(m, svar, vanta) { sfx.whistle(); if (svar) setTimeout(svar, vanta); const f = V(P.x + Math.sin(P.a) * .35, P.pos.y + 1.45, P.z + Math.cos(P.a) * .35), d = V(m.x - P.x, 0, m.z - P.z).setLength(2.2).add(f); for (let i = 0; i < 3; i++) setTimeout(() => note(f, d, .5), i * 170); }
+const lyfta = m => { m.sitt = m.mal = null; m.luft = 1; }, paMarken = m => { m.task = m.sitt = m.mal = m.kl = null; m.up = m.climb = m.luft = m.alt = 0; }; // upp i luften, och ner på marken utan något att göra
+function skickaFlinga(task) { if (!out('flinga')) call('flinga'); Flinga.leave = 0; lyfta(Flinga); Flinga.task = { t: 0, ...task }; } // Flinga får något att göra. Är Flinga inte med visslar pojken först
 const away = (id, on) => { S.away = S.away.filter(a => a !== id); if (on) S.away.push(id); };
 const leaf = m => { for (let i = 0; i < 12; i++) fxN.emit(m.x + rand(-.3, .3), m.pos.y + rand(.1, .6), m.z + rand(-.3, .3), rand(-.8, .8), rand(.4, 1.4), rand(-.8, .8), 1.1, .13, 0x6f8a3c, .9, -2); };
 const vanish = m => { if (!m?.leave) return; m.leave = 0; m.stop(); m.up = 0; m.climb = 0; m.m.r.visible = false; };
@@ -497,8 +506,8 @@ function restless(id, m, dt) { // sant när djuret just sprang
   if (P.still > b - 11 && (m.itch = (m.itch || 0) - dt) < 0) { m.itch = rand(1.8, 3); const a = rand(0, 6.28); m.fly || m.go(P.x + Math.sin(a) * 2, P.z + Math.cos(a) * 2); if (Math.random() < .6) DJUR[id].lat(); } return false;
 }
 function call(id) { // pojken visslar och djuret kommer springande
-  const a = DJUR[id]; let m = a.m(); const hem0 = m?.hemma; P.still = 0; if (m?.leave) { m.leave = 0; m.stop(); } else if (m?.hemma) { m.hemma = 0; if (m.fly) { m.vx = m.vz = 0; } else { const [x, z] = W.vidKojan(.3, 1.5); m.stop(); m.pos.set(x, heightAt(x, z), z); m.a = Math.PI / 4; } } else { const s = pathSpot(null, 8, 11, 20); if (s) { if (m) { m.stop(); m.pos.set(s.x, heightAt(s.x, s.z), s.z); m.pop = 1; } else m = a.ny(s.x, s.z); leaf(m); } else { const n = spot(P, 1.6); m ||= a.ny(n.x, n.z); summon(m); } }
-  if (m.fly) { m.luft = 1; m.alt = hem0 ? Kj.BOET.flinga[1] : 5; m.pop = 1; m.sitt = m.mal = null; } m.task = hem0 && !m.fly ? { it: KT, ph: 'ner', t: 0, y: KT.topp, a: Math.PI / 4 } : null; m.re = 0; m.m.r.visible = true; away(id, false); vissla(m, a.lat, 700); hud(); save();
+  const a = DJUR[id]; let m = a.m(); const hem0 = m?.hemma; P.still = 0; if (m?.leave) { m.leave = 0; m.stop(); } else if (m?.hemma) { m.hemma = 0; if (m.fly) { m.vx = m.vz = 0; } else { m.stall(W.vidKojan(.3, 1.5)); m.a = Math.PI / 4; } } else { const s = pathSpot(null, 8, 11, 20); if (s) { if (m) { m.stall(s); m.pop = 1; } else m = a.ny(s.x, s.z); leaf(m); } else { const n = spot(P, 1.6); m ||= a.ny(n.x, n.z); summon(m); } }
+  if (m.fly) { lyfta(m); m.alt = hem0 ? Kj.BOET.flinga[1] : 5; m.pop = 1; } m.task = hem0 && !m.fly ? { it: KT, ph: 'ner', t: 0, y: KT.topp, a: Math.PI / 4 } : null; m.re = 0; m.m.r.visible = true; away(id, false); vissla(m, a.lat, 700); hud(); save();
 }
 // Kotte tar sats, hoppar upp på stammen, kilar uppåt i ryck runt trädet, vänder och springer ner med huvudet först
 const kA = new THREE.Quaternion(), kB = new THREE.Quaternion(), kX = V(1, 0, 0), kY = V(0, 1, 0), stamR = (it, y) => { const h = it === KT ? Kj.STAM.h : it === BO ? 6.4 : 11.5, b = it === KT ? Kj.STAM.r : it === BO ? .46 : .36, q = y / it.s; return b * (1 - .85 * q / h) * (1 + Math.exp(-q * 2.4) * .7) * it.s; };
@@ -515,13 +524,13 @@ function klattra(m, T, dt) {
 }
 function kotteStep(dt, t) {
   if (!Kotte || !(out('kotte') || Kotte.leave)) return; const m = Kotte, T = m.task, d = dist(m, P); if (m.leave) { leaveStep(m, dt); if (!m.leave) return; } else if (!T && d < 6 && restless('kotte', m, dt)) return; else if (T && T.ph !== 'go') klattra(m, T, dt);
-  else if (T) { if (T.d > 0) { if ((T.d -= dt) <= 0 && !m.go(...T.it === KT ? W.vidKojan(.15, 1.5) : [T.it.x + Math.sin(yaw) * 1.5, T.it.z + Math.cos(yaw) * 1.5], .7, () => { T.ph = 'hopp'; T.t = 0; m.stop(); })) m.task = null; } else if (!m.path && (T.w = (T.w || 0) + dt) > 3) { m.task = null; } } else { if (d > 20) summon(m); else if (d > 2.8 && (!m.path || (m.re = (m.re || 0) - dt) < 0)) { m.re = .5; const [x, z] = [-2.3, -1.5, -3, 2.4, 1.6, .8].map(k => [P.x + Math.sin(P.a + k) * 1.5, P.z + Math.cos(P.a + k) * 1.5]).sort((a, b) => W.blocked(...a) - W.blocked(...b))[0]; m.go(x, z, .4); } m.v = d < 6 ? Math.max(2.4, P.sp * 1.15) : 6.2; if (!m.path) m.turn(P.x, P.z, dt, 3); }
+  else if (T) { if (T.d > 0) { if ((T.d -= dt) <= 0 && !m.go(...T.it === KT ? W.vidKojan(.15, 1.5) : [T.it.x + Math.sin(yaw) * 1.5, T.it.z + Math.cos(yaw) * 1.5], .7, () => { T.ph = 'hopp'; T.t = 0; m.stop(); })) m.task = null; } else if (!m.path && (T.w = (T.w || 0) + dt) > 3) { m.task = null; } } else if (d > 20) summon(m); else folj(m, DJUR.kotte.folj, dt, d);
   m.step(dt); sqAnim(m, dt, t);
 }
 // ---------- Trädkojan i Björkdungen: Kottes och Flingas hem ----------
 const boPlats = id => { const [a, y, b] = Kj.BOET[id], [x, z] = W.vidKojan(a, b); return { x, z, y: KO.y + y }; };
 function gaHem(id) { // in i boet, om djuret är i närheten
-  const m = DJUR[id].m(); if (!m) return away(id, true); m.leave = 0; m.stop(); if (m.fly) { m.sitt = m.mal = null; m.luft = 1; m.task = { ph: 'hem', t: 0 }; sfx.flap(); } else { m.up = m.climb = 0; m.kl = null; m.v = 6; m.task = { it: KT, ph: 'go', d: .05 }; } DJUR[id].lat(); hud();
+  const m = DJUR[id].m(); if (!m) return away(id, true); m.leave = 0; m.stop(); if (m.fly) { lyfta(m); m.task = { ph: 'hem', t: 0 }; sfx.flap(); } else { m.up = m.climb = 0; m.kl = null; m.v = 6; m.task = { it: KT, ph: 'go', d: .05 }; } DJUR[id].lat(); hud();
 }
 function hemmaStep(dt, t) { // de som är hemma syns i sina bon
   const nara = !iStad() && mode !== 'aker' && dist(P, KO) < 46; Ko.g.visible = !iStad() && dist(P, KO) < 75; if (nara) Kj.leva(Ko, t, nightK);
@@ -548,19 +557,19 @@ function korgFyll(dt) {
 }
 function korgStep(dt, nara) {
   const on = +flyttat(); korgFyll(dt); const k = on ? korgen().join('') : ''; if (k !== korgVisad) { korgVisad = k; Ko.gk.visa(on ? S.korg : []); }
-  if (on !== korgSol) { korgSol = on; if (!on) W.removeSolid(KGP.x, KGP.z); else { W.addCircle(KGP.x, KGP.z, .36); for (const m of [Tuss, Kotte, Flinga]) if (m && !m.task && !m.hemma && dist(m, KGP) < 1) { const [x, z] = W.ledig(m.x, m.z) || KOJAT; m.stop(); m.pos.set(x, heightAt(x, z), z); } } }
+  if (on !== korgSol) { korgSol = on; if (!on) W.removeSolid(KGP.x, KGP.z); else { W.addCircle(KGP.x, KGP.z, .36); for (const m of [Tuss, Kotte, Flinga]) if (m && !m.task && !m.hemma && dist(m, KGP) < 1) m.stall(W.ledig(m.x, m.z) || KOJAT); } }
   const d = dist(P, KGP); if (d > 20) korgHej = 0; if (!on || !nara || korgHej || d > 8 || !S.korg.length || tired || !lugnt()) return; korgHej = 1;
   for (const a of KOJDJUR) if (!out(a)) { DJUR[a].lat(); break; } const full = S.korg.length >= Kj.KORGMAX; if (S.tips.includes('korg') && !full) return; S.tips.includes('korg') || S.tips.push('korg');
   say(full ? M.kojan.korgenFull : M.kojan.korgen); save();
 }
 function korgTap() {
   const [x, z] = W.vidKojan(Kj.KORG[0] + .1, Kj.KORG[1] + .85); if (!P.go(x, z, .4, () => {
-    P.a = Math.atan2(KGP.x - P.x, KGP.z - P.z); if (!korgen().length) return say(M.kojan.korgenTom); if (!room('kada')) { fullT = T; sfx.no(); return say(M.kojan.ryggsackenFull); }
+    P.seMot(KGP); if (!korgen().length) return say(M.kojan.korgenTom); if (!room('kada')) { fullT = T; sfx.no(); return say(M.kojan.ryggsackenFull); }
     P.do('pick', .7, 1, null, () => { const n = [0, 0]; while (S.korg.length && used() + n[0] + n[1] < cap()) n[S.korg.pop()]++; if (!n[0] && !n[1]) return; S.tips.includes('fjader') || S.tips.push('fjader'); n.forEach((q, i) => q && gain(['kada', 'fjader'][i], q, V(KGP.x, KGP.y + .2, KGP.z))); hearts(P.pos); for (const a of KOJDJUR) if (!out(a)) { const b = boPlats(a); hearts(V(b.x, b.y, b.z)); }
       say(M.kojan.tackForGavor([n[0] && M.antal('kada', n[0]), n[1] && M.antal('fjader', n[1])].filter(Boolean), S.korg.length)); save(); }); })) sfx.no();
 }
 function inflyttning() { // Kotte kilar upp för stammen och Flinga landar i boet
-  S.gava = S.day; S.korg = []; const nara = !iStad() && dist(P, KO) < 20; for (const a of KOJDJUR) { if (!S.friends.includes(a)) continue; if (!nara) { const m = DJUR[a].m(); if (m) { m.task = m.kl = null; m.leave = 0; m.m.r.visible = false; } away(a, true); continue; } if (!out(a)) call(a); const m = DJUR[a].m(); m.task = null; if (dist(m, P) > 9) { const s = spot(P, 1.6); m.pos.set(s.x, heightAt(s.x, s.z), s.z); } }
+  S.gava = S.day; S.korg = []; const nara = !iStad() && dist(P, KO) < 20; for (const a of KOJDJUR) { if (!S.friends.includes(a)) continue; if (!nara) { const m = DJUR[a].m(); if (m) { m.task = m.kl = null; m.leave = 0; m.m.r.visible = false; } away(a, true); continue; } if (!out(a)) call(a); const m = DJUR[a].m(); m.task = null; if (dist(m, P) > 9) m.stall(spot(P, 1.6)); }
   if (nara) { setTimeout(() => flyttat() && !iStad() && out('kotte') && gaHem('kotte'), 1100); setTimeout(() => flyttat() && !iStad() && out('flinga') && gaHem('flinga'), 2000); visa(KO.x, KO.y + 2.6, KO.z, 7.5, -.12, .8); for (let i = 0; i < 5; i++) setTimeout(() => burst(KO.x + rand(-2, 2), KO.y + rand(3, 6), KO.z + rand(-1, 2), [0xffc86a, 0x7dffe4, 0xff8a6a][i % 3]), 1500 + i * 420); }
   setTimeout(() => flyttat() && card('kotte', M.kojan.inflyttade, () => { hearts(P.pos); setTimeout(() => flyttat() && !iStad() && mode === 'play' && say(M.kojan.vantarPaNagon), 1600); }), nara ? 8200 : 1500);
 }
@@ -594,7 +603,7 @@ function lysBild(dt, t) { // tre ljus som svävar runt pojken
 // ---------- Häxan Murkla ----------
 let bubT = 0, pratN = 0, gumT = 0, stoN = 0, stoT = 0;
 function haxan() {
-  near2(KI, 1.9, () => { P.a = Math.atan2(HX.x - P.x, HX.z - P.z); if (has('haxa')) return say(tur(M.murkla.prat, pratN++)); sfx.magic();
+  near2(KI, 1.9, () => { P.seMot(HX); if (has('haxa')) return say(tur(M.murkla.prat, pratN++)); sfx.magic();
     card('murkla', M.murkla.mote(S.pase != null), () => { finish(goal('haxa')); card('pulver', M.murkla.recept(LYS), () => say(doser() ? M.murkla.pasen : M.murkla.pasenTom)); }); });
 }
 function gumman() { if (!has('haxa') && S.gumDag !== S.day) { S.gumDag = S.day; gumT = 7; } } // högst en gång om dagen, efter att Flinga varit uppe
@@ -604,7 +613,7 @@ const BV = W.STREAMS.find(q => Math.hypot(q.p[0][0] - KI.x, q.p[0][1] - KI.z) < 
   const p = (a, b) => { const q = o.localToWorld(V(a, 0, b)); return [q.x, q.z]; }; for (const a of [-2.3, -1.2, 0, 1.2, 2.3]) W.addCircle(...p(a, -.3), .8); for (const a of [-1.8, 0, 1.8]) W.addCircle(...p(a, -2), 1.15); W.addCircle(...p(2.35, 1.05), .15);
   const [mx, mz] = p(0, .5), f = [[-1.4, 2.1], [-1.2, 2.5], [-1.7, 2.3], [-.8, 2.8], [0, 3]].map(q => p(...q)).find(q => !W.blocked(...q)) || p(0, 3); return { x: mx, z: mz, fx: f[0], fz: f[1] };
 })();
-function stopp() { stoT = 1; P.stop(); P.a = Math.atan2(HX.x - P.x, HX.z - P.z); visa(lerp(TU.x, HX.x, .6), HX.y + 1, lerp(TU.z, HX.z, .6), 2.6, 0, .6); sfx.pick(); has('haxa') ? say(has('hem') && stoN % 2 === 0 ? (stoN++, M.murkla.medBat) : tur(M.murkla.stopp, stoN++)) : say(stoN++ % 2 ? M.murkla.bort : M.murkla.ropar); }
+function stopp() { stoT = 1; P.stop(); P.seMot(HX); visa(lerp(TU.x, HX.x, .6), HX.y + 1, lerp(TU.z, HX.z, .6), 2.6, 0, .6); sfx.pick(); has('haxa') ? say(has('hem') && stoN % 2 === 0 ? (stoN++, M.murkla.medBat) : tur(M.murkla.stopp, stoN++)) : say(stoN++ % 2 ? M.murkla.bort : M.murkla.ropar); }
 function vidTunnel() { if (!P.go(TU.fx, TU.fz, .6, stopp)) sfx.no(); }
 function tunnelStep(dt, t) {
   const d = Math.hypot(P.x - TU.x, P.z - TU.z); tun.g.visible = d < 62; if (!tun.g.visible) return; const f = .85 + .15 * Math.sin(t * 9) * Math.sin(t * 3.7); tun.q.material.opacity = .75 * f; tun.p.material.opacity = .3 * f; tun.sv.forEach((q, i) => { q.material.opacity = .26 + .1 * Math.sin(t * 1.4 + i * 2); }); if (d > 5) stoT = 0; else if (!stoT && (d < 1.9 || Math.hypot(P.x - TU.fx, P.z - TU.fz) < .8) && lugnt()) stopp();
@@ -615,7 +624,7 @@ function haxStep(dt, t) {
   const d = dist(KI, P), v = d < 62; hax.r.visible = kit.g.visible = v; if (!v) return; const w = t * 1.7, H = hax, k = smooth(9, 5, d);
   H.slev.position.set(Math.sin(w) * .05, .95 + Math.sin(w * 2) * .01, .57 + Math.cos(w) * .03); H.slev.rotation.set(-.5 - Math.cos(w) * .12, 0, Math.sin(w) * .2); for (const [a, q] of [[H.aL, 1], [H.aR, -1]]) { a.rotation.set((q > 0 ? -1.3 : -1.05) - Math.cos(w) * .08, 0, q * -.42 + Math.sin(w) * .1); a.f.rotation.x = -.3 + Math.cos(w) * .1; }
   H.body.rotation.set(.07 + Math.cos(w) * .02, Math.sin(w) * .05, Math.sin(w) * .025); let a = Math.atan2(P.x - HX.x, P.z - HX.z) - HA; a = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.1, 1.1); H.head.rotation.set(lerp(.3, .04, k), lerp(Math.sin(t * .4) * .2, a, k), Math.sin(t * .7) * .04); const bl = t % 4.1 < .13; H.lids.visible = bl; H.eyes.visible = !bl;
-  kit.bub.forEach((b, i) => { const u = (t * (.7 + i * .13) + i * .37) % 1, n = Math.floor(t * (.7 + i * .13) + i * .37) * 2.4 + i, q = .1 + (i * .37 % .2); b.position.set(Math.cos(n) * q, .87 + u * .02, Math.sin(n) * q); b.scale.setScalar(u < .85 ? .015 + u * .06 : .001); }); kit.fl.forEach((f, i) => { const s = 1 + .22 * Math.sin(t * (8 + i) + i * 2); f.scale.set(.34 * (2 - s), .5 * s, 1); }); kit.gl.material.opacity = (.12 + nightK * .2) * (.9 + .1 * Math.sin(t * 3)); kit.el.material.opacity = .18 + nightK * .35;
+  kit.bub.forEach((b, i) => { const u = (t * (.7 + i * .13) + i * .37) % 1, n = Math.floor(t * (.7 + i * .13) + i * .37) * 2.4 + i, q = .1 + (i * .37 % .2); b.position.set(Math.cos(n) * q, .87 + u * .02, Math.sin(n) * q); b.scale.setScalar(u < .85 ? .015 + u * .06 : .001); }); G.fladdra(kit.fl, t, .34, .5); kit.gl.material.opacity = (.12 + nightK * .2) * (.9 + .1 * Math.sin(t * 3)); kit.el.material.opacity = .18 + nightK * .35;
   if (Math.random() < dt * 7) fxA.emit(KI.x + rand(-.25, .25), KI.y + 1, KI.z + rand(-.25, .25), rand(-.1, .2), rand(.5, 1), rand(-.1, .1), 2.4, .16, Math.random() < .3 ? 0xd8ffb0 : 0x6dffa0, .8, .1); if (Math.random() < dt * 5) fxN.emit(KI.x, KI.y + 1.1, KI.z, .22, .85, .1, 4.5, 1, 0x86c79a, .2, .02, .1); if (d < 11 && (bubT -= dt) < 0) { bubT = rand(.25, .9); sfx.blubb(); }
 }
 // glimmer per sekund där pojken står. Dagsljus ger ingenting, utom lite när den är slut så att man kommer på benen
@@ -636,7 +645,7 @@ function glimmer(dt) {
 }
 
 // ================= Handlingar =================
-const near2 = (it, r, cb) => { if (!P.go(it.x, it.z, r, () => { P.a = Math.atan2(it.x - P.x, it.z - P.z); cb?.(); })) say(M.hud.ingenVag); };
+const near2 = (it, r, cb) => { if (!P.go(it.x, it.z, r, () => { P.seMot(it); cb?.(); })) say(M.hud.ingenVag); };
 const poor = (n, vad) => { if (S.glim >= n) return false; sfx.no(); say(M.glimmer.kravs(n, vad, iStad() ? (vilaNu(), vilaHur()) : has('brasa') ? M.glimmer.rad.brasa : M.glimmer.rad.hangmatta)); return true; };
 // Glimmer rinner från klotet till den som jobbar (eller tillbaka när man får glimmer), och talet stiger där det används
 function glimFx(n, at) {
@@ -692,10 +701,10 @@ const allaHogar = () => ruin.hog.map((_, i) => i);
 function lyft(i) { // lyft på bråten, i valfri ordning. Under den tredje högen ligger ritningen.
   if (has('ruin')) return; if (!has('brasa')) return P.go(TROSKEL[0], TROSKEL[1], .6, () => say(M.ruinen.iGarKvall)); track('ruin'); const H = ruin.hog, w = m => ({ x: ruin.g.position.x + m.b.x, z: ruin.g.position.z + m.b.z });
   if (i == null || S.lyft.includes(i)) i = allaHogar().filter(k => !S.lyft.includes(k)).sort((a, b) => dist(w(H[a]), P) - dist(w(H[b]), P))[0]; if (i == null) return finish(goal('ruin')); const p = w(H[i]); hud();
-  P.go(p.x, p.z + 1, .35, () => { P.a = Math.atan2(p.x - P.x, p.z - P.z); P.do('lyft', 1.7, 1, null, () => { if (S.lyft.includes(i) || has('ruin')) return; S.lyft.push(i); sfx.chop(); shake = .1; for (let k = 0; k < 14; k++) fxN.emit(p.x + rand(-.5, .5), P.pos.y + .2, p.z + rand(-.3, .3), rand(-1, 1), rand(.4, 1.3), rand(-.6, .9), 1.2, .55, 0xa8977a, .4); const n = S.lyft.length; hud(); save();
+  P.go(p.x, p.z + 1, .35, () => { P.seMot(p); P.do('lyft', 1.7, 1, null, () => { if (S.lyft.includes(i) || has('ruin')) return; S.lyft.push(i); sfx.chop(); shake = .1; for (let k = 0; k < 14; k++) fxN.emit(p.x + rand(-.5, .5), P.pos.y + .2, p.z + rand(-.3, .3), rand(-1, 1), rand(.4, 1.3), rand(-.6, .9), 1.2, .55, 0xa8977a, .4); const n = S.lyft.length; hud(); save();
     if (n === 1) say(M.ruinen.baraSten); else if (n === 2) { sfx.paper(); say(M.ruinen.parmen); } else { sfx.paper(); finish(goal('ruin')); } }); });
 }
-function titta() { P.go(5.4, -2.7, .4, () => { P.a = Math.atan2(HUSET[0] - P.x, HUSET[1] - P.z); if (has('blick')) return; if (!Tuss.task) Tuss.go(P.x + 1, P.z + .3, .3); visa(HUSET[0], P.pos.y + 1.6, HUSET[1] + 1, 4.5, .22, .55); P.do('titta', 2.2, 1, null, () => { say(M.ruinen.nagotSaknas); finish(goal('blick')); }); }); }
+function titta() { P.go(5.4, -2.7, .4, () => { P.seMot([HUSET[0], HUSET[1]]); if (has('blick')) return; if (!Tuss.task) Tuss.go(P.x + 1, P.z + .3, .3); visa(HUSET[0], P.pos.y + 1.6, HUSET[1] + 1, 4.5, .22, .55); P.do('titta', 2.2, 1, null, () => { say(M.ruinen.nagotSaknas); finish(goal('blick')); }); }); }
 
 // ---------- Uppdragssaker: brev och boll ----------
 function hittat(it) { S.sok = 0; flNolla(); S.sokSagt = 0;
@@ -716,10 +725,11 @@ function hittat(it) { S.sok = 0; flNolla(); S.sokSagt = 0;
   }
   const n = lasta(); sfx.paper(); hud(); save(); card('brev', [...M.alva.sida(n + 1, M.alva.plan.length), M.alva.plan[n]], () => { if (n > 2) say(M.fynd.helaPlanen); }, () => { if (n > 2) finish(goal('brev')); });
 }
+const handen = () => V(P.x + Math.sin(P.a) * .3, P.pos.y + 1.2, P.z + Math.cos(P.a) * .3); // där pojken släpper det han kastar
 const boll = G.mesh(G.itemGeo.boll); boll.visible = false; scene.add(boll); let kast = null, kel = 0;
 function kasta() { // Tuss hämtar bollen och kommer tillbaka
   let t = null; for (let i = 0; i < 14 && !t; i++) { const a = P.a + (i ? rand(-1.6, 1.6) : 0), q = rand(5, 7), x = P.x + Math.sin(a) * q, z = P.z + Math.cos(a) * q; if (!W.blocked(x, z) && W.depthAt(x, z) < .1) t = V(x, heightAt(x, z), z); } if (!t) return false;
-  P.stop(); P.a = Math.atan2(t.x - P.x, t.z - P.z); P.do('kast', .7, 2, () => { if (kast) return; kast = { t: 0, a: V(P.x + Math.sin(P.a) * .3, P.pos.y + 1.2, P.z + Math.cos(P.a) * .3), b: t }; boll.visible = true; sfx.flap(); const T = Tuss.task = { it: { id: -1, kind: 'boll', x: t.x, z: t.z }, ph: 'boll', t: 0 }; Tuss.go(t.x, t.z, .5, () => { if (Tuss.task !== T) return; kast.mun = 1; sfx.woof(); Tuss.go(P.x, P.z, 1.3, () => { if (Tuss.task === T) slutKast(); }); }); }); return true;
+  P.stop(); P.seMot(t); P.do('kast', .7, 2, () => { if (kast) return; kast = { t: 0, a: handen(), b: t }; boll.visible = true; sfx.flap(); const T = Tuss.task = { it: { id: -1, kind: 'boll', x: t.x, z: t.z }, ph: 'boll', t: 0 }; Tuss.go(t.x, t.z, .5, () => { if (Tuss.task !== T) return; kast.mun = 1; sfx.woof(); Tuss.go(P.x, P.z, 1.3, () => { if (Tuss.task === T) slutKast(); }); }); }); return true;
 }
 function slutKast() { kast = null; boll.visible = false; if (Tuss.task?.ph === 'boll') Tuss.task = null; Tuss.stop(); sfx.bark(); hearts(Tuss.pos); }
 function bollStep(dt) {
@@ -743,7 +753,7 @@ function villStep(t) {
 // Flinga tar ljus från närmaste lykta som brinner, bär det till nästa och väntar tills pojken är med
 const kallan = i => [...S.posts.map(k => POST[k]), ...(has('lyktor') ? LAMPS.map(([x, z]) => ({ x, z })) : []), { x: 0, z: 0 }].sort((a, b) => dist(a, POST[i]) - dist(b, POST[i]))[0];
 function skickaLjus() {
-  const k = stigNu(), i = nastaPost(k); if (i == null || !Flinga) return; const p = POST[i], ge = () => { if (mode !== 'play' || Flinga.task) return Flinga.task?.ph === 'stig' ? null : say(M.flinga.luften); if (!out('flinga')) call('flinga'); Flinga.leave = 0; Flinga.sitt = Flinga.mal = null; Flinga.luft = 1; Flinga.task = { ph: 'stig', k, i, s: 'hamta', t: 0, q: kallan(i) }; P.a = Math.atan2(p.x - P.x, p.z - P.z); P.do('peka', 1.2, 1); sfx.whistle(); sfx.flap(); say(M.flinga.hamtarLjus); hud(); };
+  const k = stigNu(), i = nastaPost(k); if (i == null || !Flinga) return; const p = POST[i], ge = () => { if (mode !== 'play' || Flinga.task) return Flinga.task?.ph === 'stig' ? null : say(M.flinga.luften); skickaFlinga({ ph: 'stig', k, i, s: 'hamta', q: kallan(i) }); P.seMot(p); P.do('peka', 1.2, 1); sfx.whistle(); sfx.flap(); say(M.flinga.hamtarLjus); hud(); };
   if (dist(p, P) < 9) { P.stop(); return ge(); } say(M.flinga.garTill(stigNamn(k))); if (!P.go(p.x, p.z, 4, ge)) sfx.no();
 }
 function stigStep(m, T, dt) {
@@ -790,15 +800,16 @@ function flyg(m, x, z, alt, v, dt) { // mjuk styrning mot en punkt i luften, fly
 }
 // Sittplatser: Flinga sätter sig helst på stenar, stolpar, stockar, kistan, taket och buskar. Höjden mäts mot det som syns
 const pinnar = [...['rock', 'menhir', 'post', 'bush'].flatMap(k => W.props[k].map((o, i) => ({ x: o.x, z: o.z, k, i }))), { x: CHEST[0], z: CHEST[1], k: 'kista' }, { x: STUBBEN[0], z: STUBBEN[1], k: 'stubbe' }, ...[-1.3, 1.3].map(a => ({ x: HUSP.x + a, z: HUSP.z, k: 'hus' }))], strale = new THREE.Raycaster();
-for (const [u, v, h] of [...W.BRATE.filter(b => b[2] !== 's' && !b[4]).map(b => [b[0], b[1], b[2] === 't' ? .8 * b[3] : b[3]]), [W.BRUNN[0], W.BRUNN[1], 2.86], [W.VAGN[0] + .8, W.VAGN[1] + .5, 1.05], ...[-24, -13, -6, 3, 11, 16].map(u => [u, 7.35, .85])]) { const [x, z] = W.till(u, v); pinnar.push({ x, z, k: 'stad', h }); }
+const stadPinne = (u, v, h, fin, tove) => { const [x, z] = W.till(u, v); pinnar.push({ x, z, k: 'stad', h, fin, tove }); };
+for (const [u, v, h] of [...W.BRATE.filter(b => b[2] !== 's' && !b[4]).map(b => [b[0], b[1], b[2] === 't' ? .8 * b[3] : b[3]]), [W.BRUNN[0], W.BRUNN[1], 2.86], [W.VAGN[0] + .8, W.VAGN[1] + .5, 1.05], ...[-24, -13, -6, 3, 11, 16].map(u => [u, 7.35, .85])]) stadPinne(u, v, h);
 const topp = p => { if (p.k === 'stad') return { h: p.h, x: p.x, z: p.z }; // högsta punkten på just den saken, inte på trädet som hänger över
   const l = [], add = o => { if (o.visible) { if (o.isMesh && o.material.blending !== THREE.AdditiveBlending) l.push(o); o.children.forEach(add); } }, y = Math.max(heightAt(p.x, p.z), W.waterAt(p.x, p.z));
   if (W.props[p.k]) natur.traverse(o => { if (o.isMesh && o.geometry === G.geo[p.k]) l.push(o); }); if (lampor.has(p.i) && p.k === 'post') add(lampor.get(p.i)); if (p.k === 'kista') add(chest.g); if (p.k === 'stubbe') add(stump); if (p.k === 'hus') add(cab.g); if (p.k === 'log') add(live.get(p.i).o);
   let b = null; const e = p.k === 'post' ? .05 : p.k === 'bush' || p.k === 'rock' ? .14 : .02; strale.far = 6; for (const [u, v] of [[0, 0], [e, 0], [-e, 0], [0, e], [0, -e], [e, e], [-e, e], [e, -e], [-e, -e]]) { strale.set(V(p.x + u, y + 6, p.z + v), V(0, -1, 0)); const h = strale.intersectObjects(l, false)[0]; if (h && (!b || h.point.y - y > b.h)) b = { h: h.point.y - y, x: p.x + u, z: p.z + v }; } return b;
 };
 // lyktstolpar och stånd är hennes favoriter: fin: 1 väljs före allt annat och får vara lite längre bort
-for (const [u, v, h] of [...W.LYKTOR.map(l => [...l, 3.9]), ...W.SLACKTA.map(l => [...l, 2.93]), ...[...W.STAND.map(s => s[1]), W.TOVE[0]].flatMap(u => [-.95, .95].map(k => [u + k, -3.75, 2.29]))]) { const [x, z] = W.till(u, v); pinnar.push({ x, z, k: 'stad', h, fin: 1, tove: u < W.TOVE[0] + 1 && v < -3 && h < 2.5 }); }
-for (const [u, v, h, f] of [[-57.3, -17.9, 2.2, 1], [-47.6, 7.1, .8], [-62.4, -2.8, .95]]) { const [x, z] = W.till(u, v); pinnar.push({ x, z, k: 'stad', h, fin: f }); }
+for (const [u, v, h] of [...W.LYKTOR.map(l => [...l, 3.9]), ...W.SLACKTA.map(l => [...l, 2.93]), ...[...W.STAND.map(s => s[1]), W.TOVE[0]].flatMap(u => [-.95, .95].map(k => [u + k, -3.75, 2.29]))]) stadPinne(u, v, h, 1, u < W.TOVE[0] + 1 && v < -3 && h < 2.5);
+for (const p of [[-57.3, -17.9, 2.2, 1], [-47.6, 7.1, .8], [-62.4, -2.8, .95]]) stadPinne(...p);
 for (const p of pinnar) if (p.k === 'post') p.fin = 1;
 const ledigPinne = p => p.tove ? has('stand') : p.k === 'log' ? live.has(p.i) : p.k === 'post' ? !kanTanda() || S.posts.includes(p.i) : p.k === 'stubbe' ? !axeProp.visible : p.k !== 'hus' || has('vaggar');
 function sittplats() { // synlig i bild, inte bakom kartan och inte framför pojken
@@ -840,11 +851,11 @@ function vanFlinga(m) { Flinga = m; vild = null; m.luft = 0; m.alt = 0; m.glid =
   card('flinga', M.korpen.nyVan, () => newQuest('stora')); save(); }
 let marken = [], markT = 0; // det Flinga sett, visas på kartorna
 function sendTak(it) { // Flinga flyger upp på ett tak och puttar ner det som ligger där
-  if (mode !== 'play' || Flinga?.task?.ph === 'tak') return; if (!friend('flinga')) return say(it.type === 'ranna' ? M.flinga.paDammen : M.flinga.paTaket); if (weak(true) || poor(COST.flinga, M.kostar.flyga)) return; pay(COST.flinga); if (!out('flinga')) call('flinga');
-  const [x, z] = W.till(it.upp[0], it.upp[2]); P.stop(); P.a = Math.atan2(x - P.x, z - P.z); P.do('peka', 1.7, 1); Flinga.leave = 0; Flinga.sitt = Flinga.mal = null; Flinga.luft = 1; Flinga.task = { ph: 'tak', it, t: 0, n: 0, x, z }; sfx.whistle(); sfx.flap(); if (it.type === 'tyg') visa(x, it.upp[1] - 1.6, z, 4.6, -.1, .8); say(it.type === 'tyg' ? M.flinga.takfonstret : it.type === 'ranna' ? M.flinga.gungar : M.flinga.latt);
+  if (mode !== 'play' || Flinga?.task?.ph === 'tak') return; if (!friend('flinga')) return say(it.type === 'ranna' ? M.flinga.paDammen : M.flinga.paTaket); if (weak(true) || poor(COST.flinga, M.kostar.flyga)) return; pay(COST.flinga);
+  const [x, z] = W.till(it.upp[0], it.upp[2]); skickaFlinga({ ph: 'tak', it, n: 0, x, z }); P.stop(); P.seMot([x, z]); P.do('peka', 1.7, 1); sfx.whistle(); sfx.flap(); if (it.type === 'tyg') visa(x, it.upp[1] - 1.6, z, 4.6, -.1, .8); say(it.type === 'tyg' ? M.flinga.takfonstret : it.type === 'ranna' ? M.flinga.gungar : M.flinga.latt);
 }
 function sendFl() {
-  if (mode !== 'play') return; if (!friend('flinga')) return say(['', M.djur.flinga.okand]); if (!out('flinga')) { call('flinga'); if (!tak) return; } if (tak && !Flinga.task) return sendTak(tak); if (Flinga.task) return say(M.flinga.luften); if (weak(true) || poor(COST.flinga, M.kostar.spana)) return; pay(COST.flinga, Flinga); Flinga.task = { ph: 'spana', t: 0, a: rand(0, 6) }; Flinga.mal = null; sfx.caw(); sfx.flap();
+  if (mode !== 'play') return; if (!friend('flinga')) return say(['', M.djur.flinga.okand]); if (!out('flinga')) { call('flinga'); if (!tak) return; } if (tak && !Flinga.task) return sendTak(tak); if (Flinga.task) return say(M.flinga.luften); if (weak(true) || poor(COST.flinga, M.kostar.spana)) return; pay(COST.flinga, Flinga); skickaFlinga({ ph: 'spana', a: rand(0, 6) }); sfx.caw(); sfx.flap();
 }
 function spanat() { gumman(); reveal(P.x, P.z, 46); const k = behov(); marken = k && k !== 'ekorre' ? [...live.values()].filter(i => i.type === k && nabar(i) && dist(i, P) < 60).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 6) : k ? wild.filter(w => dist(w, P) < 60) : []; markT = 150; sfx.caw(); say(marken.length ? M.flinga.ser(nm(k), marken.length) : k ? M.flinga.serInte(nm(k)) : M.flinga.serLangt); }
 // Har inget hittats på 30 sekunder tröttnar Flinga på att vänta och letar själv, längre bort för varje gång
@@ -852,21 +863,21 @@ const FLTID = 30, FLR = [75, 110, 320]; let flT = 0, flN = 0, flK = null; const 
 function flingaLetar(dt) {
   const k = behov(); if (k !== flK) { flK = k; flNolla(); marken = []; } if (!k || flN >= FLR.length && !marken.length || !Flinga || !friend('flinga') || !out('flinga') || Flinga.leave || Flinga.task || scent || Tuss.task || tired || P.act || P.still > 12 || !$('sheet').hidden || !$('card').hidden || synMark().length) return;
   if ((flT += dt) < FLTID) return; flT = 0; const R = FLR[Math.min(flN++, FLR.length - 1)], l = allaAv(k).filter(i => dist(i, P) < R).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 6), n = l[0];
-  Flinga.task = { ph: 'langt', t: 0, a: n ? Math.atan2(n.x - P.x, n.z - P.z) : rand(0, 6.28), k, l }; Flinga.mal = null; sfx.caw(); sfx.flap(); say(M.flinga.trottnar);
+  skickaFlinga({ ph: 'langt', a: n ? Math.atan2(n.x - P.x, n.z - P.z) : rand(0, 6.28), k, l }); sfx.caw(); sfx.flap(); say(M.flinga.trottnar);
 }
 function hittatLangt(T) { gumman();
   if (T.k !== behov()) return; const l = T.l.filter(i => wild.includes(i) || live.has(i.id)); sfx.caw(); if (!l.length) return say(M.flinga.sagInte(nm(T.k)));
   marken = l; markT = 150; for (const i of l) reveal(i.x, i.z, 12); const m = Math.round(dist(l[0], P) / 10) * 10; say(M.flinga.hittade(nm(T.k), m)); save();
 }
-function eld() { if (Flinga?.task?.ph === 'eld') return; if (!out('flinga')) call('flinga'); Flinga.leave = 0; Flinga.task = { ph: 'eld', t: 0, a: P.a + 3.1 }; Flinga.luft = 1; sfx.caw(); sfx.fire(); say(M.lyktan.tarElden); visa(W.TORN.x, torn.g.position.y + 4.5, W.TORN.z, 10, .75, .8); }
+function eld() { if (Flinga?.task?.ph === 'eld') return; skickaFlinga({ ph: 'eld', a: P.a + 3.1 }); sfx.caw(); sfx.fire(); say(M.lyktan.tarElden); visa(W.TORN.x, torn.g.position.y + 4.5, W.TORN.z, 10, .75, .8); }
 function tornTand() { const g = goal('stora'); if (has('stora') || missing(g).length) return; const { x, z } = W.TORN, y = torn.g.position.y; finish(g); shake = .35; sfx.fan(); for (let i = 0; i < 6; i++) setTimeout(() => burst(x + rand(-2, 2), y + rand(4, 7), z + rand(-2, 2), [0xffc86a, 0x7dffe4, 0xdcecff][i % 3]), i * 330); reveal(x, z, 75);
   setTimeout(() => card('stora', M.lyktan.lyser, medd), 5200); }
 function medd() { if (S.tips.includes('medd') && has('packa')) return; S.tips.includes('medd') || S.tips.push('medd'); sfx.magic(); card('karta', M.alva.brev, () => newQuest('packa')); save(); }
 // När en del av kapitel ett är klar: alla samlas vid brasan i skymningen, sedan får man stanna kvar i gläntan
 function kapitelslut(n = 1) {
   const kn = n > 1 ? 'slut2' : 'slut'; if (!has(n > 1 ? 'visa' : 'packa') || mode !== 'play' || iStad()) return; S.tips.includes(kn) || S.tips.push(kn); ['skap', 'srub', 'stxt'].forEach((i, k) => $(i).textContent = M.kapitelslut[n][k]); $('ga').hidden = n > 1; if (n > 1) paLogg = 1; sheet(); $('big').hidden || openMap(false); const f = $('fade'); f.classList.add('on'); P.stop(); mode = 'rest'; setTimeout(() => {
-    if (S.t > 5 && S.t < 20.4) S.t = 20.4; const s = SITS[1], stall = (m, u, n) => { m.stop?.(); m.task = null; m.pos.set(s.x + s.u[0] * u + s.n[0] * n, 0, s.z + s.u[1] * u + s.n[1] * n); m.pos.y = heightAt(m.x, m.z); m.a = s.a; };
-    P.act = null; stall(P, 0, 0); satt = s; sitsY = fire.g.position.y - .27; sattK = 1; Tuss.lek = null; stall(Tuss, -1.15, .3); Tuss.idle = 5; for (const n of KOJDJUR) if (S.friends.includes(n)) { away(n, false); const m = DJUR[n].m(); if (!m) continue; m.leave = 0; m.m.r.visible = true; if (n === 'kotte') { m.up = 0; m.climb = 0; } else { m.mal = m.sitt = null; m.luft = m.alt = 0; } stall(m, n === 'kotte' ? .95 : -1.5, n === 'kotte' ? -.15 : -.75); }
+    if (S.t > 5 && S.t < 20.4) S.t = 20.4; const s = SITS[1], stall = (m, u, n) => { m.task = null; m.stall([s.x + s.u[0] * u + s.n[0] * n, s.z + s.u[1] * u + s.n[1] * n]); m.a = s.a; };
+    P.act = null; stall(P, 0, 0); satt = s; sitsY = fire.g.position.y - .27; sattK = 1; Tuss.lek = null; stall(Tuss, -1.15, .3); Tuss.idle = 5; for (const n of KOJDJUR) if (S.friends.includes(n)) { away(n, false); const m = DJUR[n].m(); if (!m) continue; m.leave = 0; m.m.r.visible = true; paMarken(m); stall(m, n === 'kotte' ? .95 : -1.5, n === 'kotte' ? -.15 : -.75); }
     S.glim = 100; tired = false; S.lys = 0; P.still = 0; look.copy(P.pos); kino.k = 1; visa(P.x + .7, P.pos.y + 1.5, P.z, 1e9, -.32, 1); $('say').hidden = true; document.querySelector('.fri')?.remove();
     document.body.classList.add('slutet'); $('slut').hidden = false; mode = 'play'; f.classList.remove('on'); sfx.fan(); hud(); save(); setTimeout(() => $(n > 1 ? 'stanna' : 'ga').focus({ preventScroll: true }), 900);
   }, 1300);
@@ -875,7 +886,7 @@ $('ga').onclick = () => { $('slut').hidden = true; document.body.classList.remov
 $('stanna').onclick = () => { $('slut').hidden = true; document.body.classList.remove('slutet'); kino.t = 0; P.still = 0; if (!has('resa')) { track('resa'); hud(); } say(has('visa') ? M.lyktan.vilkenResa : M.lyktan.iMorgon); save(); };
 
 // ---------- Resan över bergen och staden ----------
-let T2 = null;
+let T2 = null; const stadsbo = id => T2.folk.find(f => f.id === id);
 const stadSyn = () => T2?.lag(has('lampa') ? 2 : has('stand') ? 1 : 0);
 const hjBla = () => { const h = G.hjort(), m = new Map(); h.r.traverse(o => { if (!o.isMesh || o === h.eyes) return; let g = m.get(o.geometry); if (!g) { m.set(o.geometry, g = o.geometry.clone()); const c = g.attributes.color, k = new THREE.Color(), a = new THREE.Color(0x0c3aa8), b = new THREE.Color(0x5cb4f4); if (c) { for (let i = 0; i < c.count; i++) { k.fromBufferAttribute(c, i); const l = Math.sqrt(k.r * .3 + k.g * .6 + k.b * .1); k.copy(a).lerp(b, smooth(.2, 1.05, l)); c.setXYZ(i, k.r, k.g, k.b); } } } o.geometry = g; }); return h; };
 const hjBild = (h = G.hjort()) => { const g = new THREE.Group(), q = h.hals; h.lids.visible = false; h.body.remove(q); q.position.set(0, 0, 0); q.rotation.x = -.1; h.head.rotation.x = .2; g.add(q); return g; }, klovBild = () => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0x7fdcff, side: THREE.DoubleSide }); for (const [x, y] of [[-.13, -.17], [.13, .17]]) { const q = new THREE.Mesh(T2.skog.spar[0].geometry, m); q.position.set(x, y, 0); q.rotation.x = Math.PI / 2; g.add(q); } return g; };
@@ -905,7 +916,7 @@ function stadsljus() { // evig skymning: varm på gatan, blå och matt utanför
   const k = stadK; mixC(sun.color, 0x8fa6e0, 0xffa678, k); sun.intensity = lerp(1.9, 1.7, k); mixC(hemi.color, 0x5a74a4, 0x8f82ac, k); mixC(hemi.groundColor, 0x30384a, 0x5a4034, k); hemi.intensity = lerp(2.5, 2.3, k); mixC(fog.color, 0x1c2438, 0x3a2f48, k);
   if (skogK > .001) { const c = (o, h) => o.lerp(skogC.setHex(h), skogK); c(sun.color, 0x8ab8ff); c(hemi.color, 0x4f86b4); c(hemi.groundColor, 0x24504c); c(fog.color, 0x12283a); sun.intensity = lerp(sun.intensity, 1.75, skogK); hemi.intensity = lerp(hemi.intensity, 2.3, skogK); }
   if (Sv.k > .001) { const c = (o, h) => o.lerp(skogC.setHex(h), Sv.k), l = Sv.l; c(sun.color, 0x7fb0ff); c(hemi.color, 0x4a78b0); c(hemi.groundColor, 0x1c3038); if (Sv.varm > .01) { hemi.color.lerp(skogC.setHex(0xb07c48), Sv.varm * .8); hemi.groundColor.lerp(skogC.setHex(0x4a3420), Sv.varm * .8); } c(fog.color, 0x020407); sun.intensity = lerp(sun.intensity, .02 + .5 * l, Sv.k); hemi.intensity = lerp(hemi.intensity, .07 + .75 * l, Sv.k); } // i den svarta skogen lyser bara det man har med sig
-  sd.set(.62, .62, .48).normalize(); const tx = 46 / 2048, X = Math.round(look.x / tx / 8) * tx * 8, Z = Math.round(look.z / tx / 8) * tx * 8; sun.target.position.set(X, look.y, Z); sun.position.copy(sun.target.position).addScaledVector(sd, 55); nightK = .92; setNight(.3); G.U.uRim.value.copy(hemi.color).multiplyScalar(.75);
+  sd.set(.62, .62, .48).normalize(); riktaSol(); nightK = .92; setNight(.3); G.U.uRim.value.copy(hemi.color).multiplyScalar(.75);
 }
 let murK = 0; const murBild = t => { const [x, z] = W.till(1.9, -16.9); visa(x, .7, z, t, -.16, .85); };
 function stadsLampa(dt, fl) { // den närmaste lyktan får kasta riktigt ljus
@@ -949,10 +960,8 @@ function stannaHemma() { if (flyttat()) for (const n of KOJDJUR) { const m = DJU
 function res(stad) {
   if (mode !== 'play' || iStad() === stad) return; sheet(); $('big').hidden || openMap(false); const f = $('fade'); f.classList.add('on'); P.stop(); P.act = null; mode = 'rest';
   setTimeout(() => {
-    const ny = stad && !has('resa'); if (stad) byggStad(); if (ny) { S.built.push('resa'); S.paid.resa = {}; } const [x, z] = stad ? W.till(24.4, 1.8) : [1.2, 3.4];
-    uppbrott();
-    P.pos.set(x, heightAt(x, z), z); P.a = stad ? -Math.PI / 4 : Math.PI / 4; const flytt = (m, r) => { if (!m) return; m.stop(); m.task = null; const s = spot(P, r); m.pos.set(s.x, heightAt(s.x, s.z), s.z); m.a = P.a; m.pop = 1; }; flytt(Tuss, 1.5); Tuss.idle = 0;
-    stannaHemma(); for (const n of KOJDJUR) if (med(n)) { foljMed(n); const m = DJUR[n].m(); flytt(m, DJUR[n].avstand); if (m?.fly) { m.mal = m.sitt = null; m.luft = m.alt = 0; } }
+    const ny = stad && !has('resa'); if (stad) byggStad(); if (ny) { S.built.push('resa'); S.paid.resa = {}; } uppbrott(); P.stall(stad ? W.till(24.4, 1.8) : [1.2, 3.4]); P.a = stad ? -Math.PI / 4 : Math.PI / 4; const flytt = (m, r) => { if (!m) return; m.task = null; m.stall(spot(P, r)); m.a = P.a; m.pop = 1; }; flytt(Tuss, 1.5); Tuss.idle = 0;
+    stannaHemma(); for (const n of KOJDJUR) if (med(n)) { foljMed(n); const m = DJUR[n].m(); flytt(m, DJUR[n].avstand); if (m) paMarken(m); }
     if (!stad) { S.day++; S.t = 16.5; } S.glim = Math.max(S.glim, 50); tired = false; S.lys = 0; P.still = 0; P.sp = 0; stadK = 1; lightT = 0; safe = true; S.prev = null; S.track = nextGoal() || bortaMal(); look.copy(P.pos); kino.t = kino.k = 0; hamR = hamR >= 0 ? 7 : hamR; nya(); mode = 'play'; stadStep(0, T); camera(0, true); f.classList.remove('on'); hud(); save();
     if (ny) { sfx.fan(); fri(M.staden.framme, 'klar'); setTimeout(() => iStad() && newQuest('omkring'), 5200); } else say(stad ? M.staden.tillbaka : M.staden.hemmaIgen);
   }, 1300);
@@ -980,7 +989,7 @@ function langsVag(x, z) {
 }
 function ropaSill() {
   if (!friend('sill')) return; if (!iStad()) return say(M.sill.borIStaden); if (T2.ater > 0) return; if (forLangt()) return say(M.sill.forLangt); P.still = 0; T2.kel = 0;
-  if (!Sm) { const q = T2.sill.r.position, [x, z] = W.till(q.x, q.z); Sm = new Mover(x, z, 5); Sm.a = T2.sill.r.rotation.y + Math.PI / 4; Sm.r = .2; } Sm.hem = 0; Sm.vant = 0; Sm.stop(); if (dist(Sm, P) > 14) { const s = langsVag(Sm.x, Sm.z) || langsVag(...LEKV()) || pathSpot(null, 7, 10, 18) || spot(P, 1.8); Sm.pos.set(s.x, heightAt(s.x, s.z), s.z); }
+  if (!Sm) { const q = T2.sill.r.position, [x, z] = W.till(q.x, q.z); Sm = new Mover(x, z, 5); Sm.a = T2.sill.r.rotation.y + Math.PI / 4; Sm.r = .2; } Sm.hem = 0; Sm.vant = 0; Sm.stop(); if (dist(Sm, P) > 14) Sm.stall(langsVag(Sm.x, Sm.z) || langsVag(...LEKV()) || pathSpot(null, 7, 10, 18) || spot(P, 1.8));
   vissla(Sm, sfx.mjau, 600); hud();
 }
 function sillHem() { if (!Sm || Sm.hem || Sm.task) return; Sm.hem = 1; Sm.v = 4; sfx.mjau(); if (!Sm.go(...LEKV(), .2)) return slappSill(); hud(); }
@@ -990,11 +999,11 @@ let tipsar = false, vidG = 0;
 function tussTipsar() {
   if (tipsar) return; tipsar = true; const ok = () => iStad() && mode === 'play' && S.garn && !S.katt || (tipsar = false); say(M.sill.smalt);
   setTimeout(() => { if (!ok()) return; if (kast) slutKast(); const c = kattXZ(), a = Math.atan2(c.x - P.x, c.z - P.z), x = P.x + Math.sin(a) * 1.7, z = P.z + Math.cos(a) * 1.7; Tuss.stop(); Tuss.lek = null; Tuss.idle = 0; Tuss.task = { it: c, ph: 'katt', t: 0, n: 0 }; if (!W.blocked(x, z)) Tuss.go(x, z, .3); say(M.sill.tussVoff); }, 2800);
-  setTimeout(() => { if (!ok()) return; tipsar = false; S.katt = 1; P.a = Math.atan2(Tuss.x - P.x, Tuss.z - P.z); say(M.sill.katten); hud(); save(); }, 5600);
+  setTimeout(() => { if (!ok()) return; tipsar = false; S.katt = 1; P.seMot(Tuss); say(M.sill.katten); hud(); save(); }, 5600);
 }
 const kattXZ = () => { const p = T2.sill.r.position, [x, z] = W.till(p.x, p.z); return { x, z }; };
 function vidGangen() { // man trycker på gången
-  const [x, z] = W.till(W.GANG[0] + .55, W.GANG[1] + 1.25), [a, b] = W.till(...W.GANG); P.go(x, z, .5, () => { P.a = Math.atan2(a - P.x, b - P.z); if (Sm?.task) return;
+  const [x, z] = W.till(W.GANG[0] + .55, W.GANG[1] + 1.25), [a, b] = W.till(...W.GANG); P.go(x, z, .5, () => { P.seMot([a, b]); if (Sm?.task) return;
     if (!S.garn || has('garn') || S.gang > 1) return say(has('garn') || S.gang > 1 ? M.sill.baraDamm : M.sill.gangen);
     if (!S.katt) return tussTipsar(); if (!out('sill')) return say(M.sill.provaKatten); skickaSill(); });
 }
@@ -1014,12 +1023,12 @@ function sillStep(dt) {
     if (T.ph === 'in') { T.v = Math.max(-8.4, T.v - dt * (T.v > -5 ? .8 : 2)); m.a = Math.PI * 1.25; m.sp = T.v > -5 ? .8 : 2; m.duk = T.v > -5.4 ? .6 : 0; if (T.v <= -8.4) { T.ph = 'letar'; T.t = 0; } }
     else if (T.ph === 'letar') { m.sp = 0; if ((T.r = (T.r || 0) - dt) < 0) { T.r = .55; sfx.dig(); const [x, z] = W.till(W.GANG[0], W.GANG[1] - .2); for (let i = 0; i < 5; i++) fxN.emit(x + rand(-.2, .2), rand(.1, .5), z, rand(-.3, .5), rand(.2, .7), rand(-.1, .6), 1.2, .4, 0x9a9088, .35); } if (T.t > 2.4) { T.ph = 'ut'; T.t = 0; c.mun[S.gang ? 1 : 0].visible = true; sfx.mjau(); } }
     else if (T.ph === 'ut') { T.v = Math.min(-3.7, T.v + dt * 2); m.a = Math.PI / 4; m.sp = 2; if (T.v >= -3.7) { T.ph = 'visar'; T.t = 0; m.sp = 0; S.gang = (S.gang || 0) + 1; sfx.pick(); hearts(m.pos); hud(); save(); say(S.gang > 1 ? M.sill.nystanet : M.sill.vanten); } }
-    else if (T.ph === 'visar') { m.sp = 0; m.a += Math.sin(Math.atan2(P.x - m.x, P.z - m.z) - m.a) * dt * 5; if (T.t > 3.2) { c.mun.forEach(q => q.visible = false); m.task = null; m.vant = 0; hud(); } }
+    else if (T.ph === 'visar') { m.sp = 0; m.turn(P.x, P.z, dt, 5); if (T.t > 3.2) { c.mun.forEach(q => q.visible = false); m.task = null; m.vant = 0; hud(); } }
     if (T.ph !== 'visar') { const [x, z] = W.till(W.GANG[0], T.v ?? -4.35); m.pos.set(x, 0, z); } } }
   else if (m.hem) { const [x, z] = LEKV(); if (!m.path || dist(m, P) > 14 && Math.hypot(x - P.x, z - P.z) > 14) return slappSill(); }
   else if (sillVisar(m, dt)) { }
   else if (forLangt() && !luvG) { if (lugnt()) say(M.sill.satterSig); sillHem(); if (!Sm) return; }
-  else { const d = dist(m, P); if (P.sp > .4) m.vant = Math.max(0, (m.vant || 0) - dt * 3); else if ($('sheet').hidden && $('big').hidden && $('card').hidden) m.vant = (m.vant || 0) + dt; if (m.vant > DJUR.sill.bored) { sillHem(); tip('sillhem'); if (!Sm) return; } else if (d > 26) { const s = langsVag(m.x, m.z) || pathSpot(null, 7, 10, 18) || spot(P, 1.6); m.stop(); m.pos.set(s.x, heightAt(s.x, s.z), s.z); } else if (d > 2.4 && (!m.path || (m.re = (m.re || 0) - dt) < 0)) { m.re = .5; const [x, z] = [2, -2.6, 2.7, -1.8, 1.2, -.8].map(k => [P.x + Math.sin(P.a + k) * 1.3, P.z + Math.cos(P.a + k) * 1.3]).sort((a, b) => W.blocked(...a) - W.blocked(...b))[0]; m.go(x, z, .35); } m.v = d < 5 ? Math.max(1.9, P.sp * 1.1) : 5.6; if (!m.path) m.turn(P.x, P.z, dt, 3); }
+  else { const d = dist(m, P); if (P.sp > .4) m.vant = Math.max(0, (m.vant || 0) - dt * 3); else if ($('sheet').hidden && $('big').hidden && $('card').hidden) m.vant = (m.vant || 0) + dt; if (m.vant > DJUR.sill.bored) { sillHem(); tip('sillhem'); if (!Sm) return; } else if (d > 26) m.stall(langsVag(m.x, m.z) || pathSpot(null, 7, 10, 18) || spot(P, 1.6)); else folj(m, DJUR.sill.folj, dt, d); }
   if (!m.task || m.task.ph === 'dit') m.step(dt); m.vilat = m.sp > .3 ? 0 : (m.vilat || 0) + dt; const [u, v] = W.fran(m.x, m.z); T2.folj = { u, v, y: m.pos.y, a: m.a - Math.PI / 4, sp: m.sp, still: m.vilat, duk: m.duk, lut: m.lut };
 }
 // ---------- Uppför kanalen: Alvas stjärnor, trånga hål med lyspulver, och bävrarna vid dammen ----------
@@ -1030,7 +1039,7 @@ const HALP = 2, halUt = i => halN().includes(i) || !has(W.HAL[i].mur ? 'pappa' :
 function broStep() {
   const o = has('stand'), figurer = [P, Tuss, Kotte, Flinga, Sm, Pm].filter(m => m?.pos), pa = m => W.paBro(...W.fran(m.pos.x, m.pos.z), .5);
   if (o !== W.broFri()) { const [x, z] = W.till(-14, 7), [a, b] = project(x, .5, z), syns = mode === 'play' && a > -70 && b > -70 && a < innerWidth + 70 && b < innerHeight + 70;
-    if (!o) { W.bryggan(false); for (const m of figurer) if (pa(m)) { m.stop?.(); const [x, z] = W.till(-14 + (m === P ? 0 : 1), 5.2); m.pos.set(x, heightAt(x, z), z); } } else if (!syns && !figurer.some(pa)) W.bryggan(true); }
+    if (!o) { W.bryggan(false); for (const m of figurer) if (pa(m)) m.stall(W.till(-14 + (m === P ? 0 : 1), 5.2)); } else if (!syns && !figurer.some(pa)) W.bryggan(true); }
   T2.hinder.visible = !W.broFri(); T2.undan.visible = W.broFri(); const [u, v] = stadUV();
   if (W.broFri() && mode === 'play' && Math.hypot(u + 14, v - 6) < 4 && stilla()) enGang('bryggan', M.sill.ladornaFlyttade);
 }
@@ -1046,7 +1055,7 @@ function pinJobb() { if (!friend('pinne') || Pm?.task || !iDalen()) return null;
 function slappPinne() { if (!Pm) return; Pm = null; if (pinM) { pinM.r.visible = false; pinM.strumpa.visible = false; } const l = liten(); if (l) l.r.visible = true; hud(); }
 function skapaPinne() { const [x, z] = pinHemma(); Pm = new Mover(x, z, 4.4); Pm.r = .2; Pm.stride = 4.6; Pm.sl = 0; pinModell().r.visible = true; return Pm; }
 function ropaPinne(tyst) {
-  if (!friend('pinne')) return; if (!iDalen()) return say(M.pinne.bor); P.still = 0; if (!Pm) skapaPinne(); if (Pm.task) return; Pm.hem = 0; Pm.stop(); if (dist(Pm, P) > 13 || delad(Pm)) { const s = pathSpot(null, 6, 9, 15) || spot(P, 1.9); Pm.pos.set(s.x, heightAt(s.x, s.z), s.z); leaf(Pm); }
+  if (!friend('pinne')) return; if (!iDalen()) return say(M.pinne.bor); P.still = 0; if (!Pm) skapaPinne(); if (Pm.task) return; Pm.hem = 0; Pm.stop(); if (dist(Pm, P) > 13 || delad(Pm)) { Pm.stall(pathSpot(null, 6, 9, 15) || spot(P, 1.9)); leaf(Pm); }
   if (!tyst) vissla(Pm); hud();
 }
 function pinneHem() { if (!Pm || Pm.hem || Pm.task) return; Pm.hem = 1; if (!Pm.go(...pinHemma(), .4)) return slappPinne(); hud(); }
@@ -1057,8 +1066,8 @@ function sendPinne() {
   if (dist(Pm, P) > 4) return ropaPinne(); sfx.plask(.4); hearts(Pm.pos); say(M.pinne.trummar);
 }
 // uppgift: gå till start, sedan utanför stigen längs way, arbeta dur sekunder mot mot, och tillbaka samma väg
-function pinUppgift(o) { if (!Pm) ropaPinne(true); if (dist(Pm, P) > 9) { const s = spot(P, 1.9); Pm.pos.set(s.x, heightAt(s.x, s.z), s.z); leaf(Pm); } Pm.hem = 0; Pm.stop(); const [x, z] = W.till(...o.start); Pm.task = { ...o, ph: 'dit', t: 0, i: 0 }; if (!Pm.go(x, z, .25)) Pm.pos.set(x, heightAt(x, z), z); hud(); }
-const peka = (u, v) => { const [x, z] = W.till(u, v); P.a = Math.atan2(x - P.x, z - P.z); P.do('peka', 1.4, 1); sfx.whistle(); }, flisor = (u, v, c = 0xd9b27c, n = 3) => { const [x, z] = W.till(u, v), y = W.botten(u, v); for (let i = 0; i < n; i++) fxN.emit(x + rand(-.2, .2), y + rand(.2, .6), z + rand(-.2, .2), rand(-1.6, 1.6), rand(.8, 2.4), rand(-1.6, 1.6), .9, .1, c, 1, -7); };
+function pinUppgift(o) { if (!Pm) ropaPinne(true); if (dist(Pm, P) > 9) { Pm.stall(spot(P, 1.9)); leaf(Pm); } Pm.hem = 0; Pm.stop(); const mal = W.till(...o.start); Pm.task = { ...o, ph: 'dit', t: 0, i: 0 }; if (!Pm.go(...mal, .25)) Pm.stall(mal); hud(); }
+const peka = (u, v) => { const [x, z] = W.till(u, v); P.seMot([x, z]); P.do('peka', 1.4, 1); sfx.whistle(); }, flisor = (u, v, c = 0xd9b27c, n = 3) => { const [x, z] = W.till(u, v), y = W.botten(u, v); for (let i = 0; i < n; i++) fxN.emit(x + rand(-.2, .2), y + rand(.2, .6), z + rand(-.2, .2), rand(-1.6, 1.6), rand(.8, 2.4), rand(-1.6, 1.6), .9, .1, c, 1, -7); };
 const valjForbi = () => { if (S.track !== 'tvatt' && known(goal('forbi'))) track('forbi'); }; // Esters uppdrag får ligga kvar överst
 function vidRiset() {
   const [x, z] = W.till(-58.6, -14.4); if (!P.go(x, z, .6, () => { if (gnag() || Pm?.task) return; valjForbi(); peka(...W.SNAR); say(M.pinne.kanDuGnaga); if (!Tuss.task) Tuss.go(...W.till(-60, -14), .4);
@@ -1085,8 +1094,8 @@ function pinneStep(dt, t) {
   else if (Fl.t) sim = Fl.pin; else if (m.mot) { }
   else if (m.hem) { if (!m.path) return slappPinne(); }
   else if (iMork()) { const d = dist(m, P), x = P.x - Math.sin(P.a) * .95, z = P.z - Math.cos(P.a) * .95, e = Math.hypot(m.x - x, m.z - z); // i mörkret går Pinne tätt bakom och håller i halsduken
-    if (d > 13 || delad(m)) { const s = pathSpot(null, 5, 8, 14) || spot(P, 1.6); m.stop(); m.pos.set(s.x, heightAt(s.x, s.z), s.z); } else if (e > .34 && (!m.path || (m.re = (m.re || 0) - dt) < 0) && (P.sp > .3 || e > .9)) { m.re = .16; m.go(W.blocked(x, z) ? P.x - Math.sin(P.a) * .6 : x, W.blocked(x, z) ? P.z - Math.cos(P.a) * .6 : z, .2); } m.v = d > 3 ? 5.2 : Math.max(1.5, P.sp * 1.06); if (!m.path) m.turn(P.x, P.z, dt, 5); }
-  else { const d = dist(m, P); if (d > 17 || delad(m)) { const s = pathSpot(null, 6, 9, 15) || spot(P, 1.8); m.stop(); m.pos.set(s.x, heightAt(s.x, s.z), s.z); } else if (d > 2.7 && (!m.path || (m.re = (m.re || 0) - dt) < 0)) { m.re = .5; const [x, z] = [-2, 2.4, -2.8, 1.6].map(k => [P.x + Math.sin(P.a + k) * 1.7, P.z + Math.cos(P.a + k) * 1.7]).sort((a, b) => W.blocked(...a) - W.blocked(...b))[0]; m.go(x, z, .35); } m.v = d < 4.5 ? Math.max(1.8, P.sp * 1.08) : 5.2; if (!m.path) m.turn(P.x, P.z, dt, 3); }
+    if (d > 13 || delad(m)) m.stall(pathSpot(null, 5, 8, 14) || spot(P, 1.6)); else if (e > .34 && (!m.path || (m.re = (m.re || 0) - dt) < 0) && (P.sp > .3 || e > .9)) { m.re = .16; m.go(W.blocked(x, z) ? P.x - Math.sin(P.a) * .6 : x, W.blocked(x, z) ? P.z - Math.cos(P.a) * .6 : z, .2); } m.v = d > 3 ? 5.2 : Math.max(1.5, P.sp * 1.06); if (!m.path) m.turn(P.x, P.z, dt, 5); }
+  else { const d = dist(m, P); if (d > 17 || delad(m)) m.stall(pathSpot(null, 6, 9, 15) || spot(P, 1.8)); else folj(m, DJUR.pinne.folj, dt, d); }
   if (!Fl.t && (!m.task || ['dit', 'till'].includes(m.task.ph))) m.step(dt); m.gn = (m.gn || 0) + (gn - (m.gn || 0)) * Math.min(1, dt * 6); m.si = (m.si || 0) + (sim - (m.si || 0)) * Math.min(1, dt * 6); m.ga = (m.ga || 0) + (Math.min(1, m.sp / 1.4) - (m.ga || 0)) * Math.min(1, dt * 8);
   q.r.position.copy(m.pos); q.r.rotation.y = m.a; q.r.visible = true; q.luva.visible = luvPa(); bavPose(q, t, { ph: m.ph, gar: m.ga, gnag: m.gn, sim: m.si, ser: !m.task && dist(m, P) < 5 ? 1 : 0 });
   hall.pa = 0; if (!m.task && !m.hem && !m.mot && !Fl.t && !satt && iMork() && dist(m, P) < 1.5) { const p = B.cape.worldToLocal(q.head.localToWorld(V(0, .015, .17))); if (p.z < -.3) { hall.pa = 1; hall.x = p.x; hall.y = p.y; hall.z = p.z; } }
@@ -1094,10 +1103,10 @@ function pinneStep(dt, t) {
 // Mötet: pojken kastar en pinne, och Tuss och den lilla bävern springer efter den båda två
 let kvist = null; const skapaKvist = () => kvist ||= (() => { const k = G.mesh(St.kvist()); scene.add(k); return k; })();
 function traffPinne() {
-  const [x, z] = W.till(-61.6, -16.2), [a, b] = W.till(...W.BAVER[1]); if (motet || !P.go(x, z, .5, () => { if (!goalNu('pil') || motet) return; P.a = Math.atan2(a - P.x, b - P.z); sfx.plask(.6);
+  const [x, z] = W.till(-61.6, -16.2), [a, b] = W.till(...W.BAVER[1]); if (motet || !P.go(x, z, .5, () => { if (!goalNu('pil') || motet) return; P.seMot([a, b]); sfx.plask(.6);
     card('bavre', M.pinne.harVantat, () => {
       if (!goalNu('pil')) return; const [p, q] = W.till(-57.9, -13.9), mal = V(p, heightAt(p, q), q); skapaKvist(); const m = skapaPinne(); m.mot = 1; if (Tuss.task) Tuss.task = null; Tuss.stop(); Tuss.lek = null; Tuss.task = { ph: 'mote', it: { id: -3, kind: 'mote', x: p, z: q } }; motet = { ph: 'sikta', t: 0, mal };
-      P.a = Math.atan2(p - P.x, q - P.z); P.do('kast', .8, 2, () => { if (motet?.ph !== 'sikta') return; motet.ph = 'flyg'; motet.t = 0; motet.fran = V(P.x + Math.sin(P.a) * .3, P.pos.y + 1.2, P.z + Math.cos(P.a) * .3); kvist.visible = true; sfx.flap(); Tuss.go(p, q, .55); m.v = 4.9; m.go(p, q, .5); sfx.bark(); }); }); })) sfx.no();
+      P.seMot([p, q]); P.do('kast', .8, 2, () => { if (motet?.ph !== 'sikta') return; motet.ph = 'flyg'; motet.t = 0; motet.fran = handen(); kvist.visible = true; sfx.flap(); Tuss.go(p, q, .55); m.v = 4.9; m.go(p, q, .5); sfx.bark(); }); }); })) sfx.no();
 }
 function motStep(dt) {
   const k = motet; if (!k) return; const m = Pm, slut = ok => { motet = null; if (kvist) kvist.visible = false; if (Tuss.task?.ph === 'mote') Tuss.task = null; if (m) m.mot = 0; kino.t = 0; if (!ok) slappPinne(); }; k.t += dt; if (!m || !iDalen() || !goalNu('pil')) return slut(false); P.still = Math.min(P.still, 2);
@@ -1138,7 +1147,7 @@ function smygStep(dt) {
     if (s.t > 3) { const q = -2.75 - h.a, e = Math.atan2(Math.sin(q), Math.cos(q)); h.a += clamp(e, -4.2 * dt, 4.2 * dt); h.gar = (h.gar || 0) + (6 * Math.max(.12, Math.cos(e)) - (h.gar || 0)) * Math.min(1, dt * 3.4); if (!h.dold && (s.k = (s.k || 0) - dt) < 0) { s.k = .22; sfx.klov(.8); } if (h.v < -80) { h.dold = 1; h.ton = 1.8; } } ljud(3.3, () => { $('say').hidden = true; }); ljud(3.7, sfx.bark); ljud(4.1, sfx.bark);
     if (s.t > 4.2) { byt('jaga'); T.lag = 0; T.v = 5.8; Tuss.fri = 1; Tuss.path = [[-59, -69.5], [-59.2, -73.4], [-60.5, -77], [-62.2, -81], [-63.8, -84]].map(q => W.till(...q)).filter(([x, z]) => W.fran(x, z)[1] < tv - .5); const [x, z] = Tuss.path.at(-1); Tuss.goal = { x, z, range: .2 }; } return; }
   // och Tuss springer efter, rakt in bland träden
-  if (s.ph === 'jaga') { T.v = 5.8; Tuss.stuck = 0; kamera(lerp(-59.2, tu, .5), lerp(-71, tv, .6), 1, .5, .86, -.14); ljud(.35, () => say(M.skogen.tussVanta)); if (!h.dold && h.v < -80) { h.dold = 1; h.ton = 1.8; } if (!Tuss.path || s.t > 7) { s.u = (s.u || 0) + dt; Tuss.stop(); if (s.u > .9) { $('say').hidden = true; byt('leta'); Tuss.pos.set(...(([x, z]) => [x, heightAt(x, z), z])(W.till(-65.4, -82))); hjStall(K, [-62, -83, .95], { ner: 0, ser: 0, syn: 0, bla: 0, plats: 0, vand: null, ga: HJP.ater.slice(0, 2) }); } } return; }
+  if (s.ph === 'jaga') { T.v = 5.8; Tuss.stuck = 0; kamera(lerp(-59.2, tu, .5), lerp(-71, tv, .6), 1, .5, .86, -.14); ljud(.35, () => say(M.skogen.tussVanta)); if (!h.dold && h.v < -80) { h.dold = 1; h.ton = 1.8; } if (!Tuss.path || s.t > 7) { s.u = (s.u || 0) + dt; Tuss.stop(); if (s.u > .9) { $('say').hidden = true; byt('leta'); Tuss.stall(W.till(-65.4, -82)); hjStall(K, [-62, -83, .95], { ner: 0, ser: 0, syn: 0, bla: 0, plats: 0, vand: null, ga: HJP.ater.slice(0, 2) }); } } return; }
   // 2. längre in kommer hjorten ensam fram ur granarna till svampen. Först då smyger Tuss ut efter, tätt mot marken, och stelnar till när hjorten tittar upp
   if (s.ph === 'leta') {
     const fram = !h.ga; if (fram) { h.vand = HJP.ater[2]; s.f = (s.f || 0) + dt; } const vakt = fram && s.f > 1.6 && s.f < 3.4; h.ner = fram && !vakt ? .9 : 0; h.ser = vakt ? .7 : 0;
@@ -1174,7 +1183,7 @@ function ledK(dt) {
   if ((hallT += dt) > (Tuss.path ? 9 : 5) && n !== 3) { slappT = 6; hallT = 0; } if (hallT > 1.1 && lugnt()) enGang(n === 3 ? 'led3v' : 'ledv', n === 3 ? M.skogen.letaForst : M.skogen.vantaPaTuss); return clamp(kvar / 1.3);
 }
 const gaBakom = dt => { const k = ledK(dt), v = P.v; P.v *= k; if (k < .5) P.stuck = radd.t = 0; P.step(dt); P.v = v; };
-function visaSvamp() { $('say').hidden = true; const [x, z] = W.till(...W.SVAMP); if (P.path || P.dir) { P.stop(); } P.a = Math.atan2(x - P.x, z - P.z); kamera(...W.SVAMP, .6, 3, .95, -.45); return P.do('pick', 1.2, 1, null, () => { if (sk() !== 1) return; card('tuggad', M.skogen.nagonAtit, () => { S.sk = 2; slappSpar(); hud(); save(); newQuest('bla'); kamera(-54, -82, .8, 3.6, .8, -.1); setTimeout(() => sk() === 2 && mode === 'play' && $('card').hidden && say(M.skogen.foljSparen), 3100); }); }); }
+function visaSvamp() { $('say').hidden = true; const [x, z] = W.till(...W.SVAMP); if (P.path || P.dir) { P.stop(); } P.seMot([x, z]); kamera(...W.SVAMP, .6, 3, .95, -.45); return P.do('pick', 1.2, 1, null, () => { if (sk() !== 1) return; card('tuggad', M.skogen.nagonAtit, () => { S.sk = 2; slappSpar(); hud(); save(); newQuest('bla'); kamera(-54, -82, .8, 3.6, .8, -.1); setTimeout(() => sk() === 2 && mode === 'play' && $('card').hidden && say(M.skogen.foljSparen), 3100); }); }); }
 function skogStep(dt, t, u, v) {
   const K = T2.skog, h = K.h, g = K.g.visible = (u < -8 || v < -95) && v < -34; K.hg.visible = g || !!Hm; { const m = smooth(-64, -73, v); skogK += (m - skogK) * Math.min(1, dt * 2); } svartStep(dt, t, u, v); T2.berg.g.visible &&= v > -92; if (!g) { if (smyg) slutSmyg(); if (!Hm) return; }
   if (smyg) smygStep(dt); const n = sk(), film = !!smyg, d = (a, b) => Math.hypot(a - u, b - v);
@@ -1197,14 +1206,14 @@ function skogStep(dt, t, u, v) {
   if (blaNu() && v < -63 && !Tuss.task && (lugnt() || hallT > 0 && !P.act && $('card').hidden && $('sheet').hidden) && (n !== 3 || svT > 9 || d(...W.SKG[1]) > 6) && !h.lopp) { if ((ledT += hallT > 0 && n !== 3 ? 9 : dt) > 1.6) { ledT = 0; foljTuss(1); } } else ledT = 0;
   if (n === 2 && d(h.u, h.v) < 5.6 && h.syn > .8 && !P.act && $('card').hidden && $('sheet').hidden) { slappSpar(); track('bla'); $('say').hidden = true; return borjaSmyg('chock'); }
   if (n === 3 && d(...W.SKG[1]) < 4.4 && !h.lopp && lugnt()) { if (enGang('ringen2', M.skogen.ringen)) kamera(W.SKG[1][0], W.SKG[1][1], .8, 4.5, .9, -.3); return; }
-  if (n === 4 && goalNu('bla') && d(h.u, h.v) < 6.3 && lugnt()) { if (Tuss.task) Tuss.task = null; { const [x, z] = W.till(u - .9, v - .2); if (dist(Tuss, P) > 4) Tuss.pos.set(x, heightAt(x, z), z); } h.ser = 1; return borjaSmyg('mote'); }
+  if (n === 4 && goalNu('bla') && d(h.u, h.v) < 6.3 && lugnt()) { Tuss.task = null; if (dist(Tuss, P) > 4) Tuss.stall(W.till(u - .9, v - .2)); h.ser = 1; return borjaSmyg('mote'); }
 }
 // ---------- Skimmer: den blå hjorten följer med uppe vid dammen och i skogen, och lyser i mörkret ----------
 const skimBla = (v, nu) => hjT > 0 || v < (nu ? -63 : -66), vidStan = (u, v) => u > -34 && v > -24; // blå i mörkret och när hornen lyser, annars en vanlig brun hjort
 const estSkim = () => out('skimmer') && vidSkimmer() ? M.ester.enHjort : M.ester.iSyne;
 const vidSkimmer = () => !!Hm && T2.skog.h.syn > .5 && dist(Hm, P) < 7;
 function slappSkimmer(hemma) { hjL = hjT = 0; if (!Hm) return; Hm = null; if (T2) { const h = T2.skog.h; h.folj = null; h.lys = 0; if (hemma) h.plats = 4; else Object.assign(h, { dold: 1, syn: 0, plats: -1 }); } hud(); }
-function skimFlytt() { const s = pathSpot(null, 7, 10, 18) || spot(P, 2.4); Hm.stop(); Hm.pos.set(s.x, heightAt(s.x, s.z), s.z); Hm.turn(P.x, P.z, 1, 1); T2.skog.h.syn = 0; Hm.bl = skimBla(W.fran(s.x, s.z)[1]); T2.skog.h.bla = +Hm.bl; }
+function skimFlytt() { Hm.stall(pathSpot(null, 7, 10, 18) || spot(P, 2.4)); Hm.turn(P.x, P.z, 1, 1); T2.skog.h.syn = 0; Hm.bl = skimBla(W.fran(Hm.x, Hm.z)[1]); T2.skog.h.bla = +Hm.bl; }
 function ropaSkimmer(tyst) {
   if (!friend('skimmer')) return; if (!svOk() && Sv.k > .05) return vackSkimmer(); if (!iDalen()) return say(M.skimmer.borISkogen); if (vidStan(...stadUV())) return say(M.skimmer.saNaraStaden); P.still = 0; const h = T2.skog.h;
   if (!Hm) { Hm = new Mover(...W.till(h.u, h.v), 4.6); Hm.a = h.a + Math.PI / 4; Object.assign(h, { lopp: null, ga: null, gar: 0, vand: null, ton: 1.5 }); Hm.bl = h.bla > .5; } Hm.hem = Hm.vant = 0; Hm.stop(); if (dist(Hm, P) > 14 || delad(Hm) || h.syn < .1) skimFlytt();
@@ -1218,7 +1227,7 @@ function sendSkimmer() {
 function skimmerStep(dt, t) {
   const m = Hm, h = T2.skog.h; if (!m) return; if (!friend('skimmer')) return slappSkimmer(); hjT = Math.max(0, hjT - dt); hjL += (+(hjT > 0) - hjL) * Math.min(1, dt * 2.5); const d = dist(m, P); h.dold = 0;
   if (Sv.k > .1 && !m.hem) { if (svOk()) hjT = Math.max(hjT, 1.5); else { skimmerHem(); enGang('skimkant', M.skimmer.tittarEfter); } }
-  if (!m.hem && (!iDalen() || vidStan(...stadUV()) || vidStan(h.u, h.v))) { m.hem = 3; m.nej = 0; m.stop(); hjT = 0; sfx.klov(); hud(); if (enGang('skimstad', M.skimmer.stannar)) { save(); if (iDalen() && !P.act) { P.stop(); P.a = Math.atan2(m.x - P.x, m.z - P.z); P.do('vanta', 3.6, 1); const [a, b] = stadUV(); kamera(lerp(a, h.u, innerHeight < 480 ? .5 : .78), (b + h.v) / 2 + (innerHeight < 480 ? 1.6 : 0), 1, 3.6, .84, -.12); } } }
+  if (!m.hem && (!iDalen() || vidStan(...stadUV()) || vidStan(h.u, h.v))) { m.hem = 3; m.nej = 0; m.stop(); hjT = 0; sfx.klov(); hud(); if (enGang('skimstad', M.skimmer.stannar)) { save(); if (iDalen() && !P.act) { P.stop(); P.seMot(m); P.do('vanta', 3.6, 1); const [a, b] = stadUV(); kamera(lerp(a, h.u, innerHeight < 480 ? .5 : .78), (b + h.v) / 2 + (innerHeight < 480 ? 1.6 : 0), 1, 3.6, .84, -.12); } } }
   { const nu = m.hem === 1 || skimBla(h.v, m.bl); if (nu !== m.bl) { m.bl = nu; if (h.syn > .5) { sfx.magic(); blatt(8); if (!nu && !m.hem && lugnt()) enGang('skimbrun', M.skimmer.vanligHjort); } } h.bla = clamp(h.bla + (nu ? dt : -dt) * .8); }
   if (m.hem === 3) { // vid staden: stannar, tittar efter pojken, vänder och går hemåt
     m.v = 2.6; if ((m.nej += dt) < 1.7) m.turn(P.x, P.z, dt, 4); else if (!m.vant) { m.vant = 1; m.go(...W.till(-57.6, -17.6), .5) || m.go(...pinHemma(), .6); } else if (!m.path || d > 15 || m.nej > 14) { h.dold = 1; if (h.syn < .02) return slappSkimmer(); } }
@@ -1230,8 +1239,8 @@ function skimmerStep(dt, t) {
     m.v = d < 5 ? Math.max(1.5, P.sp * 1.05) : 5.3; if (!m.path) m.turn(P.x, P.z, dt, 2); if (d < 1.5 && !m.path) { const e = (1.5 - d) * 3 * dt / (d || 1); [m.pos.x, m.pos.z] = W.slide(m.x, m.z, m.x + (m.x - P.x) * e, m.z + (m.z - P.z) * e, m.r); } }
   Fl.t && !m.hem || m.step(dt); [h.u, h.v] = W.fran(m.x, m.z); m.lugn = m.path || P.sp > .3 ? 0 : (m.lugn || 0) + dt; const bet = m.lugn > 7 && Math.sin(t * .35) > 0 && !hjT; Object.assign(h, { a: m.a - Math.PI / 4, folj: m.sp, plats: 5, lys: hjL, ner: bet ? .95 : 0, ser: !m.path && !bet ? 1 : 0, tugg: +bet });
 }
-function hittaTuggan() { const [u, v] = W.RING[W.BITEN], [p, q] = W.till(u, v); P.stop(); P.a = Math.atan2(p - P.x, q - P.z); T2.skog.ring[W.BITEN].s = .8; S.sk = 4; slappSpar(); P.do('pick', .8, 1); sfx.magic(); burst(p, W.botten(u, v) + .5, q, 0x8fe8ff); hud(); save(); kamera(-45, -94.5, .8, 4, .85, 0); say(M.skogen.harArTuggan); }
-function ringTap(i) { const [u, v] = W.RING[i], a = Math.atan2(u - W.SKG[1][0], v - W.SKG[1][1]), [x, z] = W.till(u + Math.sin(a) * .85, v + Math.cos(a) * .85), [p, q] = W.till(u, v); if (!P.go(x, z, .35, () => { P.a = Math.atan2(p - P.x, q - P.z); const r = T2.skog.ring[i]; r.s = .8; if (i !== W.BITEN) { ringFel.includes(i) || ringFel.push(i); sfx.blubb(); return say(sk() > 3 ? M.skogen.lyser : tur(M.skogen.helSvamp, i)); }
+function hittaTuggan() { const [u, v] = W.RING[W.BITEN], [p, q] = W.till(u, v); P.stop(); P.seMot([p, q]); T2.skog.ring[W.BITEN].s = .8; S.sk = 4; slappSpar(); P.do('pick', .8, 1); sfx.magic(); burst(p, W.botten(u, v) + .5, q, 0x8fe8ff); hud(); save(); kamera(-45, -94.5, .8, 4, .85, 0); say(M.skogen.harArTuggan); }
+function ringTap(i) { const [u, v] = W.RING[i], a = Math.atan2(u - W.SKG[1][0], v - W.SKG[1][1]), [x, z] = W.till(u + Math.sin(a) * .85, v + Math.cos(a) * .85), [p, q] = W.till(u, v); if (!P.go(x, z, .35, () => { P.seMot([p, q]); const r = T2.skog.ring[i]; r.s = .8; if (i !== W.BITEN) { ringFel.includes(i) || ringFel.push(i); sfx.blubb(); return say(sk() > 3 ? M.skogen.lyser : tur(M.skogen.helSvamp, i)); }
   if (sk() !== 3) return say(M.skogen.harAtHjorten); hittaTuggan(); })) sfx.no(); }
 function skogTap(c) { if (sk() < 1) return; if (has('svart')) { const [a, y, b] = T2.svart.lager.l, [x, z] = W.till(a, b); if (dist({ x, z }, P) < 16) c(x, y - .2, z, 48, vidLyktan); if (vidTjarn() && !Fl.t && flot()) { const f = T2.svart.F.position, [p, q] = W.till(f.x, f.z); for (const h of [.2, 1]) c(p, f.y + h, q, 56, () => flot() === 2 ? akFlotten() : vidFlotten()); } } if (!svOk() && T2.svart.h.k > .1) { const { u, v } = T2.svart.h, [x, z] = W.till(u, v); c(x, W.botten(u, v) + 1.6, z, 64, vackSkimmer); } const nar = (u, v) => { const [x, z] = W.till(u, v); return dist({ x, z }, P) < 24 ? [x, W.botten(u, v), z] : null; }; let q; if (q = nar(...W.SVAMP)) c(q[0], q[1] + .5, q[2], 42, () => near2({ x: q[0], z: q[2] }, 1.5, () => sk() === 1 ? P.act || visaSvamp() : say(M.skogen.storTugga))); W.RING.forEach((r, i) => { if (sk() > 1 && (q = nar(...r))) { const [x, y, z] = q; c(x, y + .45, z, 30, () => ringTap(i)); } });
   const h = T2.skog.h; if (has('bla') && (q = nar(h.u, h.v))) { const [x, y, z] = q; c(x, y + 1.3, z, Hm ? 34 : 54, () => near2({ x, z }, 1.7, () => { P.do('pet', 1.2, 1); sfx.klov(); blatt(12); hearts(V(x, y + 1.2, z)); say(Hm ? Hm.bl ? M.skimmer.varm : M.skimmer.mjuk : M.skimmer.hej); if (!Hm) ropaSkimmer(true); })); } }
@@ -1246,8 +1255,8 @@ function pulverBlink() { // mörkret är för tjockt. Nypan räknas inte
   const n = Sv.bl++; setTimeout(() => { if (Sv.k > .3 && !Sv.scen) say(n % 2 ? M.svarta.baraEttBlink : M.svarta.slocknade); }, 900);
 }
 function vackSkimmer() { // man kom på det: Skimmer kommer springande ur mörkret med lysande horn
-  if (mode !== 'play' || Sv.scen || svOk() || P.act && P.act.type !== 'vanta') return; S.sv = 1; W.berg(stigOppen()); const h = T2.skog.h, [a, b] = svVid(Math.min(SVL - 1, Sv.s + 12)), [x, z] = W.till(a, b); if (!Hm) Hm = new Mover(x, z, 4.6); Hm.stop(); Hm.pos.set(x, heightAt(x, z), z); Hm.turn(P.x, P.z, 1, 1); Object.assign(Hm, { hem: 0, vant: 0, bl: true, re: 0 });
-  Object.assign(h, { u: a, v: b, a: Hm.a - Math.PI / 4, lopp: null, ga: null, gar: 0, vand: null, ton: 1.5, dold: 0, syn: 0, bla: 1, plats: 5 }); hjT = 4; hjL = 0; P.stop(); P.a = Math.atan2(x - P.x, z - P.z); P.do('vanta', 9, 1); Sv.scen = .01; Sv.fram = 0; $('say').hidden = true; vissla(Hm); setTimeout(() => sfx.hov(.8), 500); setTimeout(() => sfx.hov(1), 1400);
+  if (mode !== 'play' || Sv.scen || svOk() || P.act && P.act.type !== 'vanta') return; S.sv = 1; W.berg(stigOppen()); const h = T2.skog.h, [a, b] = svVid(Math.min(SVL - 1, Sv.s + 12)), dit = W.till(a, b); if (!Hm) Hm = new Mover(...dit, 4.6); Hm.stall(dit); Hm.turn(P.x, P.z, 1, 1); Object.assign(Hm, { hem: 0, vant: 0, bl: true, re: 0 });
+  Object.assign(h, { u: a, v: b, a: Hm.a - Math.PI / 4, lopp: null, ga: null, gar: 0, vand: null, ton: 1.5, dold: 0, syn: 0, bla: 1, plats: 5 }); hjT = 4; hjL = 0; P.stop(); P.seMot(dit); P.do('vanta', 9, 1); Sv.scen = .01; Sv.fram = 0; $('say').hidden = true; vissla(Hm); setTimeout(() => sfx.hov(.8), 500); setTimeout(() => sfx.hov(1), 1400);
   hud(); save();
 }
 // ---------- Det gula ljuset: Alvas lykta, så långt är berättelsen byggd ----------
@@ -1259,7 +1268,7 @@ function motLjuset(K, u, v, L) {
   if (Math.hypot(u - K.lager.l[0], v - K.lager.l[2]) < 6 && Math.random() < stegDt * 5) { const [x, z] = W.till(K.lager.kasa[0], K.lager.kasa[2]); fxN.emit(x, K.lager.kasa[1], z, rand(-.03, .03), rand(.2, .35), rand(-.03, .03), 1.7, .16, 0xe8e0d8, .3, .02, .1); }
   if (has('ljuset')) return; const d = Math.hypot(u - W.ALVG[0], v - W.ALVG[1]);
   if (d < 2.3 && mode === 'play' && !P.act && $('card').hidden && $('sheet').hidden) { $('say').hidden = true; slappSpar(); P.stop(); P.do('vanta', 30, 1); Sv.fynd = .01; return; } if (!flot() && S.tips.includes('gul1') && mode === 'play' && !P.act && $('card').hidden && $('sheet').hidden && flottTal(u, v)) return; if (!lugnt()) return;
-  if (L > HALVA - 4 && enGang('gul1', M.ljuset.gultLjus)) { kamera(u + 2.4, v - .6, 1, 3.4, .9, 0); const [x, z] = W.till(...W.ALVG); P.a = Math.atan2(x - P.x, z - P.z); return setTimeout(() => goalNu('ljuset') && iDalen() && mode === 'play' && newQuest('ljuset'), 3600); }
+  if (L > HALVA - 4 && enGang('gul1', M.ljuset.gultLjus)) { kamera(u + 2.4, v - .6, 1, 3.4, .9, 0); const [x, z] = W.till(...W.ALVG); P.seMot([x, z]); return setTimeout(() => goalNu('ljuset') && iDalen() && mode === 'play' && newQuest('ljuset'), 3600); }
   if (S.tips.includes('gul1') && flottTal(u, v)) return;
   if (over() && S.tips.includes('gul1') && !Tuss.task && enGang('gul2', M.ljuset.blabarssoppa)) { const [x, z] = W.till(W.ALVG[0] - .5, W.ALVG[1] + .2); return Tuss.seek({ id: -9, kind: 'spar', x, z, y: heightAt(x, z) }); }
   if (L > HALVA + 26) enGang('gul3', M.ljuset.vemsLykta);
@@ -1295,7 +1304,7 @@ function akFlotten() {
 }
 function flottStep(dt, t, u, v) {
   const K = T2.svart, F = K.F, { A, B: BB, a, b, d, L } = W.FLOT, y0 = W.KARR.y, ry = Math.atan2(d[0], d[1]); if (Fl.bog && !Pm?.task?.flott) Fl.bog = 0; Fl.ljus += ((has('svart') ? smooth(4.6, 2, u > 2 ? W.dKarr(u, v) : 99) : 0) * Math.min(1, Sv.k * 2) - Fl.ljus) * Math.min(1, dt * 1.8); if (Fl.ljus < .004) Fl.ljus = 0; Fl.lampa += ((flPa() ? 1 : 0) - Fl.lampa) * Math.min(1, dt * 2.6); if (Fl.lampa < .004) Fl.lampa = 0;
-  if (!Fl.t && u > 4 && W.dKarr(u, v) < -.25) { const l = over() ? b : a; for (const [m, q] of [[P, 0], [Tuss, .8]]) { const [x, z] = W.till(l[0] + d[0] * (over() ? q : -q), l[1] + d[1] * (over() ? q : -q)); m.stop(); m.pos.set(x, heightAt(x, z), z); } return; } // sparat där vattnet numera ligger: upp på stranden
+  if (!Fl.t && u > 4 && W.dKarr(u, v) < -.25) { const l = over() ? b : a; for (const [m, q] of [[P, 0], [Tuss, over() ? .8 : -.8]]) m.stall(W.till(l[0] + d[0] * q, l[1] + d[1] * q)); return; } // sparat där vattnet numera ligger: upp på stranden
   // stjärnorna i vattnet, hornens ljus och den gula lyktan speglar sig
   { const h = T2.skog.h, x = clamp(h.u, W.KARR.u - 3.6, W.KARR.u + 3.6); K.R.uS.value.set(x, h.v + 1.2, Hm && !Hm.hem ? hjL * h.syn * smooth(6, 1.5, W.dKarr(h.u, h.v)) : 0); K.R.uG.value.set(BB[0] + .5, BB[1] - 2.6, Sv.k * (.8 + .2 * Math.sin(t * 2.1))); }
   if (Fl.syn) { const o = Fl.syn, s = Fl.syn += dt; if (!P.act) return void (Fl.syn = 0); { const [x, z] = W.till(...BB); P.turn(x, z, dt, 4); } kamera(W.KARR.u + .3, W.KARR.v, .9, .6, .92, 0); if (o < 1 && s >= 1 && friend('pinne') && !out('pinne')) ropaPinne(true);
@@ -1319,7 +1328,7 @@ function flottStep(dt, t, u, v) {
 }
 // tryck på marken eller vattnet på andra sidan: då är det flotten man vill åka med
 function flottTap(x, z) { if (!vidTjarn()) return false; const [u, v] = W.fran(x, z), vatten = W.dKarr(u, v) < .1, n = flot(); if (u < 2 || v > -105 || !vatten && u > W.KARR.u === over()) return false; if (n === 2) akFlotten(); else if (n === 1 && !Pm?.task) vidFlotten(); else return false; return true; }
-function vidLyktan() { const [u, v] = W.ALVG, [x, z] = W.till(u, v); near2({ x, z }, .8, () => { const [a, b] = W.till(T2.svart.lager.l[0], T2.svart.lager.l[2]); P.a = Math.atan2(a - P.x, b - P.z); if (!has('ljuset')) return; say(tur(M.ljuset.vidLyktan, Sv.ln = (Sv.ln ?? -1) + 1)); }); }
+function vidLyktan() { const [u, v] = W.ALVG, [x, z] = W.till(u, v); near2({ x, z }, .8, () => { const [a, b] = W.till(T2.svart.lager.l[0], T2.svart.lager.l[2]); P.seMot([a, b]); if (!has('ljuset')) return; say(tur(M.ljuset.vidLyktan, Sv.ln = (Sv.ln ?? -1) + 1)); }); }
 function svartStep(dt, t, u, v) {
   const K = T2.svart, L = (Sv.s = langs(u, v)), inne = has('bla') && v < -98 && W.dSkog(u, v) > -1.5, mal = inne ? smooth(4.8, 11, L) : 0, spel = mode === 'play'; K.g.visible = v < -84; Sv.k += (mal - Sv.k) * Math.min(1, dt * 2.4); if (Sv.k < .001) Sv.k = 0; if (!K.g.visible) { Sv.k = Sv.varm = 0; ogon.forEach(q => q.visible = false); return; }
   const O = Sv.oppna; if (!O.size) { const d = has('ljuset') ? 2 : has('svart') ? 1 : 0; for (const b of K.blom) if (b.del <= d) O.add(b.i); S.blom?.forEach(i => K.blom[i] && O.add(i)); }
@@ -1347,7 +1356,7 @@ function svartStep(dt, t, u, v) {
 }
 // Vid bäcken: pojken kastar i en pinne för att se om det går att vada. Strömmen tar den på en gång, och då börjar uppdraget Förbi dammen
 let strT = null, risT = 0; const stromVid = k => { const B = W.BACK.slice(2), l = B.slice(1).map((p, i) => Math.hypot(p[0] - B[i][0], p[1] - B[i][1])); let i = 0; while (i < l.length - 1 && k > l[i]) k -= l[i++]; const q = Math.min(1, k / l[i]); return [0, 1, 2].map(n => lerp(B[i][n], B[i + 1][n], q)); };
-function stromma() { const [u, v] = stromVid(2.6), [x, z] = W.till(u, v); P.stop(); P.a = Math.atan2(x - P.x, z - P.z); strT = { t: 0, ph: 'sikta' }; if (!Tuss.task) Tuss.go(P.x + Math.cos(P.a) * 1.1, P.z - Math.sin(P.a) * 1.1, .3); say(M.pinne.backen); setTimeout(() => { if (strT?.ph === 'sikta') P.path || P.dir ? strT = null : P.do('kast', .8, 2, () => { if (strT?.ph !== 'sikta') return; strT.ph = 'flyg'; strT.t = 0; skapaKvist().visible = true; strT.fran = V(P.x + Math.sin(P.a) * .3, P.pos.y + 1.2, P.z + Math.cos(P.a) * .3); sfx.flap(); }); }, 1500); }
+function stromma() { const [u, v] = stromVid(2.6), [x, z] = W.till(u, v); P.stop(); P.seMot([x, z]); strT = { t: 0, ph: 'sikta' }; if (!Tuss.task) Tuss.go(P.x + Math.cos(P.a) * 1.1, P.z - Math.sin(P.a) * 1.1, .3); say(M.pinne.backen); setTimeout(() => { if (strT?.ph === 'sikta') P.path || P.dir ? strT = null : P.do('kast', .8, 2, () => { if (strT?.ph !== 'sikta') return; strT.ph = 'flyg'; strT.t = 0; skapaKvist().visible = true; strT.fran = V(P.x + Math.sin(P.a) * .3, P.pos.y + 1.2, P.z + Math.cos(P.a) * .3); sfx.flap(); }); }, 1500); }
 function stromStep() {
   const s = strT, bort = () => { strT = null; if (kvist) kvist.visible = false; kino.t = 0; }; s.t += stegDt; const [pu, pv] = stadUV(); if (!iDalen() || gnag() !== 1 || S.strom && s.ph !== 'sen' || Math.hypot(pu - W.FALLT.a[0], pv - W.FALLT.a[1]) > 7) return bort(); P.still = Math.min(P.still, 2); { const [x, z] = W.till(-49.6, -44.4); if (s.ph !== 'sen') visa(x, 2.4, z, .5, 0, .7); }
   if (s.ph === 'sikta') { if (s.t > 6) bort(); return; }
@@ -1357,31 +1366,31 @@ function stromStep() {
 }
 let stegDt = 1 / 60, estN = 0;
 function motEster() {
-  const [x, z] = W.till(...ESTER.vid), [a, b] = W.till(ESTER.u, ESTER.v); if (!P.go(x, z, .6, () => { P.a = Math.atan2(a - P.x, b - P.z);
+  const [x, z] = W.till(...ESTER.vid), [a, b] = W.till(ESTER.u, ESTER.v); if (!P.go(x, z, .6, () => { P.seMot([a, b]);
     if (!S.tvatt && gnag() > 0) return card('ester', M.ester.mote, () => card('strumpa', M.ester.strumporna, () => { S.tvatt = 1; fynd(); newQuest('tvatt'); }));
     if (goalNu('tvatt') && alla('strumpa')) return lamnaStrumpor(); if (has('bla') && estN % 3 === 0) { estN++; return say(estSkim()); } say(has('tvatt') ? tur(M.ester.efterat, estN++) : tur(M.ester.vantar, estN++)); })) sfx.no();
 }
-function lamnaStrumpor() { const [x, z] = W.till(...ESTER.vid), [a, b] = W.till(ESTER.u, ESTER.v); if (!P.go(x, z, .6, () => { if (has('tvatt') || !alla('strumpa')) return; P.a = Math.atan2(a - P.x, b - P.z); P.do('lyft', 1.2, 1, null, () => { if (has('tvatt')) return; sfx.fan(); card('ester', M.ester.allaTre, () => { finish(goal('tvatt')); S.glim = 100; tired = false; hud(); visa(...(([p, q]) => [p, 2.9, q])(W.till(-42.4, -31)), 4.5, .05, .7); for (let i = 0; i < 6; i++) setTimeout(() => { const v = -27 - i * 1.6, [p, q] = W.till(W.murU(v), v); burst(p, 2.9, q, [0xffc86a, 0xff8a6a, 0x7dffe4][i % 3]); }, i * 260); }); }); })) sfx.no(); }
+function lamnaStrumpor() { const [x, z] = W.till(...ESTER.vid), [a, b] = W.till(ESTER.u, ESTER.v); if (!P.go(x, z, .6, () => { if (has('tvatt') || !alla('strumpa')) return; P.seMot([a, b]); P.do('lyft', 1.2, 1, null, () => { if (has('tvatt')) return; sfx.fan(); card('ester', M.ester.allaTre, () => { finish(goal('tvatt')); S.glim = 100; tired = false; hud(); visa(...(([p, q]) => [p, 2.9, q])(W.till(-42.4, -31)), 4.5, .05, .7); for (let i = 0; i < 6; i++) setTimeout(() => { const v = -27 - i * 1.6, [p, q] = W.till(W.murU(v), v); burst(p, 2.9, q, [0xffc86a, 0xff8a6a, 0x7dffe4][i % 3]); }, i * 260); }); }); })) sfx.no(); }
 function bergTap(c) {
   skogTap(c);
   const nar = (u, v, r = 24) => { const [x, z] = W.till(u, v); return dist({ x, z }, P) < r ? [x, z] : null; }; let q; if (!has('pil')) return;
   if (Pm && !Pm.task) c(Pm.x, Pm.pos.y + .35, Pm.z, 32, () => P.go(Pm.x, Pm.z, 1, () => { P.do('pet', 1.2, 1); hearts(Pm.pos); sfx.plask(.3); })); if (gnag() < 1 && (q = nar(...W.SNAR))) c(q[0], W.botten(...W.SNAR) + .7, q[1], 56, vidRiset); if (luvKvar() && (q = nar(-55.6, -54.6))) { const y = W.botten(-55, -54); c(q[0], y + 3, q[1], 50, vidMossan); const [x, z] = W.till(-57.7, -54.7); c(x, y + 1.4, z, 40, vidMossan); } if (gnag() === 1 && (q = nar(...W.FALLT.a))) { c(q[0], 2.2, q[1], 40, vidAlen); const [x, z] = W.till(...W.FALLT.tr); c(x, 3.4, z, 46, vidAlen); c(x, 6, z, 60, vidAlen); }
-  if (gnag() > 0 && (q = nar(ESTER.u, ESTER.v))) c(q[0], ESTER.y + 1.1, q[1], 46, motEster); if (gnag() > 0 && (q = nar(W.murU(-31.5), -31.5))) c(q[0], 2.8, q[1], 34, () => { const [x, z] = W.till(-43.2, -32); P.go(x, z, .5, () => { P.a = Math.atan2(q[0] - P.x, q[1] - P.z); say(M.ester.alvasStjarna); }); });
+  if (gnag() > 0 && (q = nar(ESTER.u, ESTER.v))) c(q[0], ESTER.y + 1.1, q[1], 46, motEster); if (gnag() > 0 && (q = nar(W.murU(-31.5), -31.5))) c(q[0], 2.8, q[1], 34, () => { const [x, z] = W.till(-43.2, -32); P.go(x, z, .5, () => { P.seMot([q[0], q[1]]); say(M.ester.alvasStjarna); }); });
 }
 // ---------- Mössan i trädet: bara Sill når den, och bara den som vill behöver hämta den. S.luva: 1 när den är hämtad ----------
 let luvG = null; // medan Pinne får på sig mössan
 const forLangt = () => iDalen() && stadUV()[1] < -59.5, luvKvar = () => gnag() > 1 && !S.luva, luvPa = () => !!S.luva && (!luvG || !!luvG.pa), luvBild = () => { const b = icons[luvPa() ? 'pinne1' : 'pinne0']; if (!b || luvBild.b === b) return; luvBild.b = icons.pinne = b; djurBild('pinne'); };
 const vidLuva = () => { if (!luvKvar() || !iDalen() || Sm?.task || !friend('sill')) return false; const [u, v] = stadUV(); return Math.hypot(u - LUVA.vid[0], v - LUVA.vid[1]) < 6; };
-const luvSe = t => { const [x, z] = W.till(-55.9, -53.9); visa(x, W.botten(-55.9, -53.9) + 1.6, z, t, 0, .66); };
+const luvSe = t => { const [x, z] = W.till(...LUVA.fram); visa(x, W.botten(...LUVA.fram) + 1.6, z, t, 0, .66); };
 function luvHint() { luvSe(4.5); say(!friend('sill') ? M.mossan.sillHar : out('sill') ? M.mossan.ropaSill : M.mossan.nagonAnnan); }
-function vidMossan() { const [x, z] = W.till(...LUVA.vid), [a, b] = W.till(-55, -54.5); if (!P.go(x, z, .6, () => { if (!luvKvar() || Sm?.task) return; P.a = Math.atan2(a - P.x, b - P.z); out('sill') ? skickaLuva() : luvHint(); })) sfx.no(); }
+function vidMossan() { const [x, z] = W.till(...LUVA.vid); if (!P.go(x, z, .6, () => { if (!luvKvar() || Sm?.task) return; P.seMot(W.till(...LUVA.hanger)); out('sill') ? skickaLuva() : luvHint(); })) sfx.no(); }
 function skickaLuva() {
-  if (!Sm || Sm.task || !luvKvar()) return; const [x, z] = W.till(...LUVA.fram); Sm.hem = 0; Sm.v = 5; P.still = 0; if (!Sm.go(x, z, .6)) return sfx.no(); Sm.task = { luva: 1, ph: 'dit', t: 0, k: 0 }; sfx.mjau(); { const [a, b] = W.till(-55, -54.5); if (!P.path) { P.a = Math.atan2(a - P.x, b - P.z); P.do('peka', 1.4, 1); } } say(M.mossan.hamta); hud();
+  if (!Sm || Sm.task || !luvKvar()) return; const [x, z] = W.till(...LUVA.fram); Sm.hem = 0; Sm.v = 5; P.still = 0; if (!Sm.go(x, z, .6)) return sfx.no(); Sm.task = { luva: 1, ph: 'dit', t: 0, k: 0 }; sfx.mjau(); if (!P.path) { P.seMot(W.till(...LUVA.hanger)); P.do('peka', 1.4, 1); } say(M.mossan.hamta); hud();
 }
 function luvStep(m, T, c, dt) { // upp längs stammen, balansera ut på grenen, peta loss mössan och hem med den i munnen
   T.t += dt; P.still = Math.min(P.still, 5); if (T.ph !== 'visar') luvSe(.5); if (!iDalen()) { c.mun[3].visible = false; m.task = null; return; }
   if (T.ph === 'dit') { if (m.path && T.t < 8) return; m.stop(); T.fran = m.pos.clone(); T.ph = 'in'; T.t = 0; return; }
-  if (T.ph === 'visar') { if (dist(m, P) > 4.5 && T.t < 14 && !T.kort) { if (!m.path) { m.pos.y = heightAt(m.x, m.z); if (!m.go(P.x, P.z, 1.3)) T.t = 14; } m.v = 5.4; m.step(dt); return; } if (m.path) { m.stop(); T.t = .4; } m.sp = 0; m.a += Math.sin(Math.atan2(P.x - m.x, P.z - m.z) - m.a) * dt * 5; if (T.t > 1 && !T.kort) { T.kort = 1; geLuva(); } return; }
+  if (T.ph === 'visar') { if (dist(m, P) > 4.5 && T.t < 14 && !T.kort) { if (!m.path) { m.pos.y = heightAt(m.x, m.z); if (!m.go(P.x, P.z, 1.3)) T.t = 14; } m.v = 5.4; m.step(dt); return; } if (m.path) { m.stop(); T.t = .4; } m.sp = 0; m.turn(P.x, P.z, dt, 5); if (T.t > 1 && !T.kort) { T.kort = 1; geLuva(); } return; }
   const upp = T.ph === 'in'; if (T.ph === 'peta') { m.sp = 0; T2.berg.luv.vagg = Math.min(1, T2.berg.luv.vagg + dt * 3); if (T.t > 1.5) { T.ph = 'ut'; T.t = 0; c.mun[3].visible = true; S.luva = 1; luvG = { ph: 'sill', t: 0 }; sfx.pick(); sfx.mjau(); const [u, v, y] = luvPlats(1), [x, z] = W.till(u, v); burst(x, y + .3, z, 0xffd070); hud(); } }
   else { const v0 = T.k < .28 ? .23 : T.k < .72 ? .17 : .12; T.k = clamp(T.k + (upp ? dt : -dt * 1.25) * v0); m.sp = T.k < .28 ? 1.7 : 1.1; if (upp && T.k === 1) { T.ph = 'peta'; T.t = 0; sfx.mjau(); } else if (!upp && !T.k) { T.ph = 'visar'; T.t = 0; m.sp = 0; hearts(m.pos); } }
   const [u, v, y, l, r] = luvPlats(T.k), ut = T.ph === 'ut' || T.ph === 'visar', [x, z] = W.till(u, v), q = r + Math.PI / 4 + (ut ? Math.PI : 0) - m.a; m.a += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, dt * 9); T.l = (T.l || 0) + ((ut ? -l : l) - (T.l || 0)) * Math.min(1, dt * 8); m.lut = T.l; m.duk = T.k > .7 ? .35 : 0;
@@ -1393,7 +1402,7 @@ function geLuva() {
 const m2 = (m, dt) => m?.turn(P.x, P.z, dt, 5);
 function luvaStep(dt) { // Pinne kommer fram, får mössan, och sedan säger Sill hej då
   luvBild(); { const l = liten(); if (l) { l.luva ||= huvudbonad(l); l.luva.visible = luvPa(); } } const g = luvG; if (!g) return; const klar = () => { luvG = null; if (Sm?.task?.luva) Sm.task = null; if (T2.sill) T2.sill.mun[3].visible = false; hud(); save(); }; if (!iDalen() || !S.luva) return klar(); if (Sm && !Sm.task?.luva) Sm.vant = 0; if (g.ph === 'sill' || !$('card').hidden) return; g.t += dt; P.still = Math.min(P.still, 2);
-  if (g.ph === 'kom') { const m = Pm; if (!m) return klar(); if (g.t < 7 && (m.path || dist(m, P) > 1.25 || g.r == null)) { if (!m.task && (g.r = (g.r || 0) - dt) < 0) { g.r = .6; m.hem = 0; m.v = 4.4; const [u, v] = stadUV(); m.go(...[[.95, .15], [-.95, .15], [0, -1]].map(([a, b]) => W.till(u + a, v + b)).sort((a, b) => W.blocked(...a) - W.blocked(...b))[0], .2); } if (m.path || g.t < .5 || dist(m, P) > 1.25) return; } if (P.path || P.act) return; m.stop(); P.a = Math.atan2(m.x - P.x, m.z - P.z); g.ph = 'pa'; g.t = 0; P.do('pet', 1.3, 1); }
+  if (g.ph === 'kom') { const m = Pm; if (!m) return klar(); if (g.t < 7 && (m.path || dist(m, P) > 1.25 || g.r == null)) { if (!m.task && (g.r = (g.r || 0) - dt) < 0) { g.r = .6; m.hem = 0; m.v = 4.4; const [u, v] = stadUV(); m.go(...[[.95, .15], [-.95, .15], [0, -1]].map(([a, b]) => W.till(u + a, v + b)).sort((a, b) => W.blocked(...a) - W.blocked(...b))[0], .2); } if (m.path || g.t < .5 || dist(m, P) > 1.25) return; } if (P.path || P.act) return; m.stop(); P.seMot(m); g.ph = 'pa'; g.t = 0; P.do('pet', 1.3, 1); }
   else if (g.ph === 'pa') { visa(Pm?.x ?? P.x, (Pm?.pos.y ?? P.pos.y) + .6, Pm?.z ?? P.z, .5, .1, .42); m2(Pm, dt); if (g.t > .8 && !g.pa) { g.pa = 1; sfx.fan(); if (Pm) { hearts(Pm.pos); burst(Pm.x, Pm.pos.y + .9, Pm.z, 0xffd070); } luvBild(); hud(); save(); say(M.mossan.passar); } if (g.t > 4.6) { g.ph = 'hej'; g.t = 0; if (Sm?.task?.luva) Sm.task = null; if (!out('sill')) return klar(); sfx.mjau(); hearts(Sm.pos); say(M.mossan.mjau); } }
   else if (g.t > 2.6) { sillHem(); klar(); }
 }
@@ -1404,9 +1413,9 @@ const sk = () => has('bla') ? 5 : S.sk || 0, stigOppen = () => gnag() > 1 && has
 const gnag = () => has('kanal') ? has('forbi') ? 2 : S.gnag || 0 : 0; // hur långt Pinne har öppnat stigen
 function dalStep(dt, t) {
   broStep();
-  const o = has('kanal'), [u, v] = stadUV(); if (o !== W.uppe()) { W.oppna(o); if (!o && u < -26.5) for (const m of [P, Tuss, Kotte, Flinga]) if (m) { m.stop(); const [x, z] = W.till(-24 + (m === P ? 0 : 1.2), 11); m.pos.set(x, heightAt(x, z), z); } }
+  const o = has('kanal'), [u, v] = stadUV(); if (o !== W.uppe()) { W.oppna(o); if (!o && u < -26.5) for (const m of [P, Tuss, Kotte, Flinga]) m?.stall(W.till(-24 + (m === P ? 0 : 1.2), 11)); }
   const D = T2.dal; D.lov.visible = !stjN().includes(LOVST) && lovT < 1; if (lovT > 0) { lovT += dt; if (lovT < 1.2 && Math.random() < dt * 60) { const s = W.STJ[LOVST], [x, z] = W.till(s.u + rand(-.4, .4), s.v + .2); fxN.emit(x, D.stj[LOVST].y + rand(-.3, .3), z, rand(-1.6, 1.6), rand(.5, 2.4), rand(-.4, 1.8), 1.3, .16, [0xc8742c, 0xd8a03c, 0x9a9440][Math.random() * 3 | 0], .95, -2.4); } }
-  if (sillDold !== sillBorta()) { sillDold = !sillDold; hud(); } T2.berg.g.visible = u < -8; if (u < -20) levaBerg(T2.berg, dt, t, { snar: gnag() > 0 ? 1 : 0, al: gnag() > 1, skak: alSkak, bygg: Pm?.task?.ph === 'bygg', luva: luvKvar(), sling: has('tvatt'), pu: u, pv: v, ester: T2.ester, forbi: has('forbi') }); const al = T2.berg.al, ny = al.live && al.b < 1 ? Math.min(1, gnag()) : stigOppen(); if (W.bergat() !== ny) { const ned = ny < W.bergat(); W.berg(ny); if (ned) for (const m of [P, Tuss, Sm]) if (m && W.iStad(m.x) && W.fran(m.x, m.z)[0] < -33 && W.blocked(m.x, m.z)) { m.stop(); const [x, z] = W.till(...ny > 2 ? [-38 + (m === P ? 0 : 1.1), -105.4] : ny > 1 ? [-58.8 + (m === P ? 0 : .8), -66] : [-61 + (m === P ? 0 : 1.2), -15.4]); m.pos.set(x, heightAt(x, z), z); } }
+  if (sillDold !== sillBorta()) { sillDold = !sillDold; hud(); } T2.berg.g.visible = u < -8; if (u < -20) levaBerg(T2.berg, dt, t, { snar: gnag() > 0 ? 1 : 0, al: gnag() > 1, skak: alSkak, bygg: Pm?.task?.ph === 'bygg', luva: luvKvar(), sling: has('tvatt'), pu: u, pv: v, ester: T2.ester, forbi: has('forbi') }); const al = T2.berg.al, ny = al.live && al.b < 1 ? Math.min(1, gnag()) : stigOppen(); if (W.bergat() !== ny) { const ned = ny < W.bergat(); W.berg(ny); if (ned) for (const m of [P, Tuss, Sm]) if (m && W.iStad(m.x) && W.fran(m.x, m.z)[0] < -33 && W.blocked(m.x, m.z)) { const [a, b, bredvid] = ny > 2 ? [-38, -105.4, 1.1] : ny > 1 ? [-58.8, -66, .8] : [-61, -15.4, 1.2]; m.stall(W.till(a + (m === P ? 0 : bredvid), b)); } }
   pinneStep(dt, t); luvaStep(dt); bergHint(u, v); skogStep(dt, t, u, v);
   { const s = u > (v < -16 ? -53 : -47) && u < 66 && v > -66; if (T2.nara !== s) { T2.nara = s; for (const o of T2.fast) o.visible = s; } }
   const p = levaDal(D, dt, t, u, v, stjN(), has('bavrar'), known(goal('spar')), W.HAL.map((_, i) => i).filter(halUt)); if (p) { const [x, z] = W.till(p.r.position.x, p.r.position.z - .7), k = smooth(26, 6, Math.hypot(u - p.r.position.x, v - p.r.position.z)); if (k > 0) sfx.plask(k); for (let i = 0; i < 16; i++) fxN.emit(x + rand(-.3, .3), W.DAMM.y + .1, z + rand(-.3, .3), rand(-1.2, 1.2), rand(1, 3), rand(-1.2, 1.2), .8, .12, 0xbfe0ee, .8, -6); }
@@ -1426,7 +1435,7 @@ function dalTap(c) {
   bergTap(c); for (const b of D.bav) { if (!b.r.visible) continue; const [x, z] = W.till(b.r.position.x, b.r.position.z); if (dist({ x, z }, P) < 26) c(x, b.r.position.y + .5, z, 46, motBav); } if (alla('ranna') && !has('ranna') && has('bavrar')) { const [x, z] = W.till(-61, -21.6); if (dist({ x, z }, P) < 26) c(x, -.1, z, 80, byggRanna); }
 }
 function rorStj(i) {
-  const s = W.STJ[i], [x, z] = W.till(...s.vid), [a, b] = W.till(s.u, s.v); if (!P.go(x, z, .35, () => { P.a = Math.atan2(a - P.x, b - P.z);
+  const s = W.STJ[i], [x, z] = W.till(...s.vid), [a, b] = W.till(s.u, s.v); if (!P.go(x, z, .35, () => { P.seMot([a, b]);
     if (stjN().includes(i)) return say(i === SISTST ? M.dammen.harStodHon : M.dammen.stjarnanLyser);
     if (s.lov && lovT < 1) { if (Tuss.task?.ph === 'lov') return; if (kast) slutKast(); Tuss.stop(); Tuss.lek = null; Tuss.idle = 0; const [p, q] = W.till(s.u + .55, s.v + .95); Tuss.task = { ph: 'lov', t: 0, x: a, z: b, i, it: { kind: 'lov', type: 'lov', x: a, z: b, y: 0 } }; Tuss.go(p, q, .3); return say(M.dammen.underLoven); }
     P.do('pick', 1.1, 1, null, () => funnen(i)); })) sfx.no();
@@ -1442,7 +1451,7 @@ const near2D = (a, b) => { const k = p => W.FARA.reduce((m, q, i) => { const d =
 let bavN = 0; function motBav() {
   if (goalNu('pil')) return traffPinne();
   if (!stjN().includes(SISTST) && !has('spar')) return say(M.dammen.nagonDar);
-  const [x, z] = W.till(-61.2, -16.9), [a, b] = W.till(-61, W.DAMM.v); if (!P.go(x, z, .5, () => { P.a = Math.atan2(a - P.x, b - P.z);
+  const [x, z] = W.till(-61.2, -16.9), [a, b] = W.till(-61, W.DAMM.v); if (!P.go(x, z, .5, () => { P.seMot([a, b]);
     if (has('bavrar') && !has('ranna') && alla('ranna')) return byggRanna(); if (has('bavrar') && !has('ranna') && bavN % 2 === 0) { bavN++; sfx.plask(.6); return say(M.dammen.behoverTre); } if (has('ranna')) { sfx.plask(.6); return say(tur(M.dammen.efterat, bavN++)); }
     if (has('bavrar')) { sfx.plask(.6); hearts(V(...(([p, q]) => [p, heightAt(p, q), q])(W.till(...W.BAVER[1])))); return say(tur(M.dammen.bavrarna, bavN++)); }
     if (!has('spar')) { finish(goal('spar')); return; }
@@ -1453,7 +1462,7 @@ let bavN = 0; function motBav() {
 let flo = null, floT = 0, floS = 0, porlT = 0; // flo: hur långt vattnet hunnit medan det rinner fram, annars null
 function byggRanna() {
   if (has('ranna') || !alla('ranna')) return; const D = T2.dal, [x, z] = W.till(-61, -18.3), [a, b] = W.till(-61, W.DAMM.v);
-  if (!P.go(x, z, .5, () => { if (has('ranna')) return; P.a = Math.atan2(a - P.x, b - P.z); visa(a, -.2, b, 9, -.05, .8); if (!Tuss.task) { const [p, q] = W.till(-59.6, -17.6); Tuss.go(p, q, .4); } let n = 0;
+  if (!P.go(x, z, .5, () => { if (has('ranna')) return; P.seMot([a, b]); visa(a, -.2, b, 9, -.05, .8); if (!Tuss.task) { const [p, q] = W.till(-59.6, -17.6); Tuss.go(p, q, .4); } let n = 0;
     P.do('lyft', 3.3, 3, () => { const m = D.ranna[n++]; if (!m) return; m.visible = true; sfx.chop(); shake = .07; const [p, q] = W.till(m.position.x, m.position.z); for (let i = 0; i < 12; i++) fxN.emit(p + rand(-.4, .4), m.position.y + .2, q + rand(-.4, .4), rand(-1, 1), rand(.4, 1.6), rand(-1, 1), 1, .16, 0x7a5a3c, .9, -4); }, () => { if (has('ranna')) return; flo = 0; floT = 0; floS = 0; finish(goal('ranna')); sfx.build(); sfx.plask(1); shake = .15; }); })) sfx.no();
 }
 // vattnet letar sig ner genom fåran. Kameran följer det en bit, sedan kan man springa bredvid
@@ -1471,6 +1480,7 @@ function flodStep(dt, t, u, v) {
 // ---------- Ekan och åkturen hem ----------
 const MOOR = [-16.4, 12.5], GOL = (() => { const x = -13.4; let z = 50; while (W.depthAt(x, z) > .5) z -= .1; let s = z; while (W.depthAt(x, s) > .04 || W.blocked(x, s)) s -= .1; return { x, z: z + 2.3, sx: x, sz: s - .5 }; })();
 let Bo = null, Gr = null, A = null, Pb = null, paLogg = 0, batSol = 0, hojd = 0; // A: åkturen, Pb: pappan till fots i gläntan
+const PAPPAS = { slapp: 3.6, runt: [2.2], bredvid: 2.1, nog: .5, nara: 7, takt: 1.05, lunk: 2.4, spring: 5 }; // hur pappan går med pojken, samma mått som för djuren
 const omb = (o, p, dr = 0) => { o.position.copy(Bo.g.localToWorld(V(...p))); o.rotation.set(0, Bo.g.rotation.y + dr, 0); };
 function batStep(dt, t) {
   if (!T2) return; const e = has('eka'), h = has('hem'), stad = iStad(); T2.eka.visible = !e; T2.bock.visible = e; hojd += ((has('vatten') ? .15 : 0) - hojd) * Math.min(1, dt * .5); W.hoj(hojd); T2.dal.flod.uH.value = hojd;
@@ -1479,16 +1489,16 @@ function batStep(dt, t) {
   const vis = stad === !h; g.visible = p.r.visible = vis; if (!vis) { Pb = null; return; } let x, z, a, y; if (h) { ({ x, z } = GOL); a = Math.PI; y = W.waterAt(x, z); } else { [x, z] = W.till(...MOOR); a = Math.PI * .75; y = W.niva(...MOOR) + hojd; }
   vagga(x, y, z, a, t, .5); if (!h || mode === 'aker') { omb(p.r, Bt.PLATS.pappa); return Bt.pappaPose(p, 'sitter', t); }
   if (!has('visa')) { // han följer med genom skogen och tittar sig omkring
-    if (!Pb) { const s = spot(P, 2.4); Pb = new Mover(s.x, s.z, 4); Pb.r = .25; Pb.a = P.a; } const d = dist(Pb, P); if (d > 26) { const s = spot(P, 2.6); Pb.stop(); Pb.pos.set(s.x, heightAt(s.x, s.z), s.z); } else if (d > 3.6 && (!Pb.path || (Pb.re = (Pb.re || 0) - dt) < 0)) { Pb.re = .6; const q = P.a + 2.2; Pb.go(P.x + Math.sin(q) * 2.1, P.z + Math.cos(q) * 2.1, .5); } Pb.v = d > 7 ? 5 : Math.max(2.4, P.sp * 1.05); Pb.step(dt); if (!Pb.path && d < 6) Pb.turn(P.x, P.z, dt, 3);
+    if (!Pb) { const s = spot(P, 2.4); Pb = new Mover(s.x, s.z, 4); Pb.r = .25; Pb.a = P.a; } const d = dist(Pb, P); if (d > 26) Pb.stall(spot(P, 2.6)); else folj(Pb, PAPPAS, dt, d); Pb.step(dt);
     p.r.position.copy(Pb.pos); p.r.rotation.set(0, Pb.a, 0); p.ph = Pb.ph; Bt.pappaPose(p, 'gar', t, 0, Pb.sp); if (mode === 'play' && Math.hypot(P.x, P.z) < 8.5 && d < 7 && lugnt()) hemma(); return; }
   Pb = null; if (paLogg && Math.hypot(P.x, P.z) > 24) paLogg = 0; if (paLogg) { const s = SITS[0]; p.r.position.set(s.x, fire.g.position.y + .06, s.z); p.r.rotation.set(0, s.a, 0); return Bt.pappaPose(p, 'sitter', t); }
   omb(p.r, [0, .16, .42], 2.5); Bt.pappaPose(p, 'fiskar', t);
 }
 function vagga(x, y, z, a, t, k) { const g = Bo.g; g.position.set(x, y - Bt.SANK + Math.sin(t * 1.5) * .025, z); g.rotation.set(Math.sin(t * 1.1) * .012 * (1 + k), a, Math.sin(t * .9 + 1) * .03 * (1 + k)); Bo.gl.material.opacity = .5 + .08 * Math.sin(t * 7) * Math.sin(t * 3.1); g.updateMatrixWorld(true); }
 function sjosatt() {
-  const [x, z] = W.till(W.EKA[0] + 1.3, W.EKA[1] + 1.9); if (!P.go(x, z, .7, () => { if (has('eka')) return; const [a, b] = W.till(...W.EKA); P.a = Math.atan2(a - P.x, b - P.z);
+  const [x, z] = W.till(W.EKA[0] + 1.3, W.EKA[1] + 1.9); if (!P.go(x, z, .7, () => { if (has('eka')) return; const [a, b] = W.till(...W.EKA); P.seMot([a, b]);
     card('eka', M.ekan.huggI, () => { visa(a, 1, b, 4, -.05, .6); P.do('lyft', 3.4, 4, () => { sfx.chop(); shake = .1; for (let i = 0; i < 8; i++) fxN.emit(a + rand(-1.5, 1.5), .2, b + rand(-1.5, 1.5), rand(-1, 1), rand(.3, 1), rand(-1, 1), 1.1, .5, 0xa8977a, .4); }, () => {
-      const f = $('fade'); f.classList.add('on'); mode = 'rest'; setTimeout(() => { const [q, r] = W.till(MOOR[0] - 1, MOOR[1] - 2.3); P.stop(); P.pos.set(q, heightAt(q, r), r); P.a = Math.PI / 4; for (const [m, d] of [[Tuss, 1.5], [out('kotte') && Kotte, 1.9], [out('flinga') && Flinga, 1.7]]) if (m) { const s = spot(P, d); m.stop?.(); m.task = null; m.pos.set(s.x, heightAt(s.x, s.z), s.z); } mode = 'play'; { const [m, n] = W.till(MOOR[0] + .6, MOOR[1]); visa(m, -1.2, n, 5, .02, .85); } finish(goal('eka')); batStep(0, T); look.copy(P.pos); camera(0, true); sfx.plask(1); f.classList.remove('on');
+      const f = $('fade'); f.classList.add('on'); mode = 'rest'; setTimeout(() => { P.stall(W.till(MOOR[0] - 1, MOOR[1] - 2.3)); P.a = Math.PI / 4; for (const [m, d] of [[Tuss, 1.5], [out('kotte') && Kotte, 1.9], [out('flinga') && Flinga, 1.7]]) if (m) { m.task = null; m.stall(spot(P, d)); } mode = 'play'; { const [m, n] = W.till(MOOR[0] + .6, MOOR[1]); visa(m, -1.2, n, 5, .02, .85); } finish(goal('eka')); batStep(0, T); look.copy(P.pos); camera(0, true); sfx.plask(1); f.classList.remove('on');
         setTimeout(() => iStad() && !has('hem') && card('tove', M.ekan.honFlyter, () => newQuest('hem')), 3400); }, 1200); }); }); })) sfx.no();
 }
 function ombord() {
@@ -1502,13 +1512,18 @@ const VINK = { alma: -11.6, gosta: -7.4, lovisa: -3.6, tove: 5.4, bim: 11.5 };
 function vinka(on) { for (const f of T2.folk) if (VINK[f.id] != null) { if (on && !f.vink) { f.vink = { x: f.r.position.x, z: f.r.position.z, ry: f.ry }; f.r.position.set(VINK[f.id], 0, 6.25); f.ry = 0; f.r.rotation.y = 0; } else if (!on && f.vink) { f.r.position.x = f.vink.x; f.r.position.z = f.vink.z; f.ry = f.vink.ry; f.vink = 0; } } }
 function nyDel() { batStep(0, T); look.copy(P.pos); kino.t = kino.k = 0; stadStep(0, T); camera(0, true); $('fade').classList.remove('on'); }
 const REPL = [[[1.6, M.ekan.hallEr], [7.5, M.ekan.hejDa]], [[1.4, M.ekan.lysgrottan], [6, M.ekan.tryckSvamparna]], [[1, M.ekan.viArHemma]]]; // det som sägs på kanalen, i grottan och på sjön: [efter så många sekunder, replik]
+// de som är med sitter på sina platser i ekan eller i ballongen. vt och vk: hur mycket Tuss och Kotte är vridna
+function sittMed(g, a, L, t, vt, vk) {
+  const satt = (m, r, p, v) => { m.stop(); m.pos.copy(g.localToWorld(V(...p))); m.a = a + v; r.position.copy(m.pos); r.rotation.y = m.a; };
+  Tuss.idle = 5; satt(Tuss, D.r, L.tuss, Math.sin(t * .5) * .3 + vt); if (Kotte && med('kotte')) satt(Kotte, Kotte.m.r, L.kotte, vk); if (Flinga && med('flinga')) { paMarken(Flinga); Flinga.f = 0; satt(Flinga, Flinga.m.r, L.flinga, Math.sin(t * .3) * .5); }
+}
 function akStep(dt, t) {
   const del = [[MOOR[0], 34, 3.3], [Bt.GROTTA[0], Bt.GROTTA[1], 2.9], [0, 17, 2.7]][A.seg]; A.t += dt; const kvar = del[1] - A.l; A.v += ((A.seg === 2 ? Math.min(del[2], .25 + kvar * .7) : del[2]) - A.v) * Math.min(1, dt * .8); A.l += A.v * dt;
   let x, y, z, a; if (A.seg < 2) { const v = MOOR[1] + Math.sin(A.l * .16) * (A.seg ? .55 : .12) - (A.seg ? .6 : 0); [x, z] = W.till(A.l, v); y = W.niva(A.l, v) + hojd; a = Math.PI * .75 - (A.seg ? Math.cos(A.l * .16) * .09 : 0); } else { const k = A.l / del[1], b = 1 - k; x = GOL.x + b * b * 5; z = GOL.z + b * 16; y = W.waterAt(x, z); a = Math.atan2(-b * 10, -16); }
   vagga(x, y, z, a, t, 1); const g = Bo.g, L = Bt.PLATS; g.visible = Bo.p.r.visible = true; omb(Bo.p.r, L.pappa); Bt.pappaPose(Bo.p, 'styr', t); Bo.ar.rotation.y = Math.sin(t * 1.1) * .14;
   // pojken sitter och ser sig om, Tuss står utkik i fören
   P.sp = 0; P.a = a; P.pos.copy(g.localToWorld(V(...L.jag))); omb(B.r, L.jag); { const s = A.seg === 1 && A.l > Bt.ALVA - 9 && A.l < Bt.ALVA + 6 || A.seg === 0; B.body.rotation.set(.04, 0, 0); B.lL.rotation.set(-1.42, 0, .1); B.lR.rotation.set(-1.42, 0, -.1); B.lL.f.rotation.x = B.lR.f.rotation.x = 1.3; B.aL.rotation.set(-.5, 0, .02); B.aR.rotation.set(-.5, 0, -.02); B.aL.f.rotation.x = B.aR.f.rotation.x = -.75; B.head.rotation.set(-.12, s ? .75 : Math.sin(t * .45) * .5, 0); if (A.seg === 0 && A.t < 13) { B.aL.rotation.set(-2.7, 0, .25 + Math.sin(t * 8) * .28); B.aL.f.rotation.x = -.2; } }
-  const satt = (m, r, p, dr) => { if (!m) return; m.stop?.(); m.pos.copy(g.localToWorld(V(...p))); m.a = a + dr; r.position.copy(m.pos); r.rotation.y = m.a; }; Tuss.idle = 5; satt(Tuss, D.r, L.tuss, Math.sin(t * .5) * .3); if (friend('kotte')) satt(Kotte, Kotte.m.r, L.kotte, .5); if (friend('flinga') && Flinga) { Flinga.luft = Flinga.alt = 0; Flinga.mal = Flinga.sitt = null; Flinga.f = 0; satt(Flinga, Flinga.m.r, L.flinga, Math.sin(t * .3) * .5); }
+  sittMed(g, a, L, t, 0, .5);
   // ljus från lyktan, vågor efter båten och ljud
   if (A.seg < 2) { const q = g.localToWorld(V(0, 2.6, 2.2)); fireL.color.setHex(0xffb060); fireL.position.copy(q); fireL.distance = 15; fireL.intensity = A.seg ? 34 : 22; } if (A.seg === 1) stadK = 0;
   if (Math.random() < dt * 26) { const s = Math.random() < .5 ? -1 : 1, q = g.localToWorld(V(s * .75, .3, 1.4)), c = Math.cos(a) * s, d = -Math.sin(a) * s; fxN.emit(q.x, y + .04, q.z, c * .5, .25, d * .5, 1, .13, 0xcfe8ee, .55, -.6); } if ((A.ljud = (A.ljud || 0) - dt) < 0) { A.ljud = 1.9; sfx.brus2(1.2); if (Math.random() < .5) sfx.porl(.6); }
@@ -1519,7 +1534,7 @@ function akStep(dt, t) {
   else if (A.seg === 2 && (kvar < .12 || A.t > 20)) framme();
 }
 function framme() {
-  A = null; mode = 'play'; document.body.classList.remove('aker'); const b = [GOL.sx, GOL.sz], v = (m, r) => { if (!m) return; const s = spot({ x: b[0], z: b[1], a: 0 }, r); m.pos.set(s.x, heightAt(s.x, s.z), s.z); m.stop?.(); }; P.a = Math.PI; radd.hopp = { t: 0, a: P.pos.clone(), b }; v(Tuss, 1.5); if (friend('kotte')) v(Kotte, 2.1); if (friend('flinga')) v(Flinga, 1.8); Tuss.idle = 0; setTimeout(sfx.bark, 500); sfx.plask(.6);
+  A = null; mode = 'play'; document.body.classList.remove('aker'); const b = [GOL.sx, GOL.sz], v = (m, r) => m?.stall(spot({ x: b[0], z: b[1], a: 0 }, r)); P.a = Math.PI; radd.hopp = { t: 0, a: P.pos.clone(), b }; v(Tuss, 1.5); if (friend('kotte')) v(Kotte, 2.1); if (friend('flinga')) v(Flinga, 1.8); Tuss.idle = 0; setTimeout(sfx.bark, 500); sfx.plask(.6);
   { const s = spot({ x: b[0], z: b[1], a: 1.4 }, 2.3); Pb = new Mover(s.x, s.z, 4); Pb.r = .25; Pb.a = Math.PI; } S.glim = Math.max(S.glim, 60); tired = false; S.prev = null; finish(goal('hem')); nya(); save();
   setTimeout(() => { if (iStad() || has('visa')) return; say(M.ekan.nackrosorna); setTimeout(() => !iStad() && !has('visa') && newQuest('visa'), 4600); }, 3800);
 }
@@ -1529,7 +1544,7 @@ function hemma() {
 // tryck på båten, eller på pappan när han fiskar
 function batTap(sx, sy) {
   if (!Bo?.g.visible) return false; const h = has('hem'), q = Bo.g.position, p = Bo.p.r.position, nar = (x, y, z, r) => { const [a, b, w] = project(x, y, z); return w < 1 && Math.hypot(a - sx, b - sy) < r; }; if (dist(q, P) < 24 && !h && (nar(q.x, q.y + .7, q.z, 62) || nar(p.x, p.y + 1, p.z, 42))) { ombord(); return true; }
-  if (h && dist(p, P) < 24 && nar(p.x, p.y + 1, p.z, 44)) { if (!has('visa')) say(tur(M.ekan.pappaPaVag, paN++)); else if (!paLogg) near2({ x: GOL.sx, z: GOL.sz }, 1.2, () => { P.a = Math.atan2(GOL.x - P.x, GOL.z - P.z); say(tur(M.ekan.pappaFiskar, paN++)); }); else say(M.ekan.pappaPaStocken); return true; }
+  if (h && dist(p, P) < 24 && nar(p.x, p.y + 1, p.z, 44)) { if (!has('visa')) say(tur(M.ekan.pappaPaVag, paN++)); else if (!paLogg) near2({ x: GOL.sx, z: GOL.sz }, 1.2, () => { P.seMot(GOL); say(tur(M.ekan.pappaFiskar, paN++)); }); else say(M.ekan.pappaPaStocken); return true; }
   return false;
 }
 // ---------- Alvas ballong ----------
@@ -1539,11 +1554,11 @@ const goalNu = id => known(goal(id)) && !has(id), tygIt = W.items.find(i => i.ty
 const balPl = () => iStad() ? BSTAD : has('flyg') ? BHEM : BTORN, pappaVid = () => paLogg || !Bo ? { x: 1.1, z: 3.1, r: .7 } : { x: GOL.sx, z: GOL.sz, r: 1.2 };
 function nastaB(ms = 4800) { setTimeout(() => { if (mode !== 'play') return; const l = ['korg', 'tyg', 'ballong'].filter(goalNu), id = l.find(i => har(goal(i))) || l[0]; if (id) newQuest(id); }, ms); }
 function vidRingen() {
-  if (!goalNu('ringen')) return; if (!P.go(RI[0] + .9, RI[1] + .9, .6, () => { P.a = Math.atan2(RI[0] - P.x, RI[1] - P.z); if (!Tuss.task) Tuss.go(RI[0] + 1.7, RI[1] + .1, .3); visa(RI[0], heightAt(...RI) + .6, RI[1], 5, -.35, .8); P.do('titta', 1.8, 1, null, () => { if (has('ringen')) return; sfx.magic();
+  if (!goalNu('ringen')) return; if (!P.go(RI[0] + .9, RI[1] + .9, .6, () => { P.seMot([RI[0], RI[1]]); if (!Tuss.task) Tuss.go(RI[0] + 1.7, RI[1] + .1, .3); visa(RI[0], heightAt(...RI) + .6, RI[1], 5, -.35, .8); P.do('titta', 1.8, 1, null, () => { if (has('ringen')) return; sfx.magic();
     card('alvstjarna', M.ballongen.ringen, () => card('ballong', M.ballongen.litenBallong, () => card('jag', M.ballongen.byggerNy, () => { sfx.fan(); finish(goal('ringen')); nastaB(); }))); }); })) sfx.no();
 }
 function flataKorg() {
-  if (!goalNu('korg')) return; const q = pappaVid(); if (dist(P, q) > 8) say(M.ballongen.tillPappa); if (!P.go(q.x, q.z, q.r, () => { const p = Bo?.p.r.position; if (p) P.a = Math.atan2(p.x - P.x, p.z - P.z); if (missing(goal('korg')).length) return; say(M.ballongen.korgSkaFlyga);
+  if (!goalNu('korg')) return; const q = pappaVid(); if (dist(P, q) > 8) say(M.ballongen.tillPappa); if (!P.go(q.x, q.z, q.r, () => { const p = Bo?.p.r.position; if (p) P.seMot(p); if (missing(goal('korg')).length) return; say(M.ballongen.korgSkaFlyga);
     P.do('pick', 4.2, 6, () => { sfx.dig(); for (let i = 0; i < 7; i++) fxN.emit(P.x + Math.sin(P.a) * .7 + rand(-.4, .4), P.pos.y + .5, P.z + Math.cos(P.a) * .7 + rand(-.4, .4), rand(-1, 1), rand(.6, 1.6), rand(-1, 1), 1, .13, 0xc89a58, .9, -4); }, () => { if (has('korg')) return; finish(goal('korg')); sfx.build();
       setTimeout(() => has('korg') && card('korg', M.ballongen.korgenHaller, () => nastaB(500)), 900); }); })) sfx.no();
 }
@@ -1551,15 +1566,15 @@ function omTyget() {
   if (S.tyg) return say(M.ballongen.huset); if (!Tuss.task) Tuss.go(P.x + .5, P.z + .5, .3);
   card('jag', M.ballongen.toveRingen, () => card('tove', M.ballongen.ballongtyget, () => { S.tyg = 1; hud(); save(); sfx.caw(); setTimeout(() => iStad() && tygLage() === 1 && say(M.ballongen.kra), 400); }));
 }
-function tygSteg() { const l = tygLage(); if (l === 0) return prata(T2.folk.find(f => f.id === 'tove')); if (l === 3) return prata(T2.folk.find(f => f.id === 'gosta')); if (l === 2) return act(tygIt); const [x, z] = W.till(-3.4, -23.6); if (dist(P, { x, z }) < 5) return sendTak(tygIt); if (!P.go(x, z, 1, () => tygLage() === 1 && sendTak(tygIt))) sfx.no(); }
+function tygSteg() { const l = tygLage(); if (l === 0) return prata(stadsbo('tove')); if (l === 3) return prata(stadsbo('gosta')); if (l === 2) return act(tygIt); const [x, z] = W.till(-3.4, -23.6); if (dist(P, { x, z }) < 5) return sendTak(tygIt); if (!P.go(x, z, 1, () => tygLage() === 1 && sendTak(tygIt))) sfx.no(); }
 function lagaTyg() {
   if (!Tuss.task) Tuss.go(P.x + .5, P.z + .5, .3); say(M.ballongen.sjuttonHal);
   P.do('pick', 4.4, 6, () => { sfx.pick(); const c = [0x8a5ac0, 0xe0b040, 0xe07a9a, 0x5a9a4a, 0x4a72c0][Math.random() * 5 | 0]; for (let i = 0; i < 9; i++) fxA.emit(P.x + Math.sin(P.a) * .8 + rand(-.6, .6), 1.1 + rand(-.2, .5), P.z + Math.cos(P.a) * .8 + rand(-.4, .4), rand(-.4, .4), rand(.2, .9), rand(-.4, .4), 1.2, .14, c, .9); }, () => { if (has('tyg')) return; finish(goal('tyg')); sfx.build();
     setTimeout(() => has('tyg') && card('gosta', M.ballongen.heltIgen, () => nastaB(500)), 900); });
 }
 function tandBallong() {
-  if (!goalNu('ballong') || Flinga?.task?.ph === 'glod') return; const [x, z] = BTORN; if (dist(P, { x, z }) > 14) say(M.ballongen.uppPaKullen); if (!P.go(x + 1.3, z + 1.3, .5, () => { if (missing(goal('ballong')).length) return; P.a = Math.atan2(x - P.x, z - P.z);
-    P.do('pick', 1.8, 3, () => sfx.dig(), () => { if (has('ballong') || !Flinga) return; if (!out('flinga')) call('flinga'); Flinga.leave = 0; Flinga.sitt = Flinga.mal = null; Flinga.task = { ph: 'glod', t: 0 }; Flinga.luft = 1; sfx.caw(); sfx.flap(); say(M.ballongen.hamtarEld); visa((x + W.TORN.x) / 2, heightAt(x, z) + 3.6, (z + W.TORN.z) / 2, 10.5, .35, .95); }); })) sfx.no();
+  if (!goalNu('ballong') || Flinga?.task?.ph === 'glod') return; const [x, z] = BTORN; if (dist(P, { x, z }) > 14) say(M.ballongen.uppPaKullen); if (!P.go(x + 1.3, z + 1.3, .5, () => { if (missing(goal('ballong')).length) return; P.seMot([x, z]);
+    P.do('pick', 1.8, 3, () => sfx.dig(), () => { if (has('ballong') || !Flinga) return; skickaFlinga({ ph: 'glod' }); sfx.caw(); sfx.flap(); say(M.ballongen.hamtarEld); visa((x + W.TORN.x) / 2, heightAt(x, z) + 3.6, (z + W.TORN.z) / 2, 10.5, .35, .95); }); })) sfx.no();
 }
 function ballongTand() {
   if (has('ballong') || missing(goal('ballong')).length) return; finish(goal('ballong')); fyllT = 0; sfx.fire(); sfx.fan(); burst(BTORN[0], heightAt(...BTORN) + 2.4, BTORN[1], 0x7dffe4); sfx.bark();
@@ -1583,7 +1598,7 @@ function flygStep(dt, t) {
   const g = Al.g, L = Ba.OMBORD, a = Math.PI / 4 + Math.sin(t * .4) * .12; g.visible = true; g.position.set(x, y, z); g.rotation.set(Math.sin(t * .9) * .025, a, Math.sin(t * .7) * .035 - (F.seg === 1 ? .03 * r : 0)); g.updateMatrixWorld(true); const eld = .75 + .45 * smooth(.2, .9, Math.sin(t * 1.7)); Ba.leva(Al, t, 1, eld, nightK, true, 1); if ((F.ljud = (F.ljud || 0) - dt) < 0) { F.ljud = 1.1; sfx.fire(); }
   P.sp = 0; P.a = a; P.pos.copy(g.localToWorld(V(...L.jag))); B.r.position.copy(P.pos); B.r.rotation.set(0, a + .1, 0); B.body.rotation.set(.05, 0, 0); B.lL.rotation.set(0, 0, 0); B.lR.rotation.set(0, 0, 0); B.lL.f.rotation.x = B.lR.f.rotation.x = 0; B.aL.rotation.set(-1.0, 0, .12); B.aR.rotation.set(-1.0, 0, -.12); B.aL.f.rotation.x = B.aR.f.rotation.x = -.5; B.head.rotation.set(.12 + Math.sin(t * .6) * .1, Math.sin(t * .45) * .5, 0);
   if (F.seg === 0 && F.t > .6 && F.t < 4 || F.seg === 2 && F.stad && F.t > 1) { B.aR.rotation.set(-2.7, 0, -.25 - Math.sin(t * 8) * .28); B.aR.f.rotation.x = -.2; }
-  const satt = (m, q, p, dr) => { if (!m) return; m.stop?.(); m.pos.copy(g.localToWorld(V(...p))); m.a = a + dr; q.position.copy(m.pos); q.rotation.y = m.a; }; Tuss.idle = 5; satt(Tuss, D.r, L.tuss, Math.sin(t * .5) * .3 + .2); if (med('kotte')) satt(Kotte, Kotte.m.r, L.kotte, .2); if (med('flinga') && Flinga) { Flinga.luft = Flinga.alt = 0; Flinga.mal = Flinga.sitt = null; Flinga.f = 0; satt(Flinga, Flinga.m.r, L.flinga, Math.sin(t * .3) * .5); }
+  sittMed(g, a, L, t, .2, .2);
   { const m = F.seg === 1, l = m ? r * clamp(cam.aspect * 2.4, 1.1, 4.6) * Math.SQRT1_2 : 0; visa(P.x + l, P.pos.y + (m ? 2.5 : 3.2), P.z - l, 1, m ? .1 + .28 * (1 - Math.sin(k * 3.14)) : .15, 1); } fireL.color.setHex(0xffb060); fireL.position.set(x, y + 2.4, z); fireL.distance = 13; fireL.intensity = 10 + 16 * nightK + (iStad() ? 14 : 0);
   if (F.seg === 1) { if (Math.random() < dt * 7) fxA.emit(x + rand(-7, 7), y + rand(-3, 5), z + rand(-7, 7), rand(-.3, .3), rand(-.1, .2), rand(-.3, .3), 3, .08, 0xffe8b0, .9, 0, 0); } else if (Math.random() < dt * 12) fxA.emit(x + rand(-.3, .3), y + 2.6, z + rand(-.3, .3), rand(-.3, .3), rand(.6, 1.6), rand(-.3, .3), 1, .08, 0xffc060, 1, .3);
   if (F.ny) { const q = FREPL[F.seg][F.s]; if (q && F.t > q[0]) { F.s++; say(q[1]); } } else if (!F.seg && F.t > .8) enGang('direkt', M.ballongen.landaDirekt);
@@ -1591,7 +1606,7 @@ function flygStep(dt, t) {
   if (F.seg === 2) return landa(); F = { ...F, seg: F.hopp ? 2 : F.seg + 1, t: 0, s: 0, f: 0 }; $('say').hidden = true; if (F.seg === 2) { yaw = Math.PI / 4; S.t += Math.max(0, 1 - F.h); if (S.t >= 24) { S.t -= 24; S.day++; } } Hi.g.visible = F.seg === 1; nyVy();
 }
 function landa() {
-  const { ny, stad, z0 } = F, [x, z] = stad ? BSTAD : BHEM; F = null; mode = 'play'; flygV = 0; document.body.classList.remove('aker'); $('fade').style.background = ''; Hi.g.visible = false; const s = spot({ x, z, a: -2 + Math.PI / 4 }, 1.75), v = (m, r, a) => { if (!m) return; const q = spot({ x, z, a: a - 2 }, r); m.pos.set(q.x, heightAt(q.x, q.z), q.z); m.stop?.(); };
+  const { ny, stad, z0 } = F, [x, z] = stad ? BSTAD : BHEM; F = null; mode = 'play'; flygV = 0; document.body.classList.remove('aker'); $('fade').style.background = ''; Hi.g.visible = false; const s = spot({ x, z, a: -2 + Math.PI / 4 }, 1.75), v = (m, r, a) => m?.stall(spot({ x, z, a: a - 2 }, r));
   P.a = Math.PI / 4; radd.hopp = { t: 0, a: P.pos.clone(), b: [s.x, s.z] }; v(Tuss, 2.1, Math.PI / 4 + .8); if (med('kotte')) v(Kotte, 2.1, Math.PI / 4 - .7); if (med('flinga')) v(Flinga, 2.4, Math.PI / 4 - 1.2); Tuss.idle = 0; setTimeout(sfx.bark, 500); sfx.chop(); shake = .08; for (let i = 0; i < 16; i++) fxN.emit(x + rand(-1, 1), heightAt(x, z) + .1, z + rand(-1, 1), rand(-1.4, 1.4), rand(.2, .7), rand(-1.4, 1.4), 1.1, .5, 0xb5a588, .35);
   kino.t = 0; zoom = z0; S.glim = Math.max(S.glim, 60); tired = false; safe = true; lightT = 0; P.still = 0; S.prev = null; if (stad) stadK = 1; if (ny) finish(goal('flyg')); nya(); S.track = nextGoal() || bortaMal(); hud(); save();
   if (ny) { sfx.fan(); for (let i = 0; i < 5; i++) setTimeout(() => burst(x + rand(-2, 2), rand(3, 7), z + rand(-1, 1), [0xffc86a, 0x7dffe4, 0xff8a6a][i % 3]), i * 350); setTimeout(() => iStad() && card('tove', M.ballongen.niFlyger, () => { say(M.ballongen.foljerMed); }), 4200); }
@@ -1619,7 +1634,7 @@ function halHint(i) {
   say(friend('sill') ? out('sill') ? M.sill.haletSill : M.sill.haletVem : M.sill.halet);
 }
 function vidHalet(i) {
-  const h = W.HAL[i], [x, z] = W.till(h.fram[0] + (i ? -.9 : .9), h.fram[1] + (h.mur ? -.1 : .5)), [a, b] = W.till(...h.mun); if (!P.go(x, z, .5, () => { P.a = Math.atan2(a - P.x, b - P.z); if (Sm?.task) return; if (halN().includes(i)) return say(h.mur ? M.sill.murenTom : M.sill.haletTomt); if (!out('sill')) return halHint(i); skickaHal(i); })) sfx.no();
+  const h = W.HAL[i], [x, z] = W.till(h.fram[0] + (i ? -.9 : .9), h.fram[1] + (h.mur ? -.1 : .5)), [a, b] = W.till(...h.mun); if (!P.go(x, z, .5, () => { P.seMot([a, b]); if (Sm?.task) return; if (halN().includes(i)) return say(h.mur ? M.sill.murenTom : M.sill.haletTomt); if (!out('sill')) return halHint(i); skickaHal(i); })) sfx.no();
 }
 function skickaHal(i) {
   if (!Sm || Sm.task || halN().includes(i)) return; const [x, z] = W.till(...W.HAL[i].fram); Sm.hem = 0; Sm.v = 4; P.still = 0; if (!Sm.go(x, z, .15, () => { Sm.task = { hal: i, ph: 'in', t: 0, k: 0 }; })) return sfx.no(); Sm.task = { hal: i, ph: 'dit', t: 0 }; sfx.mjau(); say(W.HAL[i].mur ? M.sill.hoppaSill : M.sill.inMedDig); hud();
@@ -1639,7 +1654,7 @@ function halStep(m, T, c, dt) { // Sill smyger in i mörkret, rotar runt och kom
   else if (T.ph === 'ut') { T.k = Math.max(0, T.k - dt * .8); m.a = ri + Math.PI; m.sp = 1.8; m.duk = T.k > .3 ? .5 : 0; }
   if (T.ph === 'ut') { if (T.k <= (h.mur ? .43 : 0)) { // på muren stannar hon och visar vad hon har hittat
       T.ph = 'visar'; T.t = 0; m.sp = 0; S.hal = [...halN(), T.hal]; S.pase = (S.pase || 0) + HALP; sfx.lys(); burst(m.x, m.pos.y, m.z, 0x8dffe6); hearts(m.pos); hud(); save(); if (S.hal.length > 1 || has('haxa')) say(M.sill.merPulver(has('haxa'), HALP)); else { say(M.sill.vadHittat); setTimeout(() => iStad() && card('pulver', M.sill.pasen(LYS, HALP), () => { lysHud(); $('lys').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 600, iterations: 3 }); say(M.sill.tryckPasen); }), 1500); } } }
-  else if (T.ph === 'visar') { m.sp = 0; m.a += Math.sin(Math.atan2(P.x - m.x, P.z - m.z) - m.a) * dt * 5; if (T.t > 3) { c.mun.forEach(q => q.visible = false); if (h.mur) T.ph = 'ner'; else { m.task = null; m.vant = 0; hud(); } } return; }
+  else if (T.ph === 'visar') { m.sp = 0; m.turn(P.x, P.z, dt, 5); if (T.t > 3) { c.mun.forEach(q => q.visible = false); if (h.mur) T.ph = 'ner'; else { m.task = null; m.vant = 0; hud(); } } return; }
   if (T.ph === 'ner' && !T.k) { m.task = null; m.vant = 0; hud(); }
   if (h.mur) return; const g = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)], p = T.k < .4 ? g(h.fram, h.mun, T.k / .4) : g(h.mun, h.in, (T.k - .4) / .6), [x, z] = W.till(...p); m.pos.set(x, y0, z);
 }
@@ -1660,7 +1675,7 @@ function omSill() { // svarar true om samtalet handlade om fisken
 }
 function geFisk() {
   const s = T2.sill.r.position, [x, z] = W.till(s.x, s.z); if (T2.ater > 0 || has('fisk') || !torkad()) return; T2.pim.hal = 8;
-  if (!P.go(x, z, 1.5, () => { if (has('fisk') || T2.ater > 0) return; const [a, b] = W.till(s.x, s.z), l = Math.hypot(a - P.x, b - P.z) || 1; P.a = Math.atan2(a - P.x, b - P.z); T2.pim.hal = 3;
+  if (!P.go(x, z, 1.5, () => { if (has('fisk') || T2.ater > 0) return; const [a, b] = W.till(s.x, s.z), l = Math.hypot(a - P.x, b - P.z) || 1; P.seMot([a, b]); T2.pim.hal = 3;
     P.do('pick', .8, 1, null, () => { if (has('fisk') || !iStad()) return; const k = .7; T2.mata(...W.fran(P.x + (a - P.x) / l * k, P.z + (b - P.z) / l * k)); sfx.mjau(); say(M.sill.ater); setTimeout(() => { if (has('fisk') || !iStad() || !torkad()) return; const [h, j] = W.till(s.x, s.z); hearts(V(h, 0, j)); finish(goal('fisk')); }, 5200); }); })) sfx.no();
 }
 let halsT = 0; function halsa(f) { // alla räknas: försäljare, kunder, de som går förbi, Pim och Tove
@@ -1673,18 +1688,18 @@ function halsatKlart() {
 function prata(f) {
   const [x, z] = f.id === 'tove' ? TOVES : f.salj || f.id === 'frans' ? W.till(...standVid(f.id)) : W.till(f.r.position.x, f.r.position.z);
   if (!P.go(x, z, f.barn || f.kund ? 1.3 : f.a != null ? 1.5 : .5, () => {
-    const [a, b] = W.till(f.r.position.x, f.r.position.z); P.a = Math.atan2(a - P.x, b - P.z); setTimeout(() => iStad() && halsa(f), 60); if (f.id === 'gosta' && tygLage() > 2 && goalNu('tyg')) return lagaTyg(); if (f.id === 'gosta' && omGarn()) return; { const k = fragan(f); if (k) return fraga(f, k); } if (f.id === 'gosta' && S.garn && !has('garn')) return say(M.sill.gangenAr); if (f.barn && Sm) return say(M.sill.uteMedDig); if (f.kund) { const n = f.n || 0; f.n = n + 1; f.hal = 4.5; sfx.pick(); return say(tur(M.folk.kund[f.s === 'tove' ? 'tove' : f.id], n)); } if (f.barn) { f.hal = 6; if (omSill()) return; const n = f.n || 0; f.n = n + 1; n % 2 ? sfx.mjau() : sfx.pick(); return say(tur(M.folk.pim, n)); } if (f.a != null) { f.hal = 4; return say(tur(M.folk.forbi, +f.id[1] - 1)); } if (f.id === 'tove') return motTove();
+    const [a, b] = W.till(f.r.position.x, f.r.position.z); P.seMot([a, b]); setTimeout(() => iStad() && halsa(f), 60); if (f.id === 'gosta' && tygLage() > 2 && goalNu('tyg')) return lagaTyg(); if (f.id === 'gosta' && omGarn()) return; { const k = fragan(f); if (k) return fraga(f, k); } if (f.id === 'gosta' && S.garn && !has('garn')) return say(M.sill.gangenAr); if (f.barn && Sm) return say(M.sill.uteMedDig); if (f.kund) { const n = f.n || 0; f.n = n + 1; f.hal = 4.5; sfx.pick(); return say(tur(M.folk.kund[f.s === 'tove' ? 'tove' : f.id], n)); } if (f.barn) { f.hal = 6; if (omSill()) return; const n = f.n || 0; f.n = n + 1; n % 2 ? sfx.mjau() : sfx.pick(); return say(tur(M.folk.pim, n)); } if (f.a != null) { f.hal = 4; return say(tur(M.folk.forbi, +f.id[1] - 1)); } if (f.id === 'tove') return motTove();
     const n = f.n || 0, l = M.folk.hej[f.id].filter(galler), nytt = !torrt() && !f.vat && M.folk.vattnet[f.id]; if (nytt) f.vat = 1; f.n = n + 1; sfx.pick(); say([f.id, nytt || [l[n % l.length]].flat()[0]]);
   })) sfx.no();
 }
 let toveN = 0, sillN = 0;
 function laga() { // plankorna blir ett helt stånd
-  const [x, z] = W.till(W.TOVE[0] - .3, -1.9); P.go(x, z, .5, () => { if (has('stand')) return; const [a, b] = W.till(W.TOVE[0] - .3, -3.3); P.a = Math.atan2(a - P.x, b - P.z); visa(a, 1.4, b, 6, -.1, .7);
+  const [x, z] = W.till(W.TOVE[0] - .3, -1.9); P.go(x, z, .5, () => { if (has('stand')) return; const [a, b] = W.till(W.TOVE[0] - .3, -3.3); P.seMot([a, b]); visa(a, 1.4, b, 6, -.1, .7);
     P.do('lyft', 3, 5, () => { sfx.chop(); shake = .08; for (let i = 0; i < 10; i++) fxN.emit(a + rand(-1.2, 1.2), rand(.2, 1.2), b + rand(-1, 1), rand(-1, 1), rand(.4, 1.4), rand(-1, 1), 1.1, .5, 0xa8977a, .4); }, () => { if (has('stand')) return; finish(goal('stand')); sfx.build(); shake = .2; burst(a, 1.5, b, 0xffc86a);
       setTimeout(() => { if (!iStad() || has('lampa')) return; card('tove', M.tove.standetHelt, () => card('lampa', M.tove.alvasLampa, () => { newQuest('lampa'); setTimeout(() => iStad() && !has('lampa') && say(M.tove.svamparna), 3000); })); }, 3400); }); });
 }
 function tandLampan() {
-  const [x, z] = W.till(W.TOVE[0], -1.9); P.go(x, z, .5, () => { if (has('lampa')) return; const [a, b] = W.till(W.TOVE[0], -3.25); P.a = Math.atan2(a - P.x, b - P.z); visa(a, 1.4, b, 9, -.05, .7);
+  const [x, z] = W.till(W.TOVE[0], -1.9); P.go(x, z, .5, () => { if (has('lampa')) return; const [a, b] = W.till(W.TOVE[0], -3.25); P.seMot([a, b]); visa(a, 1.4, b, 9, -.05, .7);
     P.do('pick', 1.8, 1, null, () => { if (has('lampa')) return; finish(goal('lampa')); sfx.fan(); shake = .1; for (let i = 0; i < 5; i++) setTimeout(() => burst(a + rand(-1.4, 1.4), rand(1.2, 3), b + rand(-.6, 1), [0xffc86a, 0x7dffe4, 0xffe9b0][i % 3]), i * 300);
       setTimeout(() => { if (iStad() && has('lampa')) card('tove', M.tove.precisForr, () => card('stjarnplanka', M.tove.alvasStjarna, () => setTimeout(() => { if (!iStad()) return; say(M.tove.genomKanalen); setTimeout(() => { if (!iStad() || has('vacka') || S.vack) return; say(M.tove.vackPappa); setTimeout(() => iStad() && !S.vack && !has('vacka') && newQuest('vacka'), 4200); }, 5600); }, 400))); }, 4200); }); });
 }
@@ -1706,7 +1721,7 @@ let anN = 0; const anTorr = () => say(tur(M.staden.torrKanal, anN++));
 function vidEkan() {
   if (has('vatten') && !has('eka')) return sjosatt();
   const [x, z] = W.till(W.EKA[0] + 1.3, W.EKA[1] + 1.9); P.go(x, z, .7, () => {
-    const [a, b] = W.till(...W.EKA); P.a = Math.atan2(a - P.x, b - P.z); if (has('eka')) return say(M.pappa.bockarnaTomma); if (has('vacka')) return say(M.pappa.ekanTom); if (has('lampa')) return vackForsok(); if (has('pappa')) return say(M.pappa.sover); if (!has('tove')) return say(M.pappa.nagonSover);
+    const [a, b] = W.till(...W.EKA); P.seMot([a, b]); if (has('eka')) return say(M.pappa.bockarnaTomma); if (has('vacka')) return say(M.pappa.ekanTom); if (has('lampa')) return vackForsok(); if (has('pappa')) return say(M.pappa.sover); if (!has('tove')) return say(M.pappa.nagonSover);
     sfx.snark(1); card('pappa', M.pappa.iEkan, () => { W.items.forEach(i => { if (i.type === 'lina' && !S.gone.includes(i.id)) S.gone.push(i.id); }); finish(goal('pappa')); fynd(); setTimeout(() => { if (!iStad() || has('stand')) return; newQuest('stand'); S.sniff = 'planka'; hud(); save(); setTimeout(() => iStad() && !plankor() && say(M.pappa.latHonomSova), 3000); }, 4200); });
   });
 }
@@ -1731,7 +1746,7 @@ function paStep(dt) {
 }
 let paN = 0; function motPappa() {
   if (Pa) { sfx.pick(); return say(M.pappa.springer); }
-  const [x, z] = W.till(W.SITT[0] + .85, W.SITT[1] - .95), [a, b] = W.till(...W.SITT); if (!P.go(x, z, .5, () => { P.a = Math.atan2(a - P.x, b - P.z);
+  const [x, z] = W.till(W.SITT[0] + .85, W.SITT[1] - .95), [a, b] = W.till(...W.SITT); if (!P.go(x, z, .5, () => { P.seMot([a, b]);
     if (has('vatten')) return say(tur(M.pappa.efterVattnet, paN++));
     if (has('ranna') && T2.porlar) { if (!Tuss.task) Tuss.go(P.x + .5, P.z + .5, .3); track('vatten'); sfx.brus(); return card('pappav', M.pappa.vattnet, () => card('bavre', M.pappa.bavrarnaRannan, () => card('pappav', M.pappa.vartKanalen, () => { hearts(V(a, 1, b)); sfx.fan(); finish(goal('vatten')); setTimeout(() => { if (!iStad()) return; say(M.pappa.nackrosgolen); setTimeout(() => iStad() && !has('eka') && newQuest('eka'), 5200); }, 4600); }))); }
     if (has('ranna')) return say(M.pappa.hordeNagot);
@@ -1755,14 +1770,14 @@ function buildGoal(id) {
   const g = goal(id); if (has(id) || !known(g) || !open(g)) return; if (has('visa') && !har(g)) { sheet(); return ak(); } if (missing(g).length) return; if (!har(g)) return say(M.hud.vantaTillsHemma); sheet(); track(id); hud(); g.gora ? g.gora() : byggPa(g);
 }
 function byggPa(g, sist = () => finish(g)) { // gå dit, bygg en stund, och gör sedan klart det
-  const [x, z, r] = g.at, [a, b] = mitten(g); P.go(x, z, r, () => { P.a = Math.atan2(a - P.x, b - P.z); P.do(g.mjukt ? 'pick' : 'chop', 1.8, 3, () => { if (g.mjukt) return sfx.dig(); sfx.chop(); for (let i = 0; i < 10; i++) fxN.emit(P.x + Math.sin(P.a) * rand(.6, 2), P.pos.y + .2, P.z + Math.cos(P.a) * rand(.6, 2), rand(-1, 1), rand(.4, 1.4), rand(-1, 1), 1.1, .5, 0xa8977a, .4); }, sist); }); if (dist(P, { x, z }) > 6) say(M.hud.dit(g.dit, g.gor[2]));
+  const [x, z, r] = g.at, [a, b] = mitten(g); P.go(x, z, r, () => { P.seMot([a, b]); P.do(g.mjukt ? 'pick' : 'chop', 1.8, 3, () => { if (g.mjukt) return sfx.dig(); sfx.chop(); for (let i = 0; i < 10; i++) fxN.emit(P.x + Math.sin(P.a) * rand(.6, 2), P.pos.y + .2, P.z + Math.cos(P.a) * rand(.6, 2), rand(-1, 1), rand(.4, 1.4), rand(-1, 1), 1.1, .5, 0xa8977a, .4); }, sist); }); if (dist(P, { x, z }) > 6) say(M.hud.dit(g.dit, g.gor[2]));
 }
 const pops = [];
 // Vad varje bygge tänder i världen. Husets delar tänds via sitt id. Samma lista används för att göra och ångra.
 const SYNS = { brasa: fire.lit, yxa: axeProp, stora: torn.lit, ...Ko.part };
 function show(id, anim, on = true) {
   const o = SYNS[id] || (CAB.includes(id) ? cab.part[id] : null); if (o) o.visible = on; ruin.vagg.visible = !has('grund'); ruin.skorsten.visible = !has('skorsten'); ruin.hog.forEach(h => h.visible = !has('grund')); stadSyn(); if (on && anim && (CAB.includes(id) || KOJOR.includes(id))) pops.push({ o, t: 0 });
-  if (id === 'koja') { W.kojan(on); if (on) for (const m of [Tuss, Kotte, Flinga]) if (m && !m.task && dist(m, KO) < 4 && W.blocked(m.x, m.z)) { const [x, z] = W.ledig(m.x, m.z) || KOJAT; m.stop(); m.pos.set(x, heightAt(x, z), z); } }
+  if (id === 'koja') { W.kojan(on); if (on) for (const m of [Tuss, Kotte, Flinga]) if (m && !m.task && dist(m, KO) < 4 && W.blocked(m.x, m.z)) m.stall(W.ledig(m.x, m.z) || KOJAT); }
 }
 function finish(g, gratis) { // gratis: inget går åt, för speltestet
   const cost = !gratis && g.cost || {}, [x, z] = CAB.includes(g.id) ? [HUSET[0], HUSET[1] + 1.6] : g.at || [P.x, P.z]; for (const k in cost) { const a = Math.min(S.store[k] || 0, cost[k]); S.store[k] = (S.store[k] || 0) - a; if (cost[k] > a) S.bag[k] -= cost[k] - a; }
@@ -1775,7 +1790,7 @@ const nasta = (id, ms) => setTimeout(() => har(goal(id)) && kan(goal(id)) && new
 function sleep(inne) { // hängmattan ger lite glimmer, stugan fyller på helt
   const f = $('fade'); f.classList.add('on'); P.stop(); mode = 'rest'; setTimeout(() => {
     if (S.t > 5) S.day++; S.t = 6.6; S.glim = inne ? 100 : Math.min(100, S.glim + VILA); tired = false; S.lys = 0; P.still = 0; P.stall(inne ? { x: 4.8, z: -4 } : { x: -4.6, z: 1.1 }); Tuss.task = null; Tuss.stall(spot(P, 1.5)); look.copy(P.pos);
-    for (const n of KOJDJUR) { const m = DJUR[n].m(); vanish(m); if (!m || !out(n)) continue; m.task = m.mal = null; m.up = m.climb = m.luft = m.alt = 0; m.stall(spot(P, DJUR[n].avstand)); }
+    for (const n of KOJDJUR) { const m = DJUR[n].m(); vanish(m); if (!m || !out(n)) continue; paMarken(m); m.stall(spot(P, DJUR[n].avstand)); }
     mode = 'play'; f.classList.remove('on'); say(M.glimmer.godMorgon(S.day, inne, VILA)); hud(); save();
   }, 1300);
 }
@@ -1811,7 +1826,7 @@ function tap(sx, sy) {
   if (dist(TU, P) < 30) c(TU.x, tun.g.position.y + 1.1, TU.z, 50, vidTunnel); if (dist(KI, P) < 34) { c(HX.x, HX.y + 1.2, HX.z, 52, haxan); c(KI.x, KI.y + .6, KI.z, 46, haxan); }
   if (T2 && iStad() && !W.broFri()) for (const [u, v] of W.LADOR[0]) c(...W.till(u, v).flatMap((q, i) => i ? [.6, q] : q), 38, ladTap);
   if (T2) for (const f of T2.folk) { const [x, z] = W.till(f.r.position.x, f.r.position.z); if (dist({ x, z }, P) < 34) c(x, 1.15 * f.r.scale.y / 1.3, z, 40, () => prata(f)); if (f.salj || f.id === 'tove') { const [X, Z] = W.till(f.u - W.SIDA[0], -3); c(X, 1.1, Z, 46, () => prata(f)); } }
-  if (T2 && iStad()) { const [x, z] = W.till(W.GANG[0], W.GANG[1] + .2); if (dist({ x, z }, P) < 26) c(x, .7, z, 38, vidGangen); } if (T2 && Sm) { if (!Sm.task) c(Sm.x, Sm.pos.y + .3, Sm.z, 30, () => { P.go(Sm.x, Sm.z, 1, () => { P.do('pet', 1.2, 1); sfx.spinn(1); hearts(Sm.pos); }); }); } else if (T2) { const [x, z] = W.till(T2.sill.r.position.x, T2.sill.r.position.z); if (dist({ x, z }, P) < 30) c(x, .3, z, 34, () => { if (!P.go(x, z, 1.1, () => { const [a, b] = W.till(T2.sill.r.position.x, T2.sill.r.position.z); P.a = Math.atan2(a - P.x, b - P.z); T2.pim.hal = 6; if (omSill()) return; sfx.mjau(); say(tur(M.sill.mjau, has('fisk') ? 0 : sillN++ % 2)); })) sfx.no(); }); }
+  if (T2 && iStad()) { const [x, z] = W.till(W.GANG[0], W.GANG[1] + .2); if (dist({ x, z }, P) < 26) c(x, .7, z, 38, vidGangen); } if (T2 && Sm) { if (!Sm.task) c(Sm.x, Sm.pos.y + .3, Sm.z, 30, () => { P.go(Sm.x, Sm.z, 1, () => { P.do('pet', 1.2, 1); sfx.spinn(1); hearts(Sm.pos); }); }); } else if (T2) { const [x, z] = W.till(T2.sill.r.position.x, T2.sill.r.position.z); if (dist({ x, z }, P) < 30) c(x, .3, z, 34, () => { if (!P.go(x, z, 1.1, () => { const [a, b] = W.till(T2.sill.r.position.x, T2.sill.r.position.z); P.seMot([a, b]); T2.pim.hal = 6; if (omSill()) return; sfx.mjau(); say(tur(M.sill.mjau, has('fisk') ? 0 : sillN++ % 2)); })) sfx.no(); }); }
   if (T2 && iStad()) dalTap(c);
   if (T2 && iStad() && T2.paL) { const q = T2.pa.r.position, [x, z] = W.till(q.x, q.z); if (dist({ x, z }, P) < 32) c(x, q.y + 1.2, z, 42, motPappa); }
   if (T2) { const [x, z] = W.till(...W.EKA), [a, b] = W.till(...W.KORG), [e, h] = W.till(...W.BRUNN), [i, j] = W.till(27, 1.8); c(x, .8, z, 60, vidEkan); { const [q, r] = W.till(...W.TORK), i = [...live.values()].find(i => i.type === 'torkfisk'); if (dist({ x: q, z: r }, P) < 26) c(q, 1.1, r, 44, () => i ? act(i) : near2({ x: q, z: r }, 1.3, () => say(has('fisk') || torkad() ? M.platsen.enFiskRacker : torrt() ? M.platsen.fiskTorrt : M.platsen.fisk))); } for (const [m, n] of W.EKOR) { const [q, r] = W.till(m, n); if (dist({ x: q, z: r }, P) < 20) c(q, -1.4, r, 46, () => near2({ x: q, z: r }, 2.2, anTorr)); } { const [q, r] = W.till(W.TOVE[0], -3); if (known(goal('stand'))) c(q, 1.1, r, 54, () => prata(T2.tove)); } c(a, 1, b, 40, () => near2({ x: a, z: b }, 1.7, () => say(M.platsen.eldkorgen))); c(e, 1, h, 40, () => near2({ x: e, z: h }, 1.9, () => say(torrt() ? M.platsen.brunnenTorrt : M.platsen.brunnen))); c(i, 1.6, j, 56, () => { const [u, v] = W.till(25.6, 1.8); P.go(u, v, .5, () => ask(M.fragor.gaHem, () => res(false))); }); }
@@ -1831,11 +1846,12 @@ function steer(dt) {
 
 // ================= Ljus och dygn =================
 const KF = [[0, 0x8fb0ec, 1.7, 0x4a68a4, 0x222c38, 1.7, 0x15243a, 48], [4.6, 0x8fb0ec, 1.4, 0x4c669c, 0x242c34, 1.6, 0x18243a, 40], [5.6, 0xffa070, .9, 0x7a7fa0, 0x2a2824, 1, 0x57606f, 20], [7, 0xffcf92, 3.9, 0x8fa8c8, 0x3e3a26, 1.05, 0x4a5d68, 27], [10, 0xffe3b4, 4.5, 0x9ab4d0, 0x474430, 1.1, 0x4b626c, 40], [15, 0xffe0ac, 4.5, 0x9ab4d0, 0x474430, 1.1, 0x4e6269, 42], [18.5, 0xffb566, 3.9, 0x93a0c0, 0x40382a, 1, 0x5b5a5e, 25], [20.3, 0xff8450, 1.4, 0x6a6f9a, 0x2a2628, .95, 0x453f58, 14], [21.4, 0x8fb0ec, 1, 0x4a6298, 0x222a34, 1.5, 0x18233a, 30], [24, 0x8fb0ec, 1.7, 0x4a68a4, 0x222c38, 1.7, 0x15243a, 48]], ca = new THREE.Color(), cb = new THREE.Color(), mixC = (o, a, b, t) => o.copy(ca.setHex(a)).lerp(cb.setHex(b), t); let nightK = 0; const sd = V(0, 1, 0);
+const SKUGGA = 46 / 2048 * 8, riktaSol = () => { sun.target.position.set(Math.round(look.x / SKUGGA) * SKUGGA, look.y, Math.round(look.z / SKUGGA) * SKUGGA); sun.position.copy(sun.target.position).addScaledVector(sd, 55); }; // solen följer kameran i steg om åtta skuggrutor, så att skuggornas kanter inte flimrar
 function daylight() {
   const far = F?.seg === 1 ? 640 : 130; if (cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); }
   if (iStad() && mode !== 'title') return stadsljus(); const h = S.t; let i = 0; while (KF[i + 1][0] <= h) i++; const a = KF[i], b = KF[i + 1], t = (h - a[0]) / (b[0] - a[0]); mixC(sun.color, a[1], b[1], t); sun.intensity = lerp(a[2], b[2], t); mixC(hemi.color, a[3], b[3], t); mixC(hemi.groundColor, a[4], b[4], t); hemi.intensity = lerp(a[5], b[5], t) * 1.75; mixC(fog.color, a[6], b[6], t); const el = lerp(a[7], b[7], t) * Math.PI / 180, day = h > 5.1 && h < 21.2, az = day ? lerp(-2.5, -5.0, (h - 5.1) / 16.1) : -.9 - Math.PI / 1.4;
-  sd.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); const tx = 46 / 2048, X = Math.round(look.x / tx / 8) * tx * 8, Z = Math.round(look.z / tx / 8) * tx * 8; sun.target.position.set(X, look.y, Z); sun.position.copy(sun.target.position).addScaledVector(sd, 55); nightK = h < 5 || h > 21 ? 1 : h < 6.2 ? smooth(6.2, 5, h) : smooth(19.4, 21, h); setNight(nightK); G.WU.uSun.value.copy(sd); G.WU.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity * .5); G.WU.uSky.value.copy(fog.color).multiplyScalar(1.5); G.WU.uAmb.value = lerp(1, .22, nightK); G.U.uRim.value.copy(hemi.color).multiplyScalar(lerp(.75, .9, nightK));
-  if (F?.seg === 1) { Ba.levaHimmel(Hi, T, nightK, skymK(), F.t / FARD()[1], F.stad ? 1 : -1, cam); Ba.himmelsljus(sun, hemi, fog, Hi, sd); sun.position.copy(sun.target.position).addScaledVector(sd, 55); G.U.uRim.value.copy(hemi.color).multiplyScalar(.8); }
+  sd.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); riktaSol(); nightK = h < 5 || h > 21 ? 1 : h < 6.2 ? smooth(6.2, 5, h) : smooth(19.4, 21, h); setNight(nightK); G.WU.uSun.value.copy(sd); G.WU.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity * .5); G.WU.uSky.value.copy(fog.color).multiplyScalar(1.5); G.WU.uAmb.value = lerp(1, .22, nightK); G.U.uRim.value.copy(hemi.color).multiplyScalar(lerp(.75, .9, nightK));
+  if (F?.seg === 1) { Ba.levaHimmel(Hi, T, nightK, skymK(), F.t / FARD()[1], F.stad ? 1 : -1, cam); Ba.himmelsljus(sun, hemi, fog, Hi, sd); riktaSol(); G.U.uRim.value.copy(hemi.color).multiplyScalar(.8); }
 }
 
 // ================= Gränssnitt =================
@@ -1941,7 +1957,7 @@ const SVAG = 20, HOPP = [ // plats, hur långt Pinne har öppnat (0-2), hur lån
 function hoppa([, [u, v], oppet, jakt]) {
   flSlut(); if (!has('pil')) klar('pil'); if (oppet < 2 && has('forbi')) angra('forbi'); if (has('bla') && jakt < 5) angra('bla'); if (oppet === 2 && !has('forbi')) klar('forbi'); if (jakt > 4) { if (has('svart')) angra('svart'); svBort(); if (!has('bla')) klar('bla'); if (jakt > 5) klar('svart'); } if (!has('pil')) return;
   if (smyg) slutSmyg(); strT = null; if (oppet < 2) { S.gnag = oppet; S.strom = 0; } S.sk = jakt; if (jakt < 3) S.seen = S.seen.filter(n => n !== 'morka'); glom(...JAKTORD); lugnaHjorten(); T2.skog.h.dold = 1;
-  P.stop(); P.act = null; satt = null; Tuss.stop(); Tuss.task = Tuss.lek = null; slappPinne(); if (v < -40) slappSill(); W.berg(stigOppen()); [[P, 0], [Tuss, 1.1]].forEach(([m, d]) => { const [x, z] = W.till(u + d, v + d * .3); m.pos.set(x, heightAt(x, z), z); }); { const [a, b] = W.till(u, v), [c, d] = W.till(u, v - 1); P.a = Tuss.a = Math.atan2(c - a, d - b); }
+  P.stop(); P.act = null; satt = null; Tuss.stop(); Tuss.task = Tuss.lek = null; slappPinne(); if (v < -40) slappSill(); W.berg(stigOppen()); P.stall(W.till(u, v)); Tuss.stall(W.till(u + 1.1, v + .33)); { const [a, b] = W.till(u, v), [c, d] = W.till(u, v - 1); P.a = Tuss.a = Math.atan2(c - a, d - b); }
   const id = oppet < 2 ? 'forbi' : jakt > 5 ? 'ljuset' : jakt > 4 ? 'svart' : 'bla'; if (known(goal(id))) track(id); if (u > 0 && id === 'ljuset') { S.tips.push('gul1'); S.flotte = 0; } sheet(); hud(); save();
 }
 const beror = id => { const u = []; for (const g of GOALS) if ((g.req?.includes(id) || g.after?.includes(id)) && id !== 'brasa' && has(g.id)) for (const q of [...beror(g.id), g]) u.includes(q) || u.push(q); return u; }; // klara uppdrag som vilar på id, ytterst först
@@ -2060,7 +2076,7 @@ function step(dt) {
   if (mode === 'play') { scentStep(dt); sokStep(dt); flingaLetar(dt); } dogStep(dt, t); zzz(t, mode === 'title' || (mode === 'wake' && tT < .4) || slumK > .6, mode === 'title' || (mode === 'wake' && tT < .15) || (mode === 'play' && D.lids.visible && Tuss.idle > 24)); wildStep(dt, t); kotteStep(dt, t); flingaStep(dt, t); hemmaStep(dt, t); langtanStep(dt); stegDt = dt; pilStep(dt); bollStep(dt); stadStep(dt, t); glittra(dt); haxStep(dt, t); lysBild(dt, t); markT -= dt; if (mode === 'play' && !iStad() && (vaxT -= dt) < 0) { vaxT = 4; vax(); }
   ruin.hog.forEach((h, i) => { const on = S.lyft.includes(i); h.k = on ? Math.min(1, h.k + dt * 1.5) : 0; const e = smooth(0, 1, h.k), s = [-1, .55, 1][i]; h.position.set(h.b.x + s * e * .75, h.b.y + Math.sin(e * Math.PI) * .7 - e * .05, h.b.z + e * .1); h.rotation.set(0, e * .7 * s, e * -.5 * s); if (!on && mode === 'play' && has('brasa') && !has('ruin') && Math.random() < dt * 1.6) fxA.emit(HUSP.x + h.b.x + rand(-.5, .5), HUSP.y + rand(.3, .8), HUSP.z + h.b.z + rand(-.2, .3), 0, .4, 0, 1.3, .15, 0xfff0c0, .9); });
   lampor.forEach((l, i) => { l.visible = dist(l.position, P) < 55; l.gl.material.opacity = (.2 + nightK * .55) * (.9 + .1 * Math.sin(t * 2 + i)); });
-  villStep(t); torn.run.forEach((q, i) => q.material.opacity = has('stora') ? .5 : .16 + .14 * Math.sin(t * 1.2 - i)); if (has('stora') && dist(W.TORN, P) < 45) { const k = .85 + Math.sin(t * 9) * .08; torn.fl.forEach((f, i) => { const s = 1 + .2 * Math.sin(t * (7 + i) + i * 2); f.scale.set(1.15 * (2 - s), 2 * s, 1); }); torn.gl.material.opacity = (.35 + nightK * .3) * k; if (Math.random() < dt * 8) fxA.emit(W.TORN.x + rand(-.4, .4), torn.g.position.y + 6.5, W.TORN.z + rand(-.4, .4), rand(-.4, .4), rand(1, 2.5), rand(-.4, .4), 2, .1, 0xffc060, 1, .3); }
+  villStep(t); torn.run.forEach((q, i) => q.material.opacity = has('stora') ? .5 : .16 + .14 * Math.sin(t * 1.2 - i)); if (has('stora') && dist(W.TORN, P) < 45) { const k = .85 + Math.sin(t * 9) * .08; G.fladdra(torn.fl, t, 1.15, 2); torn.gl.material.opacity = (.35 + nightK * .3) * k; if (Math.random() < dt * 8) fxA.emit(W.TORN.x + rand(-.4, .4), torn.g.position.y + 6.5, W.TORN.z + rand(-.4, .4), rand(-.4, .4), rand(1, 2.5), rand(-.4, .4), 2, .1, 0xffc060, 1, .3); }
   if (Tuss.pop < 1) { Tuss.pop = Math.min(1, Tuss.pop + dt * 1.6); D.r.scale.setScalar(1.12 * Math.max(.01, Tuss.pop)); }
   // saker
   if (mode === 'play' && !P.act && Math.hypot(P.x - CHEST[0], P.z - CHEST[1]) < 4.2) unload(); chest.t -= dt; chest.lid.rotation.x += ((chest.t > 0 ? -1.15 : 0) - chest.lid.rotation.x) * Math.min(1, dt * 9);
@@ -2071,7 +2087,7 @@ function step(dt) {
   if (ring.visible) { ring.t -= dt; ring.scale.setScalar(.45 + ring.t * .8); ring.material.opacity = ring.t * 1.4; if (ring.t <= 0) ring.visible = false; }
   for (let i = pops.length; i--;) { const p = pops[i]; p.t += dt * 1.5; const k = Math.min(1, p.t), e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; p.o.scale.set(lerp(.9, 1, e), Math.max(.01, e), lerp(.9, 1, e)); if (k === 1) pops.splice(i, 1); }
   // eld, rök, stämning
-  const lit = has('brasa'), fl = .85 + Math.sin(t * 11) * .08 + Math.sin(t * 23.7) * .07, cd = Math.hypot(P.x, P.z); if (lit) { fire.fl.forEach((f, i) => { const s = 1 + .22 * Math.sin(t * (8 + i) + i * 2); f.scale.set(.62 * (2 - s) * 1.05, 1.2 * s, 1); f.material.rotation = Math.sin(t * 5 + i) * .09; }); fire.gl.material.opacity = (.16 + nightK * .3) * fl; const y = fire.g.position.y; if (Math.random() < dt * 9) fxA.emit(rand(-.2, .2), y + .7, rand(-.2, .2), rand(-.3, .3), rand(1, 2.2), rand(-.3, .3), 1.6, .07, 0xffa040, 1, .3); if (Math.random() < dt * 5) fxN.emit(rand(-.1, .1), y + 1.2, rand(-.1, .1), .25, .9, .1, 3.2, .9, 0x8a8a88, .13, 0, .1); if (cd < 12 && Math.random() < dt * 7) sfx.fire(); } { const T = has('stora') && dist(W.TORN, P) < 32; fireL.position.set(T ? W.TORN.x + 1.4 : 0, T ? torn.g.position.y + 5.2 : heightAt(0, 0) + 1, T ? W.TORN.z + 1.4 : 0); fireL.distance = T ? 26 : 15; fireL.intensity = T ? (30 + nightK * 90) * fl : lit ? (9 + nightK * 34) * fl : 0; const L = !T && lysK > .01 && (!lit || cd > 16), H = !T && !L && dist(KI, P) < 24; if (L) { fireL.color.setHex(0xffe9b0); fireL.position.set(P.x + .5, P.pos.y + 4.6, P.z + .5); fireL.distance = 21; fireL.intensity = (2 + nightK * 40) * lysK; } else if (H) { fireL.color.setHex(0x9dffa0); fireL.position.set(KI.x + .9, KI.y + 1.9, KI.z + .9); fireL.distance = 13; fireL.intensity = (1.5 + nightK * 13) * fl; } else fireL.color.setHex(0xff8b3a); if (iStad() && mode !== 'title') stadsLampa(dt, fl); }
+  const lit = has('brasa'), fl = .85 + Math.sin(t * 11) * .08 + Math.sin(t * 23.7) * .07, cd = Math.hypot(P.x, P.z); if (lit) { G.fladdra(fire.fl, t, .65, 1.2); fire.gl.material.opacity = (.16 + nightK * .3) * fl; const y = fire.g.position.y; if (Math.random() < dt * 9) fxA.emit(rand(-.2, .2), y + .7, rand(-.2, .2), rand(-.3, .3), rand(1, 2.2), rand(-.3, .3), 1.6, .07, 0xffa040, 1, .3); if (Math.random() < dt * 5) fxN.emit(rand(-.1, .1), y + 1.2, rand(-.1, .1), .25, .9, .1, 3.2, .9, 0x8a8a88, .13, 0, .1); if (cd < 12 && Math.random() < dt * 7) sfx.fire(); } { const T = has('stora') && dist(W.TORN, P) < 32; fireL.position.set(T ? W.TORN.x + 1.4 : 0, T ? torn.g.position.y + 5.2 : heightAt(0, 0) + 1, T ? W.TORN.z + 1.4 : 0); fireL.distance = T ? 26 : 15; fireL.intensity = T ? (30 + nightK * 90) * fl : lit ? (9 + nightK * 34) * fl : 0; const L = !T && lysK > .01 && (!lit || cd > 16), H = !T && !L && dist(KI, P) < 24; if (L) { fireL.color.setHex(0xffe9b0); fireL.position.set(P.x + .5, P.pos.y + 4.6, P.z + .5); fireL.distance = 21; fireL.intensity = (2 + nightK * 40) * lysK; } else if (H) { fireL.color.setHex(0x9dffa0); fireL.position.set(KI.x + .9, KI.y + 1.9, KI.z + .9); fireL.distance = 13; fireL.intensity = (1.5 + nightK * 13) * fl; } else fireL.color.setHex(0xff8b3a); if (iStad() && mode !== 'title') stadsLampa(dt, fl); }
   if (has('skorsten') && has('brasa') && Math.random() < dt * 5) { const s = cab.part.smoke; fxN.emit(HUSP.x + s.x + rand(-.1, .1), HUSP.y + s.y, HUSP.z + s.z, .3, .8, .1, 4.5, 1.2, 0xb0b0ac, .22, .02, .1); } if (has('flojel')) cab.part.vane.rotation.y = Math.sin(t * .5) * .9 + .6; cab.part.glas.forEach(g => g.material.opacity = .12 + nightK * .5); cab.part.gm.color.setHex(0xffb54d).multiplyScalar(.55 + nightK * 1.1); lant.gl.forEach((g, i) => g.material.opacity = (.22 + nightK * .55) * (.9 + .1 * Math.sin(t * 2 + i))); rGlow.forEach((g, i) => g.material.opacity = .25 + .25 * Math.sin(t * 1.3 + i));
   if (!iStad() && Math.random() < dt * (nightK > .4 ? 9 : 5)) { const x = look.x + rand(-9, 9), z = look.z + rand(-9, 9), y = heightAt(x, z); nightK > .4 ? fxA.emit(x, y + rand(.4, 1.8), z, rand(-.5, .5), rand(-.1, .3), rand(-.5, .5), 3.5, .15, 0xc8ff70, .95, 0, 0) : fxA.emit(x, y + rand(.5, 3), z, rand(.1, .5), rand(-.1, .1), rand(0, .3), 4, .055, 0xffe9b8, .55, 0, 0); }
   batStep(dt, t); ballongStep(dt, t); fxA.step(dt); fxN.step(dt); camera(dt); { const p = Kotte?.kl && Kotte.task?.ph !== 'av' ? Kotte.kl.p : null; if (p) { titt.x = p.x; titt.y = p.y; titt.z = p.z; } titt.k += ((p ? 1 : 0) - titt.k) * Math.min(1, dt * 7); } daylight(); G.U.uPl.value.copy(P.pos); G.U.uCen.value.set(look.x - Math.sin(yaw) * 5 * intro.k, look.z - Math.cos(yaw) * 5 * intro.k); pointers(); G.U.uPV.value.set(...(mode === 'title' ? [hamC.x, hamC.y + .8, hamC.z] : [P.x, P.pos.y + .7, P.z])).applyMatrix4(cam.matrixWorldInverse); tmp.set(titt.x, titt.y, titt.z).applyMatrix4(cam.matrixWorldInverse); G.U.uKV.value.set(tmp.x, tmp.y, tmp.z, titt.k);

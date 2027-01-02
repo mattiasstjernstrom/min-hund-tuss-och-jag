@@ -75,24 +75,23 @@ function near(pts, x, z, ys) {
     if (d < b) { b = d; if (ys) y = lerp(ys[i], ys[i + 1], t); }
   } return [Math.sqrt(b), y];
 }
+const narmast = (x, z) => { let b = 99, y = 0; for (const s of STREAMS) { const [d, h] = near(s.p, x, z, s.y); if (d < b) { b = d; y = h; } } return [b, y]; }; // avståndet till närmaste bäck, och hur högt dess vatten ligger
+const lakeD = (l, x, z) => { const a = Math.atan2(z - l.z, x - l.x); return Math.hypot(x - l.x, z - l.z) - l.r * (1 + .16 * Math.sin(a * 2 + l.x) + .09 * Math.sin(a * 3 + l.z)); }; // meter till sjöns strand, under noll i vattnet
+const strand = (l, d, h) => d < 0 ? l.y - Math.min(2.4, -d * .3) + .02 : lerp(lerp(l.y, l.y + .3, smooth(0, 1.5, d)), h, smooth(1, 13, d)), fara = (by, best) => lerp(by - .42, by + .22, smooth(.5, 2.1, best)); // marken runt en sjö, och i en bäck
 export const H = new Float32Array(N * N), dWater = new Float32Array(N * N), dPath = new Float32Array(N * N), wLevel = new Float32Array(N * N).fill(-99);
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x = i * CELL - HALF, z = j * CELL - HALF, k = j * N + i;
   let h = base(x, z), dw = 99, lvl = -99;
-  let best = 99, by = 0;
-  for (const s of STREAMS) { const [d, y] = near(s.p, x, z, s.y); if (d < best) { best = d; by = y; } }
+  const [best, by] = narmast(x, z);
   if (best < 11) {
     h = lerp(by + .22, h, smooth(1.6, 11, best));
-    if (best < 2.1) { h = Math.min(h, lerp(by - .42, by + .22, smooth(.5, 2.1, best))); if (best < 1.6) lvl = by; }
+    if (best < 2.1) { h = Math.min(h, fara(by, best)); if (best < 1.6) lvl = by; }
     dw = best - 1.5;
   }
   for (const l of LAKES) {
-    const a = Math.atan2(z - l.z, x - l.x), r = l.r * (1 + .16 * Math.sin(a * 2 + l.x) + .09 * Math.sin(a * 3 + l.z)), d = Math.hypot(x - l.x, z - l.z) - r;
-    if (d < 13) {
-      const shore = l.y + .3, stream = best < 2.1 && d > -1;
-      if (!stream || d < 0) h = d < 0 ? l.y - Math.min(2.4, -d * .3) + .02 : lerp(lerp(l.y, shore, smooth(0, 1.5, d)), h, smooth(1, 13, d));
-      dw = Math.min(dw, d); if (d < .5) lvl = l.y;
-    }
+    const d = lakeD(l, x, z); if (d >= 13) continue;
+    if (best >= 2.1 || d < 0) h = strand(l, d, h);
+    dw = Math.min(dw, d); if (d < .5) lvl = l.y;
   }
   let dp = 99; for (const p of PATHS) dp = Math.min(dp, near(p, x, z)[0]);
   if (dp < 3 && dw > 2) h -= .1 * (1 - smooth(.6, 2.4, dp));
@@ -108,10 +107,12 @@ export const STAD = { x: 400, z: 0 }, iStad = x => x > 200, Q2 = Math.SQRT1_2;
 export const till = (u, v) => [STAD.x + (u + v) * Q2, (v - u) * Q2], fran = (x, z) => [(x - STAD.x - z) * Q2, (x - STAD.x + z) * Q2];
 export const TRAPPA = [21, -18]; // stentrapporna ner i kanalen
 // allt man kan gå på: [u0, u1, v0, v1, smal]. Nya gator läggs bara till här. smal: en gång som får sticka in i ytorna den binder ihop
-export const YTOR = [[-27, 27, -4.7, 7], [4, 7.4, -21, -4.7, 1], [-13, 7.4, -27.5, -17.5], [-27, 27, 8.3, 14.4], ...TRAPPA.map(u => [u - 1.5, u + 1.5, 6.2, 9.4, 1])]; // gatan, gränden, bakgården, kanalen, trapporna
+const YTOR = [[-27, 27, -4.7, 7], [4, 7.4, -21, -4.7, 1], [-13, 7.4, -27.5, -17.5], [-27, 27, 8.3, 14.4], ...TRAPPA.map(u => [u - 1.5, u + 1.5, 6.2, 9.4, 1])]; // gatan, gränden, bakgården, kanalen, trapporna
 // Uppför kanalen: en krökt fåra i dalen utanför staden, upp till bävrarnas damm. s går från 0 vid staden till 1 vid dammen
-const FP = [[-22, 11.35], [-31, 11.4], [-38, 11.7], [-45, 10.6], [-51, 7.4], [-55.5, 2.4], [-58.6, -3.6], [-60.4, -10], [-61, -16]], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
-export const FARA = []; for (let i = 0; i < FP.length - 1; i++) for (let k = 0; k < 6; k++) { const g = j => FP[clamp(i + j, 0, FP.length - 1)]; FARA.push([0, 1].map(n => cr(g(-1)[n], g(0)[n], g(1)[n], g(2)[n], k / 6))); } FARA.push(FP.at(-1));
+const FP = [[-22, 11.35], [-31, 11.4], [-38, 11.7], [-45, 10.6], [-51, 7.4], [-55.5, 2.4], [-58.6, -3.6], [-60.4, -10], [-61, -16]];
+// en mjuk linje genom punkterna i P, med n punkter på varje bit
+export const mjuk = (P, n) => { const l = [], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3); for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < n; k++) { const g = j => P[clamp(i + j, 0, P.length - 1)]; l.push([0, 1].map(q => cr(g(-1)[q], g(0)[q], g(1)[q], g(2)[q], k / n))); } l.push(P.at(-1).slice(0, 2)); return l; };
+export const FARA = mjuk(FP, 6);
 export const FB = 2.6, PLAN = [-61, -16, 4.6], DAMM = { u: -61, v: -21.7, y: .5, b: 6.8 }, TJARN = { u: -61.5, v: -32, a: 13.5, b: 11 };
 // Förbi dammen: stigen uppför backen, med staden nedanför till höger, över bäcken och fram till den mörka skogen. [u, v, höjd]
 export const STIG = [[-56.9, -15.5, -.85], [-55.5, -15.8, .05], [-53.8, -16.2, .3], [-51, -17.6, .7], [-48.4, -20.6, 1.4], [-46.6, -24.6, 2.15], [-45.8, -29, 2.55], [-45.6, -34, 2.6], [-46, -39, 2.6], [-47.4, -43.3, 2.6], [-50.6, -48.3, 2.7], [-53.6, -52.6, 2.9], [-56.6, -57.4, 3.1], [-58.4, -63, 3.2], [-59, -69, 3.2]];
@@ -128,16 +129,17 @@ export const SB = 1.75, TERR = [-44.7, -31.6, 2.9], BACK = [[-37.5, -53.5, 2.5],
 export const SNAR = [-54.3, -16], FALLT = { a: [-47.72, -43.8], b: [-51.05, -49], tr: [-45.95, -44.55], r: 1.2 }, broY = k => 2.76 + .3 * Math.sin(clamp(k) * Math.PI); // snåret som spärrar, bron från a till b, och björken den byggs av
 const SPY = STIG.map(p => p[2]), BKY = BACK.map(p => p[2]); export const dStig = (u, v) => near(STIG, u, v)[0], dBack = (u, v) => near(BACK, u, v), murU = v => -42.7 - 1.7 * smooth(-27, -20, v) - .9 * smooth(-38, -43, v);
 // hur långt man kommer: 0 snåret ligger i vägen, 1 fram till bäcken, 2 till brynet, 3 in i mörka skogen. SEG: [u, v, u, v, radie]
-const SEGL = [[], [], []]; for (let i = 0; i < STIG.length - 1; i++) { const [a, b] = STIG[i], [c, d] = STIG[i + 1]; if (i === 9) SEGL[2].push([a, b, c, d, 1.2]); else if (i < 9) { SEGL[1].push([a, b, c, d, SB]); SEGL[2].push([a, b, c, d, SB]); } else SEGL[2].push([a, b, c, d, SB]); } for (const l of SEGL.slice(1)) l.push([TERR[0], TERR[1], TERR[0], TERR[1] - .01, TERR[2]]);
-const SKS = [...SKST.slice(1).map((p, i) => [SKST[i][0], SKST[i][1], p[0], p[1], 1.6]), ...SKG.map(([u, v, r]) => [u, v, u, v - .01, r])], SKY = SKST.map(p => p[2]); SEGL.push([...SEGL[2], ...SKS]); // 3: in i skogen
+const kedja = (l, r) => l.slice(1).map((p, i) => [l[i][0], l[i][1], p[0], p[1], r]), rund = ([u, v, r]) => [u, v, u, v - .01, r]; // en stig av punkter och en rund glänta, som sträckor
+const utanfor = (l, u, v) => { let m = 99; for (const [a, b, c, d, r] of l) { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y)); m = Math.min(m, Math.hypot(u - a - x * k, v - b - y * k) - r); } return m; }; // meter utanför närmaste sträcka, under noll inne på den
+const BP = 9, ST = kedja(STIG, SB); ST[BP][4] = 1.2; const SEGL = [[], [...ST.slice(0, BP), rund(TERR)], [...ST, rund(TERR)]]; // BP: biten där bron ligger, lite smalare
+const SKS = [...kedja(SKST, 1.6), ...SKG.map(rund)], SKY = SKST.map(p => p[2]); SEGL.push([...SEGL[2], ...SKS]); // 3: in i skogen
 // den svarta tjärnen som delar stigen. dKarr: meter till stranden, under noll i vattnet
 export const KARR = { u: 13.4, v: -122.9, a: 3.9, b: 7.6, y: 3.84 }, dKarr = (u, v) => { const x = (u - KARR.u) / KARR.a, y = (v - KARR.v) / KARR.b, r = Math.hypot(x, y), a = Math.atan2(y, x); return (r - 1 - .05 * Math.sin(a * 3 + 1) - .035 * Math.sin(a * 5)) * KARR.a; };
 // flotten: a och b är stränderna där man kliver på, A och B var flotten ligger vid dem, d riktningen från a till b
 export const FLOT = (() => { const p = SVST[10], q = SVST[12], L = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], vid = s => [p[0] + d[0] * s, p[1] + d[1] * s]; let i = 0, j = L; while (dKarr(...vid(i)) > 0) i += .02; while (dKarr(...vid(j)) > 0) j -= .02; return { d, a: vid(i - 1.35), b: vid(j + 1.35), A: vid(i + 1.2), B: vid(j - 1.2), L: j - i - 2.4 }; })();
-const SVS = [...SVST.slice(1).map((p, i) => [SVST[i][0], SVST[i][1], p[0], p[1], 1.6]), ...[SVG, ALVG].map(([u, v, r]) => [u, v, u, v - .01, r])], SVY = SVST.map(p => p[2]); SEGL.push([...SEGL[3], ...SVS.slice(0, SVN)], [...SEGL[3], ...SVS.slice(0, SVM), SVS.at(-2)], [...SEGL[3], ...SVS.slice(0, SVM + 2), SVS.at(-2), [SVST[10][0], SVST[10][1], ...FLOT.a, 1.6], [...FLOT.b, SVST[12][0], SVST[12][1], 1.6], ...SVS.slice(12, 14), SVS.at(-1)]); // 4: in i mörkret, 5: till blommorna, 6: till Alvas lykta
-export const dSvart = (u, v) => { let m = 99; for (const [a, b, c, d, r] of SVS) { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y)); m = Math.min(m, Math.hypot(u - a - x * k, v - b - y * k) - r); } return m; };
-export const dSkog = (u, v) => { let m = 99; for (const [a, b, c, d, r] of SKS) { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y)); m = Math.min(m, Math.hypot(u - a - x * k, v - b - y * k) - r); } return m; };
-let bergN = 0; const dSeg = (u, v) => { let m = 99; for (const [a, b, c, d, r] of SEGL[bergN]) { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y)); m = Math.min(m, Math.hypot(u - a - x * k, v - b - y * k) - r); } return Math.max(m, .5 - Math.hypot(u - FALLT.tr[0], v - FALLT.tr[1]), v < -19 && v > -46 ? u - murU(v) + .15 : -99); }; // aldrig över muren mot staden
+const SVS = [...kedja(SVST, 1.6), ...[SVG, ALVG].map(rund)], SVY = SVST.map(p => p[2]); SEGL.push([...SEGL[3], ...SVS.slice(0, SVN)], [...SEGL[3], ...SVS.slice(0, SVM), SVS.at(-2)], [...SEGL[3], ...SVS.slice(0, SVM + 2), SVS.at(-2), [SVST[10][0], SVST[10][1], ...FLOT.a, 1.6], [...FLOT.b, SVST[12][0], SVST[12][1], 1.6], ...SVS.slice(12, 14), SVS.at(-1)]); // 4: in i mörkret, 5: till blommorna, 6: till Alvas lykta
+export const dSvart = (u, v) => utanfor(SVS, u, v), dSkog = (u, v) => utanfor(SKS, u, v);
+let bergN = 0; const dSeg = (u, v) => Math.max(utanfor(SEGL[bergN], u, v), .5 - Math.hypot(u - FALLT.tr[0], v - FALLT.tr[1]), v < -19 && v > -46 ? u - murU(v) + .15 : -99); // aldrig över muren mot staden
 const paStock = (u, v) => { const [a, b] = FALLT.a, x = FALLT.b[0] - a, y = FALLT.b[1] - b, k = ((u - a) * x + (v - b) * y) / (x * x + y * y); return k > 0 && k < 1 && Math.hypot(u - a - x * k, v - b - y * k) < FALLT.r + .2 ? k : 0; };
 // Alvas stjärnor längs vägen: [u, v] där stjärnan sitter, höjd över marken, och var man ställer sig
 export const STJ = [{ u: -33.6, v: 7.86, h: 1.15, vid: [-33.6, 9.5] }, { u: -47.6, v: 7.75, h: .95, vid: [-47.2, 9.2], lov: 1 }, { u: -60.35, v: -1.1, h: .62, vid: [-59.5, -.2] }, { u: -57.3, v: -17.6, h: 1.75, vid: [-57.9, -16.6] }];
@@ -180,7 +182,7 @@ export const pathDist = (x, z) => iStad(x) ? 99 : samp(dPath, x, z);
 const FL = FARA.map(() => 0); for (let i = FARA.length - 2; i >= 0; i--) FL[i] = FL[i + 1] + Math.hypot(FARA[i][0] - FARA[i + 1][0], FARA[i][1] - FARA[i + 1][1]);
 export const LANGD = FL[0], SLUT = LANGD + 80, vag = (u, v) => u > -22 ? LANGD + u + 22 : near(FARA, u, v, FL)[1], niva = (u, v) => (u > -22 ? -2.05 : lerp(-2.05, -1, near(FARA, u, v, FS)[1])) + .37;
 let hojd = 0; export const hoj = h => { hojd = h; }, stigit = u => hojd * smooth(-36, -24, u); // vattnet stiger lite när ekan ska i
-let flod = -99; export const svamma = f => { flod = f; }, flodL = () => flod;
+let flod = -99; export const svamma = f => { flod = f; };
 // punkten l meter nedströms från dammen
 export const langs = l => { if (l > LANGD) return [l - LANGD - 22, 11.35]; let i = FARA.length - 1; while (i > 0 && FL[i - 1] < l) i--; if (!i) return FARA[0]; const k = clamp((l - FL[i]) / (FL[i - 1] - FL[i])); return [lerp(FARA[i][0], FARA[i - 1][0], k), lerp(FARA[i][1], FARA[i - 1][1], k)]; };
 const stadsvatten = (u, v) => { if (flod < 0 || (u > -36 ? v < 7.7 : dUt(u, v) > 2)) return -99; const k = flod - vag(u, v); return k < 0 ? -99 : niva(u, v) + stigit(u) - .34 * (1 - smooth(0, 14, k)); };
@@ -190,7 +192,7 @@ export const depthAt = (x, z) => Math.max(0, waterAt(x, z) - heightAt(x, z));
 export const slopeAt = (x, z) => Math.hypot(heightAt(x + .7, z) - heightAt(x - .7, z), heightAt(x, z + .7) - heightAt(x, z - .7)) / 1.4;
 export const forest = (x, z) => smooth(.44, .6, fbm(x * .035 + 3, z * .035 + 8, 3) + smooth(85, 108, Math.max(Math.abs(x), Math.abs(z))) * .3);
 export const meadow = (x, z) => smooth(.42, .62, fbm(x * .07 + 90, z * .07 + 31, 3)) * (1 - forest(x, z) * .7);
-export const birchy = (x, z) => smooth(26, 14, Math.hypot(x - 40, z - 52)) + smooth(.6, .7, fbm(x * .05 + 60, z * .05 + 77, 2));
+const birchy = (x, z) => smooth(26, 14, Math.hypot(x - 40, z - 52)) + smooth(.6, .7, fbm(x * .05 + 60, z * .05 + 77, 2));
 
 // ---------- Placering ----------
 const solid = []; // {x,z,r}
@@ -200,7 +202,7 @@ const free = (x, z, r) => { for (const s of solid) if (Math.hypot(s.x - x, s.z -
 setSeed(20);
 const T = (l, x, z, s, r) => { const o = { x, z, y: heightAt(x, z), s, a: rnd() * 6.283, c: rnd() }; props[l].push(o); if (r) solid.push({ x, z, r }); return o; };
 // hängmattans två träd längs skärmens bredd
-export const HAM = [-1, 1].map(k => [CAMP.hammock[0] + k * 1.75, CAMP.hammock[1] - k * 1.75]);
+const HAM = [-1, 1].map(k => [CAMP.hammock[0] + k * 1.75, CAMP.hammock[1] - k * 1.75]);
 HAM.forEach(([x, z]) => T('birch', x, z, 1.05, .3));
 for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; T('menhir', RINGEN.x + Math.cos(a) * 6.5, RINGEN.z + Math.sin(a) * 6.5, .8 + rnd() * .5, .5); }
 for (let i = 0; i < 7000; i++) {
@@ -275,13 +277,12 @@ solid.push({ x: TORN.x, z: TORN.z, r: 1.55 }, { x: BO.x, z: BO.z, r: .5 }, { x: 
 // ---------- Bäckarnas väg ner till sjöarna ----------
 // Marken sjunker mot sjöarna, så bäcken och dess stränder får sjunka i samma takt. Görs efter placeringen så att alla saker behåller sina platser och nummer.
 const FALL = [12, 13, 8]; // meter från stranden där forsen börjar
-const lakeD = (l, x, z) => { const a = Math.atan2(z - l.z, x - l.x); return Math.hypot(x - l.x, z - l.z) - l.r * (1 + .16 * Math.sin(a * 2 + l.x) + .09 * Math.sin(a * 3 + l.z)); };
 for (const s of STREAMS) { let w = 99; s.y = s.y.map((y, i) => { LAKES.forEach((l, k) => { y = lerp(l.y, y, smooth(1, FALL[k], lakeD(l, ...s.p[i]))); }); return w = Math.min(w, y); }); }
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x = i * CELL - HALF, z = j * CELL - HALF, k = j * N + i, L = LAKES.map(l => [l, lakeD(l, x, z)]).find(q => q[1] < 26); if (!L) continue;
-  let best = 99, by = 0; for (const s of STREAMS) { const [d, y] = near(s.p, x, z, s.y); if (d < best) { best = d; by = y; } } if (best >= 11) continue;
-  const [l, d] = L; let h = base(x, z); if (d < 13) h = d < 0 ? l.y - Math.min(2.4, -d * .3) + .02 : lerp(lerp(l.y, l.y + .3, smooth(0, 1.5, d)), h, smooth(1, 13, d));
-  if (d >= 0) h = lerp(by + .22, h, Math.max(smooth(1.6, 11, best), smooth(1.5, 0, d))); if (best < 2.1) h = Math.min(h, lerp(by - .42, by + .22, smooth(.5, 2.1, best)));
+  const [best, by] = narmast(x, z); if (best >= 11) continue;
+  const [l, d] = L; let h = base(x, z); if (d < 13) h = strand(l, d, h);
+  if (d >= 0) h = lerp(by + .22, h, Math.max(smooth(1.6, 11, best), smooth(1.5, 0, d))); if (best < 2.1) h = Math.min(h, fara(by, best));
   if (dPath[k] < 3 && dWater[k] > 2) h -= .1 * (1 - smooth(.6, 2.4, dPath[k])); H[k] = h; wLevel[k] = d < .5 ? l.y : best < 1.6 ? by : -99;
 }
 for (const k in props) if (k !== 'lily') for (const o of props[k]) o.y = heightAt(o.x, o.z); for (const o of items) o.y = heightAt(o.x, o.z);
@@ -292,18 +293,19 @@ const zon = x => { const s = iStad(x); block = BL[+s]; ox = s ? STAD.x : 0; }, i
 const ix = v => clamp(Math.floor(v + HALF), 0, G - 1);
 const mark = (x, z, r) => { zon(x); for (let j = ix(z - r); j <= ix(z + r); j++) for (let i = iu(x - r); i <= iu(x + r); i++) if (Math.hypot(i + .5 - HALF + ox - x, j + .5 - HALF - z) < r) block[j * G + i] = 1; };
 for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF, z = j + .5 - HALF; if (Math.max(Math.abs(x), Math.abs(z)) > 101 || depthAt(x, z) > .62 || slopeAt(x, z) > 1.35) block[j * G + i] = 1; }
-for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) if (!inne(...fran(i + .5 - HALF + STAD.x, j + .5 - HALF), .38)) BL[1][j * G + i] = 1;
-solid.forEach(s => mark(s.x, s.z, s.r + .35));
 const hashG = new Map(), hk = (x, z) => (Math.floor(x / 4) + 50) * 200 + Math.floor(z / 4) + 50;
 const addSolid = s => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = hk(s.x + a * 4, s.z + b * 4); (hashG.get(k) || hashG.set(k, []).get(k)).push(s); } };
 solid.forEach(addSolid);
+const taBort = f => { for (const l of hashG.values()) for (let i = l.length; i--;) if (f(l[i])) l.splice(i, 1); }, tackt = (x, z) => !!hashG.get(hk(x, z))?.some(s => Math.hypot(x - s.x, z - s.z) < s.r + .35); // står det något på rutan?
+const stadsrutor = f => { for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF + STAD.x, z = j + .5 - HALF; f(j * G + i, x, z, ...fran(x, z)); } };
+stadsrutor((k, x, z, u, v) => { if (!inne(u, v, .38)) BL[1][k] = 1; }); solid.forEach(s => mark(s.x, s.z, s.r + .35));
 export const addRect = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + .01; x += .5) for (let z = z0; z <= z1 + .01; z += .5) { addSolid({ x, z, r: .4 }); mark(x, z, .8); } };
 export const addCircle = (x, z, r) => { addSolid({ x, z, r }); mark(x, z, r + .35); };
-export const removeSolid = (x, z) => { for (const l of hashG.values()) for (let i = l.length; i--;) if (l[i].x === x && l[i].z === z) l.splice(i, 1); zon(x); for (let j = ix(z - 1); j <= ix(z + 1); j++) for (let i = iu(x - 1); i <= iu(x + 1); i++) { const a = i + .5 - HALF + ox, b = j + .5 - HALF; if (depthAt(a, b) < .6 && !(ox && hashG.get(hk(x, z))?.some(s => Math.hypot(a - s.x, b - s.z) < s.r + .35))) block[j * G + i] = 0; } };
+export const removeSolid = (x, z) => { taBort(s => s.x === x && s.z === z); zon(x); for (let j = ix(z - 1); j <= ix(z + 1); j++) for (let i = iu(x - 1); i <= iu(x + 1); i++) { const a = i + .5 - HALF + ox, b = j + .5 - HALF; if (depthAt(a, b) < .6 && !(ox && tackt(a, b))) block[j * G + i] = 0; } };
 // trädkojan i Björkdungen. vidKojan: från kojans egna mått (a åt höger, b mot kameran) till världen. kojan: stolparna och stegen går att gå in i först när golvet är byggt
 export const vidKojan = (a, b) => [KOJA.x + (a + b) * Math.SQRT1_2, KOJA.z + (b - a) * Math.SQRT1_2];
 const KS = [...[-2.4, -1.6, -.8, 0, .6].flatMap(a => [-1.95, -1.15, -.35].map(b => [a, b, .5])), [-1.24, .75, .34]].map(([a, b, r]) => { const [x, z] = vidKojan(a, b); return { x, z, r }; }), KR = []; let kojaPa = false;
-export const kojan = on => { if (on === kojaPa) return; kojaPa = on; if (on) { const f = BL[0].slice(); for (const s of KS) { addSolid(s); mark(s.x, s.z, s.r + .35); } BL[0].forEach((v, i) => { if (v && !f[i]) KR.push(i); }); } else { for (const l of hashG.values()) for (let i = l.length; i--;) if (KS.includes(l[i])) l.splice(i, 1); for (const i of KR.splice(0)) BL[0][i] = 0; } };
+export const kojan = on => { if (on === kojaPa) return; kojaPa = on; if (on) { const f = BL[0].slice(); for (const s of KS) { addSolid(s); mark(s.x, s.z, s.r + .35); } BL[0].forEach((v, i) => { if (v && !f[i]) KR.push(i); }); } else { taBort(s => KS.includes(s)); for (const i of KR.splice(0)) BL[0][i] = 0; } };
 export const blocked = (x, z) => { zon(x); return block[ix(z) * G + iu(x)] === 1; };
 { const c = (u, v, r) => addCircle(...till(u, v), r); for (const [, u] of [...STAND, ['tove', TOVE[0]]]) for (let i = -3; i < 4; i++) { c(u + i * .42, -3.2, .3); c(u + i * .42, -4.1, .4); if (!i) c(u + SIDA[0], SIDA[1], .32); } for (const [u, v] of [...LYKTOR, ...SLACKTA]) c(u, v, .14); for (const [u, v, k, s = .6] of BRATE) c(u, v, k === 'l' ? s * .6 : .32); c(...KORG, .55); { const [u, v, a, b] = BANK; for (const k of [-.6, 0, .6]) c(u - a * .3 - b * k, v - b * .3 + a * k, .16); for (const k of [-.84, .84]) c(u - b * k, v + a * k, .1); } c(...BRUNN, 1.05); c(...FRANS, .35); for (const i of [-.7, 0, .7]) c(VAGN[0] + i, VAGN[1], .65); for (let i = -2; i < 3; i++) c(EKA[0] + i * .52, EKA[1] + i * .3, .62); for (const u of [-6.4, -1]) c(u, -26.8, .12); for (const k of [-.95, .95]) c(TORK[0] + k, TORK[1], .14);
   for (const [u, v, r] of DSTEN) c(u, v, r); for (const [u, v] of BAVER) c(u, v, .36); c(...TORRT, .2);
@@ -311,12 +313,12 @@ export const blocked = (x, z) => { zon(x); return block[ix(z) * G + iu(x)] === 1
   for (const [u, v, r] of EKOR) for (let i = -2; i < 3; i++) c(u + Math.sin(r) * i * .55, v + Math.cos(r) * i * .55, .55); }
 // spärra eller öppna bryggan. När den är öppen går man ovanpå, och kanalen under den stängs
 const BROS = [[...LADOR[0], ...[BRYGGA[1], BRYGGA[2]].flatMap(v => [-1.15, 1.15].map(k => [BRYGGA[0] + k, v, .11]))], LADOR[1]].map(l => l.map(([u, v, r]) => { const [x, z] = till(u, v); return { x, z, r }; }));
-export const bryggan = (on, tvinga) => { if (on === bro && !tvinga) return; bro = on; for (const l of hashG.values()) for (let i = l.length; i--;) if (BROS[+!on].includes(l[i])) l.splice(i, 1); BROS[+on].forEach(addSolid);
-  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF + STAD.x, z = j + .5 - HALF, [u, v] = fran(x, z); if (u > -17 && u < -9 && v > 5 && v < 13) BL[1][j * G + i] = +(!inne(u, v, .38) || !!hashG.get(hk(x, z))?.some(s => Math.hypot(x - s.x, z - s.z) < s.r + .35)); } }; bryggan(false, 1);
+export const bryggan = (on, tvinga) => { if (on === bro && !tvinga) return; bro = on; taBort(s => BROS[+!on].includes(s)); BROS[+on].forEach(addSolid);
+  stadsrutor((k, x, z, u, v) => { if (u > -17 && u < -9 && v > 5 && v < 13) BL[1][k] = +(!inne(u, v, .38) || tackt(x, z)); }); }; bryggan(false, 1);
 // stäng eller öppna vägen uppför kanalen
-const KORR = []; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) if (!BL[1][j * G + i] && fran(i + .5 - HALF + STAD.x, j + .5 - HALF)[0] < -26.6) KORR.push(j * G + i);
+const KORR = []; stadsrutor((k, x, z, u) => { if (!BL[1][k] && u < -26.6) KORR.push(k); });
 export const oppna = on => { if (on === upp) return; upp = on; for (const k of KORR) BL[1][k] = on ? 0 : 1; berg(bergN, 1); };
-export const berg = (n, tvinga) => { if (n === bergN && !tvinga) return; bergN = n; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF + STAD.x, z = j + .5 - HALF, [u, v] = fran(x, z); if (v < -12 && u < -38 || v < -62) BL[1][j * G + i] = +(!upp || !inne(u, v, .38) || !!hashG.get(hk(x, z))?.some(s => Math.hypot(x - s.x, z - s.z) < s.r + .35)); } }, bergat = () => bergN; for (const [u, v, r] of [[...SVAMP, .3], ...RING.map(p => [...p, .14])]) addCircle(...till(u, v), r); oppna(false);
+export const berg = (n, tvinga) => { if (n === bergN && !tvinga) return; bergN = n; stadsrutor((k, x, z, u, v) => { if (v < -12 && u < -38 || v < -62) BL[1][k] = +(!upp || !inne(u, v, .38) || tackt(x, z)); }); }, bergat = () => bergN; for (const [u, v, r] of [[...SVAMP, .3], ...RING.map(p => [...p, .14])]) addCircle(...till(u, v), r); oppna(false);
 // närmaste punkt innanför fårans kant, så att man glider längs krökarna
 function kant(u, v) {
   let b = 1e9, q = null; const t = (x, y, r) => { const d = Math.hypot(u - x, v - y), o = d - r; if (o < b) { b = o; q = [x, y, r, d]; } }; t(...PLAN); if (bergN && v < -12) for (const [a, c, e, f, r] of SEGL[bergN]) { const dx = e - a, dy = f - c, k = clamp(((u - a) * dx + (v - c) * dy) / (dx * dx + dy * dy)); t(a + dx * k, c + dy * k, r); }

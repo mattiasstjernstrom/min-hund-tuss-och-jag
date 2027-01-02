@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
 import { eka, folk, FOLK } from './stad.js';
-const { build, at, S, Cy, B, node, warp } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow } = G, TRA = [0x4a3322, 0x9a7450];
+const { build, at, S, Cy, B, node, warp, JARN } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow } = G, TRA = [0x4a3322, 0x9a7450];
 
 // plats ombord: [åt sidan, höjd, framåt]
 export const PLATS = { jag: [0, .1, .42], tuss: [0, .81, 1.42], kotte: [.42, .73, .4], pappa: [0, .16, -1.3], flinga: [0, 2.32, 2.34] }, SANK = .25;
@@ -12,7 +12,7 @@ export function bat(T) {
   // durk ovanför vattenytan, två tofter och en stolpe i fören med Alvas lykta
   const d = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const k = i < 21 ? 1 : -1, t = (i < 21 ? i / 20 : (40 - i) / 20) * 2 - 1; d[i ? 'lineTo' : 'moveTo'](k * .7 * (1 - Math.abs(t) ** 3), t * 1.78); }
   const l = [[new THREE.ShapeGeometry(d), 0x5a4028, 0x7a5a3c, at(0, .325, 0, 1, 1, 1, -1.5708)], ...[-.4, -.13, .14, .41].map(x => [B(.012, .004, 2.7), 0x3a2818, 0x3a2818, at(x, .328, 0)]), [B(1.5, .07, .36), ...TRA, at(0, .69, .42)], [B(1.1, .07, .42), ...TRA, at(0, .66, -1.38)], [B(.5, .24, .34), 0x6a4a2c, 0xb48a58, at(.3, .45, -.55)], [B(.52, .04, .36), 0x4a3322, 0x8a6442, at(.3, .58, -.55)],
-    [Cy(.035, .045, 1.25, 8), ...TRA, at(0, 1.65, 2.28)], [Cy(.022, .022, .34, 6), 0x22242a, 0x565c66, at(0, 2.2, 2.42, 1, 1, 1, 1.5708)], [B(.24, .035, .2), ...TRA, at(0, 2.28, 2.3)], [Cy(.1, .1, .03, 12), 0x22242a, 0x565c66, at(0, 2.03, 2.56)], [Cy(.09, .11, .03, 12), 0x22242a, 0x565c66, at(0, 1.76, 2.56)], ...[0, 1, 2, 3].map(i => [Cy(.008, .008, .26, 4), 0x22242a, 0x565c66, at(Math.cos(i * 1.57 + .78) * .09, 1.9, 2.56 + Math.sin(i * 1.57 + .78) * .09)])];
+    [Cy(.035, .045, 1.25, 8), ...TRA, at(0, 1.65, 2.28)], [Cy(.022, .022, .34, 6), ...JARN, at(0, 2.2, 2.42, 1, 1, 1, 1.5708)], [B(.24, .035, .2), ...TRA, at(0, 2.28, 2.3)], [Cy(.1, .1, .03, 12), ...JARN, at(0, 2.03, 2.56)], [Cy(.09, .11, .03, 12), ...JARN, at(0, 1.76, 2.56)], ...[0, 1, 2, 3].map(i => [Cy(.008, .008, .26, 4), ...JARN, at(Math.cos(i * 1.57 + .78) * .09, 1.9, 2.56 + Math.sin(i * 1.57 + .78) * .09)])];
   g.add(mesh(build(l), M.solid)); const q = new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe2a0 })), gl = glow(0xffb860, 1.5, .55); q.position.set(0, 1.89, 2.56); q.scale.y = 1.3; gl.position.copy(q.position); g.add(q, gl);
   const ar = new THREE.Group(); ar.add(mesh(build([[Cy(.028, .028, 2.7, 7), ...TRA, at(0, 0, -.55, 1, 1, 1, 1.5708)], [B(.05, .24, .7), 0x6b4a2c, 0xc49a68, at(0, 0, -2.05)]]), M.solid)); ar.position.set(.12, 1.2, -1.95); ar.rotation.set(-.42, 0, 0); g.add(ar);
   // pappan, samma figur som i staden

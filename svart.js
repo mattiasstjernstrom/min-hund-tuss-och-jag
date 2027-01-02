@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-import { lagBana, bana, framfor } from './skog.js';
-const { build, at, S, Cy, B, warp, sten } = G.verktyg, { rnd, lerp, clamp } = W, { M, glow, geo } = G, TAU = 6.2832;
-const BAN = lagBana(W.SVST); export const LANGD = BAN.at(-1)[2], vid = s => bana(s, BAN), langs = (u, v) => BAN.reduce((m, p) => { const d = Math.hypot(p[0] - u, p[1] - v); return d < m[0] ? [d, p[2]] : m; }, [99, 0])[1]; export const HALVA = langs(...W.SVST[W.SVM]); // så långt är det till blomstergläntan // meter längs stigen, och tvärtom
+import { lagBana, bana, nast, framfor, MORK } from './skog.js';
+const { V, build, at, mellan, S, Cy, B, warp, sten, BARK, VED, JARN, TRA } = G.verktyg, { rnd, lerp, clamp } = W, { M, glow, geo } = G, TAU = 6.2832;
+const BAN = lagBana(W.SVST); export const LANGD = BAN.at(-1)[2], vid = s => bana(s, BAN), langs = (u, v) => nast(u, v, BAN); export const HALVA = langs(...W.SVST[W.SVM]); // så långt är det till blomstergläntan // meter längs stigen, och tvärtom
 
 // ---------- Blommorna ----------
 const blad = (r, l, w, bojd, n) => Array.from({ length: n }, (_, i) => { // kronblad som böjer sig utåt, ett lager
@@ -24,8 +24,7 @@ function platser() { // var blommorna står: två och två längs stigen och i e
   for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = W.SVG[2] + .3 + rnd() * .9; lagg(W.SVG[0] + Math.cos(a) * r, W.SVG[1] + Math.sin(a) * r, .9 + rnd() * .6); } const n = l.length; langsmed(HALVA + 4, LANGD - 3, .6); l.forEach((b, i) => { if (i >= n) b.del = 2; }); return l; // del 2: bort till Alvas lykta
 }
 // ---------- Alvas lägerplats: lyktan på sin krokiga käpp, en stock att sitta på, kåsan och stubben med teckningen ----------
-const V = (x, y, z) => new THREE.Vector3(x, y, z), TRA = [0x4a3322, 0x8a6442], BARK = [0x3c2a1c, 0x7a5a3c], JARN = [0x22242a, 0x565c66], VED = [0xa87c4c, 0xecca94];
-const kapp = (p, q, r, c = TRA) => { const d = q.clone().sub(p), n = d.length(); return [warp(Cy(r * .85, r, n, 8, 2), .1, 2), ...c, o => { o.position.copy(p).lerp(q, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }]; };
+const kapp = (p, q, r, c = TRA) => [warp(Cy(r * .85, r, p.distanceTo(q), 8, 2), .1, 2), ...c, mellan(p, q)];
 // lyktan med käppen, origo vid foten. h: var glaset sitter
 function lyktan() { const h = [-.5, 1.42, .04], l = [kapp(V(0, -.2, 0), V(.05, 1, 0), .065), kapp(V(.05, .96, 0), V(-.08, 1.66, .01), .055), kapp(V(-.08, 1.62, .01), V(h[0] - .08, 1.86, .04), .038), [new THREE.TorusGeometry(.05, .01, 5, 12), ...JARN, at(h[0], h[1] + .35, h[2])], [Cy(.045, .17, .14, 8), ...JARN, at(h[0], h[1] + .23, h[2])], [Cy(.14, .12, .05, 8), ...JARN, at(h[0], h[1] - .18, h[2])], ...[0, 1, 2, 3].map(i => [Cy(.011, .011, .36, 4), ...JARN, at(h[0] + Math.cos(i * 1.571 + .6) * .125, h[1], h[2] + Math.sin(i * 1.571 + .6) * .125)])]; return { l, h }; }
 const glas = () => new THREE.Mesh(Cy(.115, .09, .3, 8), new THREE.MeshBasicMaterial({ color: 0xffc46c, fog: false }));
@@ -41,10 +40,8 @@ function lager(g) {
 }
 // ---------- Den svarta tjärnen: så stilla att stjärnorna ligger i vattnet, och Alvas flotte ----------
 function tjarn() {
-  const { u, v, a, b, y } = W.KARR, p = new THREE.PlaneGeometry(a * 2 + 2, b * 2 + 2, 32, 48), A = p.attributes.position, d = []; p.rotateX(-Math.PI / 2); p.translate(u, 0, v); for (let i = 0; i < A.count; i++) d.push(y - W.botten(A.getX(i), A.getZ(i))); p.setAttribute('dj', new THREE.Float32BufferAttribute(d, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: G.U.uT, uNoise: G.U.uNoise, fogC: G.WU.fogC, fogR: G.WU.fogR, uS: { value: new THREE.Vector3() }, uG: { value: new THREE.Vector3() }, uR: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 9)) } },
-    vertexShader: 'attribute float dj; varying float d,vD; varying vec2 w; void main(){ d=dj; w=position.xz; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }',
-    fragmentShader: `varying float d,vD; varying vec2 w; uniform sampler2D uNoise; uniform float uT; uniform vec3 fogC,uS,uG,uR[6]; uniform vec2 fogR; float ha(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85); }
+  const { u, v, a, b, y } = W.KARR;
+  return G.stillaVatten([a * 2 + 2, b * 2 + 2, 32, 48], [u, v], y, (u, v) => y - W.botten(u, v), `uniform vec3 uS,uG,uR[6]; float ha(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85); }
       void main(){ if(d<0.) discard; float a=texture2D(uNoise,w*.10+uT*vec2(.007,.005)).g, b=texture2D(uNoise,w.yx*.17-uT*vec2(.006,.009)).g; vec2 p=w+(vec2(a,b)-.5)*.5;
       vec3 c=mix(vec3(.022,.046,.058),vec3(.004,.010,.022),smoothstep(0.,.9,d)); c+=vec3(.004,.010,.020)*smoothstep(.35,.85,a*.5+b*.5);
       for(int i=0;i<2;i++){ vec2 g=(w+(vec2(a,b)-.5)*.07)*(i==0?1.15:2.3)+float(i)*7.3, k=floor(g); float h=ha(k), h2=ha(k+3.7); vec2 f=fract(g)-.5-(vec2(h2,ha(k+9.1))-.5)*.6; float l=length(f); c+=mix(vec3(.5,.7,1.),vec3(1.,.9,.65),step(.9,h2))*(smoothstep(i==0?.055:.075,.01,l)*1.1+smoothstep(.34,.0,l)*.10)*step(i==0?.5:.74,h)*(.55+.45*sin(uT*(.7+h2)+h*40.))*smoothstep(.15,.5,d)*(i==0?1.:.5); }
@@ -55,8 +52,7 @@ function tjarn() {
       gl_FragColor=vec4(mix(c,fogC,smoothstep(fogR.x,fogR.y,vD)),mix(.7,.98,smoothstep(0.,.5,d))*smoothstep(0.,.05,d));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      }` });
-  const q = new THREE.Mesh(p, m); q.position.y = y; return q;
+      }`, { uS: { value: V(0, 0, 0) }, uG: { value: V(0, 0, 0) }, uR: { value: Array.from({ length: 6 }, () => V(0, 0, 9)) } });
 }
 // flotten: fören åt +z, origo i vattenytan. SITS: var pojken och Tuss sitter
 export const SITS2 = { jag: [0, .52, -.28], tuss: [.3, .16, .72] };
@@ -80,12 +76,12 @@ export function svart(mark, granar) {
   const g = new THREE.Group(), T = { g }; g.add(mark(4, 54, -140, -140 + 56 * 78 / 98, 64, 56)); T.lager = lager(g); T.karr = tjarn(); T.F = flotte(); T.rep = new THREE.Mesh(build([[Cy(.02, .02, 1, 6), 0x8a744c, 0xd8c08c]]), M.solid); T.rep.visible = false; T.R = T.karr.material.uniforms; T.rn = 0; g.add(T.karr, T.F, T.rep);
   T.ring = (u, v) => T.R.uR.value[T.rn = (T.rn + 1) % 6].set(u, v, 0); // en ring på vattnet
   { // granarna, tätt intill. De som står framför stigen är små
-    W.setSeed(461); const L = { fir: [], fern: [], rock: [], bush: [] }, alla = granar.map(o => [o.x, o.z]), D = W.dSvart, add = (k, u, v, s) => L[k].push({ x: u, y: W.botten(u, v), z: v, a: rnd() * TAU, s, c: rnd() });
+    W.setSeed(461); const [L, add] = G.plantor('fir', 'fern', 'rock', 'bush'), alla = granar.map(o => [o.x, o.z]), D = W.dSvart;
     for (let i = 0; i < 8600 && L.fir.length < 320; i++) { const u = lerp(-34, 46, rnd()), v = lerp(-144, -98, rnd()), d = D(u, v); if (d < 2.1 || d > 17 || W.dKarr(u, v) < 1 || W.dSkog(u, v) < 2) continue; const h = framfor(u, v, D) * .105 - .1; if (h < .22 || [W.SVG, W.ALVG].some(q => Math.hypot(u - q[0], v - q[1]) < 6 && v > q[1]) || Math.hypot(u - W.LYKTP[0], v - W.LYKTP[1]) < 2.3) continue; if (alla.some(q => Math.hypot(q[0] - u, q[1] - v) < (h < .6 ? 1.3 : d < 7 ? 1.9 : 2.8))) continue; alla.push([u, v]); add('fir', u, v, Math.min(h, 1.15 + rnd() * .65, .45 + d * .3)); }
     for (let i = 0; i < 1100; i++) { const u = lerp(-32, 36, rnd()), v = lerp(-134, -102, rnd()), d = D(u, v), r = rnd(); if (d < .9 || d > 7 || W.dKarr(u, v) < .3 || W.dSkog(u, v) < 1) continue; r < .6 ? add('fern', u, v, .8 + rnd() * .6) : r < .82 ? framfor(u, v, D) > 2 && add('bush', u, v, .5 + rnd() * .5) : framfor(u, v, D) > 1 && add('rock', u, v, .3 + rnd() * .5); }
     const I = G.instance; const vass = [], U = W.KARR; for (let i = 0; i < 260; i++) { const a = rnd() * TAU, r = 1 + (rnd() - .35) * .16, u = U.u + Math.cos(a) * U.a * r, v = U.v + Math.sin(a) * U.b * r, d = W.dKarr(u, v); if (d > -.45 && d < .5 && D(u, v) > .7 && Math.sin(a * 4 + 1) > -.2 && v < U.v + 5) vass.push({ x: u, y: W.botten(u, v) - .05, z: v, a: rnd() * TAU, s: .55 + rnd() * .45, c: rnd() }); }
     const nackros = []; for (let i = 0; i < 40; i++) { const u = U.u + (rnd() - .5) * 7, v = U.v + (rnd() - .5) * 14; if (W.dKarr(u, v) < -.6 && D(u, v) > .5 && Math.abs((u - W.FLOT.A[0]) * -W.FLOT.d[1] + (v - W.FLOT.A[1]) * W.FLOT.d[0]) > 2.9) nackros.push({ x: u, y: U.y + .015, z: v, a: rnd() * TAU, s: .2 + rnd() * .22, c: rnd() }); }
-    g.add(I(geo.reed, M.reed, vass, { ns: 1 }), I(geo.lily, M.prop, nackros, { ns: 1 })); g.add(I(geo.firT, M.trunk, L.fir, { vy: .15 }), I(geo.firL, M.fir, L.fir, { vy: .15, tint: [.3, .48, .3] }), I(geo.rock, M.rock, L.rock, { sink: .12, tilt: .5 }), I(geo.bush, M.bush, L.bush, { tint: [.3, .45, .35] }), I(geo.fern, M.fern, L.fern, { ns: 1 })); }
+    g.add(I(geo.reed, M.reed, vass, { ns: 1 }), I(geo.lily, M.prop, nackros, { ns: 1 })); G.vaxter(g, L, MORK); }
   const B = T.blom = platser(), o = new THREE.Object3D(), inst = (ge, m, n) => { const q = new THREE.InstancedMesh(ge, m, n); q.frustumCulled = false; g.add(q); return q; };
   const stj = inst(stjalk(), M.solid, B.length), kn = inst(knopp(), M.solid, B.length), ljus = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x9aa6b4, side: THREE.DoubleSide, fog: false }), ut = FARG.map(f => inst(blomma(...f), ljus, B.length)); ut.forEach(q => q.count = 0);
   B.forEach((b, i) => { o.position.set(b.u, b.y - .02, b.v); o.rotation.set(0, b.a, 0); o.scale.setScalar(b.s); o.updateMatrix(); stj.setMatrixAt(i, o.matrix); b.i = i; b.l = langs(b.u, b.v); b.q = glow(SKEN[b.f], 1, 0); b.q.position.set(b.u, b.y + .5 * b.s, b.v + .1); b.q.visible = false; g.add(b.q); });

@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, B, Co, warp, mix } = G.verktyg, { lerp, smooth } = W, { M, mesh, glow } = G, V = (x, y, z) => new THREE.Vector3(x, y, z), VIDE = [0x7a5228, 0xc89a58], VIDE2 = [0x5c3a1c, 0xa87840], REP = [0x6a5636, 0xb89c68];
+const { V, build, at, mellan, S, Cy, B, Co, flamma, warp, mix, JARN } = G.verktyg, { lerp, smooth } = W, { M, mesh, glow } = G, VIDE = [0x7a5228, 0xc89a58], VIDE2 = [0x5c3a1c, 0xa87840], REP = [0x6a5636, 0xb89c68];
 
 // plats ombord: [åt sidan, höjd, framåt]
 export const OMBORD = { jag: [-.3, .14, -.05], tuss: [.42, .3, .12], kotte: [-.62, .84, .68], flinga: [.86, .84, -.42] };
-export const BRANNARE = 2.25;
+const BRANNARE = 2.25;
 const stjarna = (R, r, d) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const b = i * .6283 + 1.5708, q = i % 2 ? r : R; s[i ? 'lineTo' : 'moveTo'](Math.cos(b) * q, Math.sin(b) * q); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); };
 
 // en flätad korg med plats för en pojke och hans hund
@@ -41,11 +41,11 @@ function tygL() { // sexton våder, med Göstas lappar och Alvas stjärna
 export function ballong() {
   const g = new THREE.Group(), k = korg(), e = new THREE.Group(), l = []; g.rotation.order = 'YXZ'; g.add(k, e);
   for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785; l.push([Cy(.022, .03, 1.35, 6), 0x3a281c, 0x7c5838, at(Math.cos(a) * .72, 1.5, Math.sin(a) * .72, 1, 1, 1, -Math.sin(a) * .32, 0, Math.cos(a) * .32)]); }
-  l.push([new THREE.TorusGeometry(.5, .035, 6, 20), 0x22242a, 0x565c66, at(0, 2.16, 0, 1, 1, 1, 1.5708)], [Cy(.3, .17, .2, 14), 0x4a2f1c, 0xb8743c, at(0, 2.12, 0)], [B(1.0, .03, .05), 0x22242a, 0x565c66, at(0, 2.05, 0)], [B(.05, .03, 1.0), 0x22242a, 0x565c66, at(0, 2.05, 0)]); const s = mesh(build(l), M.solid); g.add(s);
-  const r = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39, A = V(Math.cos(a) * .97, .86, Math.sin(a) * .97), C = V(Math.cos(a) * .66, 2.88, Math.sin(a) * .66), m = A.clone().lerp(C, .5), d = A.distanceTo(C); r.push([Cy(.012, .012, d, 4), ...REP, o => { o.position.copy(m); o.scale.set(1, 1, 1); o.quaternion.setFromUnitVectors(V(0, 1, 0), C.clone().sub(A).normalize()); }]); } const rep = mesh(build(r), M.solid); g.add(rep);
+  l.push([new THREE.TorusGeometry(.5, .035, 6, 20), ...JARN, at(0, 2.16, 0, 1, 1, 1, 1.5708)], [Cy(.3, .17, .2, 14), 0x4a2f1c, 0xb8743c, at(0, 2.12, 0)], [B(1.0, .03, .05), ...JARN, at(0, 2.05, 0)], [B(.05, .03, 1.0), ...JARN, at(0, 2.05, 0)]); const s = mesh(build(l), M.solid); g.add(s);
+  const r = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39, A = V(Math.cos(a) * .97, .86, Math.sin(a) * .97), C = V(Math.cos(a) * .66, 2.88, Math.sin(a) * .66); r.push([Cy(.012, .012, A.distanceTo(C), 4), ...REP, mellan(A, C)]); } const rep = mesh(build(r), M.solid); g.add(rep);
   const tyg = mesh(build(tygL()), tygM[0]); e.add(tyg);
   const filt = mesh(build([[Cy(.9, .88, .1, 22), 0x7a2c3a, 0xc86a5a, at(0, .56, 0)], [B(1.5, .02, .16), 0xf0dca8, 0xfff0cc, at(0, .615, .3)], [B(1.5, .02, .16), 0xf0dca8, 0xfff0cc, at(0, .615, -.3)], [B(.16, .022, 1.5), 0xd8a030, 0xf0c860, at(.3, .615, 0)], [B(.16, .022, 1.5), 0xd8a030, 0xf0c860, at(-.3, .615, 0)]]), M.solid); g.add(filt);
-  const fl = []; for (let i = 0; i < 4; i++) { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); q.center.set(.5, .06); q.position.set(Math.cos(i * 1.6) * .08, BRANNARE - .04, Math.sin(i * 1.6) * .08); fl.push(q); g.add(q); }
+  const fl = []; for (let i = 0; i < 4; i++) { const q = flamma(Math.cos(i * 1.6) * .08, BRANNARE - .04, Math.sin(i * 1.6) * .08); fl.push(q); g.add(q); }
   const gl = glow(0xffb84a, 3.4, .5), g2 = glow(0x66ffd9, 1.5, .4), g3 = glow(0xffa860, 6.5, .2); gl.position.y = BRANNARE + .3; g2.position.y = BRANNARE - .1; g3.position.y = CY - .4; g.add(gl, g2, g3);
   return { g, e, s, rep, fl, gl, g2, g3, filt, tyg, trad: [s, rep, k.children[0]] };
 }
@@ -59,14 +59,14 @@ export function leva(A, t, k, eld, natt, has, flyger = 0) {
 
 // ---------- Järnringen, repstumpen och Alvas ristning vid Stora lyktan ----------
 export function ringen() { // framsidan mot +z
-  W.setSeed(733); const g = new THREE.Group(), l = [[warp(new THREE.IcosahedronGeometry(1, 3), .16, 1.5), 0x55524c, 0xb0a99c, at(0, .5, 0, .78, .82, .26)], [Cy(.05, .05, .2, 8), 0x22242a, 0x565c66, at(.95, .42, .06, 1, 1, 1, 1.5708)], [new THREE.TorusGeometry(.19, .034, 7, 18), 0x2a2420, 0x8a6a50, at(.95, .27, .17, 1, 1, 1, .12)]];
+  W.setSeed(733); const g = new THREE.Group(), l = [[warp(new THREE.IcosahedronGeometry(1, 3), .16, 1.5), 0x55524c, 0xb0a99c, at(0, .5, 0, .78, .82, .26)], [Cy(.05, .05, .2, 8), ...JARN, at(.95, .42, .06, 1, 1, 1, 1.5708)], [new THREE.TorusGeometry(.19, .034, 7, 18), 0x2a2420, 0x8a6a50, at(.95, .27, .17, 1, 1, 1, .12)]];
   for (let i = 0; i < 9; i++) l.push([Cy(.04, .04, .14, 6), ...REP, at(.95 + Math.sin(i * .5) * .12, .12 - Math.min(.07, i * .02), .2 + i * .09, 1, 1, 1, 1.35, Math.cos(i * .5) * .5, 0)]); l.push([S(8, 6), 0xb89c68, 0xf0dca8, at(1.0, .06, 1.02, .07, .05, .1)]); g.add(mesh(build(l), M.solid));
   const m = new THREE.MeshBasicMaterial({ color: 0x8a6c38 }), s = new THREE.Mesh(stjarna(.19, .085, .03), m), b = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 5, 22), m), k = new THREE.Mesh(new THREE.BoxGeometry(.11, .075, .02), m), rep = [-1, 1].map(q => { const o = new THREE.Mesh(new THREE.BoxGeometry(.012, .12, .012), m); o.position.set(.24 + q * .055, .4, .285); o.rotation.z = q * -.35; return o; });
   s.position.set(-.22, .72, .22); s.rotation.x = -.1; b.position.set(.24, .56, .28); b.scale.y = 1.15; k.position.set(.24, .31, .29); const gl = glow(0xffc860, 2.2, 0); gl.position.set(0, .6, .4); g.add(s, b, k, ...rep, gl); return { g, m, gl };
 }
 
 // ---------- Vindskupan på taket bakom bakgården. Tyget ligger i den öppna luckan ----------
-export const KUPA = [-4.2, 6.15, -28.35];
+const KUPA = [-4.2, 6.15, -28.35];
 export function kupa() {
   W.setSeed(751); const g = new THREE.Group(), TR = [0x3a281c, 0x7c5838]; g.position.set(...KUPA);
   g.add(mesh(build([[B(1.5, 1.15, 1.7), 0x6a5a48, 0xc8b490, at(0, .35, -.6)], [B(1.72, .1, 2), 0x6a2f24, 0xa8543c, at(-.42, 1.18, -.5, .62, 1, 1, 0, 0, .5)], [B(1.72, .1, 2), 0x6a2f24, 0xa8543c, at(.42, 1.18, -.5, .62, 1, 1, 0, 0, -.5)], [B(1.06, .1, .2), ...TR, at(0, -.12, .32)], [B(1.06, .1, .14), ...TR, at(0, .82, .3)], [B(.1, .95, .14), ...TR, at(-.5, .35, .3)], [B(.1, .95, .14), ...TR, at(.5, .35, .3)], ...[-1, 1].map(q => [B(.5, .84, .05), 0x2a4a4a, 0x5a8c86, at(q * .76, .35, .46, 1, 1, 1, 0, q * -.55)])]), M.solid));

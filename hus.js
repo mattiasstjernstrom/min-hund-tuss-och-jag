@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, B, Co, warp, mix } = G.verktyg, { rnd, lerp } = W, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = l => l[rnd() * l.length | 0], TRA = [0x3a281c, 0x72502f], TRA2 = [0x4a3322, 0x8a6442], JARN = [0x22242a, 0x565c66];
+const { V, pick, build, at, S, Cy, B, Co, warp, mix, TRA: TRA2, JARN } = G.verktyg, { rnd, lerp } = W, TRA = [0x3a281c, 0x72502f];
 
 // ---------- Målade ytor ----------
 const duk = (w, h, fn, rep = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }, gra = (l, a = 1, v = 0) => `rgba(${l + v | 0},${l | 0},${l - v | 0},${a})`;
@@ -104,4 +104,3 @@ export function kvarter() {
   const bygg = g => { for (const k in L) if (L[k].length) { const q = build(L[k]); if (SKALA[k]) uvLagg(q, k); const m = new THREE.Mesh(q, MAT[k]); if (k !== 'ljus') m.castShadow = m.receiveShadow = true; g.add(m); } };
   return { L, lagg, inuti, hus, fjarran, torn, port, kyrka, sadel, fonster, murgrona, bygg };
 }
-export const HUSM = MAT;

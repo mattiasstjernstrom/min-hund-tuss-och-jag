@@ -141,7 +141,10 @@ M.bush = mat({ map: tex.oak, alphaTest: .4, side: THREE.DoubleSide, vertexColors
 // mjuka kanter på löv och genomskinliga träd, när skärmen klarar det (anropas innan något ritas)
 export const kant = on => { if (on) for (const k in M) { const m = M[k]; if (m.alphaTest || m.f.fade) { m.alphaToCoverage = true; m.f.a2c = 1; } } };
 // ---------- Geometriverktyg ----------
-const C = new THREE.Color(), C2 = new THREE.Color();
+const C = new THREE.Color(), C2 = new THREE.Color(), pick = l => l[rnd() * l.length | 0];
+const TRA = [0x4a3322, 0x8a6442], BARK = [0x3c2a1c, 0x7a5a3c], VED = [0xa87c4c, 0xecca94], JARN = [0x22242a, 0x565c66]; // färger som går igen: [nederst, överst]
+// en yta av punkter. o: { normal: [lista, tal per punkt], ... }, I: hur punkterna sitter ihop till trianglar
+const yta = (P, o, I) => { const g = new THREE.BufferGeometry(); for (const [k, [l, n]] of Object.entries({ position: [P, 3], ...o })) g.setAttribute(k, new THREE.Float32BufferAttribute(l, n)); if (I) g.setIndex(I); return g; };
 // slår ihop delar: [geometri, färg nederst, färg överst?, matris-funktion]
 export function build(parts) {
   const P = [], Nn = [], K = [], Uv = [], Fa = []; let fa = 0; for (const [g0, a, b, f, , ty] of parts) {
@@ -150,7 +153,7 @@ export function build(parts) {
     const p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv?.array; const vc = a === null && g.attributes.color.array; C.set(a ?? 0); C2.set(b ?? a ?? 0);
     for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); Nn.push(n[i], n[i + 1], n[i + 2]); const t = clamp((src[i + 1] - min.y) / (max.y - min.y || 1)); vc ? K.push(vc[i], vc[i + 1], vc[i + 2]) : K.push(lerp(C.r, C2.r, t), lerp(C.g, C2.g, t), lerp(C.b, C2.b, t)); Uv.push(u ? u[i / 3 * 2] : 0, u ? u[i / 3 * 2 + 1] : 0); Fa.push(ty || 0); } fa ||= ty;
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2)); if (fa) g.setAttribute('fab', new THREE.Float32BufferAttribute(Fa, 1)); return g;
+  return yta(P, { normal: [Nn, 3], color: [K, 3], uv: [Uv, 2], ...(fa && { fab: [Fa, 1] }) });
 }
 // pälslager: samma yta ritad flera gånger, lite längre ut varje gång. len(p) ger hårlängden
 export const lager = []; let LN = 8; export const antalLager = n => { LN = n; for (const g of lager) skikt(g); };
@@ -167,6 +170,10 @@ function palsGeo(parts, len) {
 }
 const S = (a = 14, b = 10) => new THREE.SphereGeometry(1, a, b), Cy = (r1, r2, h, n = 8, hs = 1) => new THREE.CylinderGeometry(r1, r2, h, n, hs), B = (x, y, z) => new THREE.BoxGeometry(x, y, z), Co = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n);
 const at = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => o => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); };
+// lägger det som är byggt längs y så att det går från p till q
+const mellan = (p, q) => o => { o.position.copy(p).lerp(q, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize()); };
+// stjärna med fem uddar, R ut till spetsarna och r in till vecken
+const stjarna = (R, r, o) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * .6283 + 1.5708, d = i % 2 ? r : R; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); } return new THREE.ExtrudeGeometry(s, { bevelEnabled: false, ...o }); };
 export const mesh = (g, m = M.hero) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
 function warp(g, amt, f) { const p = g.attributes.position, s = rnd() * 50; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + (W.fbm(x * f + s, y * f + z * f * 1.7 + s, 3) - .5) * amt; p.setXYZ(i, x * n, y * n, z * n); } g.computeVertexNormals(); return g; }
 function cards(list, nrm) { // list: {p, x, y, c, c2, bend}
@@ -174,7 +181,7 @@ function cards(list, nrm) { // list: {p, x, y, c, c2, bend}
     const b = P.length / 3, n = q.seg || 1; for (let i = 0; i <= n; i++) for (const s of [-1, 1]) { const t = i / n, v = q.p.clone().addScaledVector(q.x, t).addScaledVector(q.y, s * .5); v.y -= (q.bend || 0) * t * t; P.push(v.x, v.y, v.z); const m = nrm(v, q); Nn.push(m.x, m.y, m.z); C.set(q.c).lerp(C2.set(q.c2 || q.c), t); K.push(C.r, C.g, C.b); q.up ? Uv.push(.5 + s * .5, t) : Uv.push(t, .5 + s * .5); }
     for (let i = 0; i < n; i++) I.push(b + i * 2, b + i * 2 + 1, b + i * 2 + 2, b + i * 2 + 1, b + i * 2 + 3, b + i * 2 + 2);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2)); g.setIndex(I); return g;
+  return yta(P, { normal: [Nn, 3], color: [K, 3], uv: [Uv, 2] }, I);
 }
 function trunk(h, r, a, b, flare = .7, marks) {
   const g = Cy(r * .15, r, h, 9, 12); g.translate(0, h / 2 - .15, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + Math.exp(-Math.max(0, y) * 2.4) * flare * (1 + .8 * Math.sin(t * 4 + 1)) + Math.sin(t * 3 + y * 2) * .05; p.setX(i, p.getX(i) * k + Math.sin(y * .5) * .06); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals();
@@ -209,15 +216,22 @@ export const instance = (g, m, list, o = {}) => { // delas i rutor så att kamer
   const R = new Map(), grp = new THREE.Group(); for (const t of list) { const k = Math.floor((t.x + HALF) / 37) * 10 + Math.floor((t.z + HALF) / 37); (R.get(k) || R.set(k, []).get(k)).push(t); }
   const d = new THREE.Object3D(); for (const l of R.values()) { const q = new THREE.InstancedMesh(g, m, l.length); l.forEach((t, i) => { d.position.set(t.x, t.y - (o.sink || 0) * t.s, t.z); d.rotation.set((o.tilt || 0) * (t.c - .5), t.a, (o.tilt || 0) * (.5 - t.c)); d.scale.set(t.s, t.s * (o.vy ? lerp(1 - o.vy, 1 + o.vy, t.c) : 1), t.s); d.updateMatrix(); q.setMatrixAt(i, d.matrix); if (o.tint) q.setColorAt(i, C.setHSL(lerp(o.tint[0], o.tint[1], t.c), o.tint[2], lerp(.72, .95, (t.a * 7) % 1))); }); q.computeBoundingSphere(); q.castShadow = !o.ns; q.receiveShadow = true; grp.add(q); } return grp;
 };
+// Det som växer och ligger på marken utanför gläntan. plantor ger en lista för varje sort, och en funktion som sätter en av dem vid [u, v]
+export const plantor = (...sorter) => { const L = {}; for (const k of sorter) L[k] = []; return [L, (k, u, v, s) => L[k].push({ x: u, y: W.botten(u, v), z: v, a: rnd() * 6.28, s, c: rnd() })]; };
+// ritar alla listor i L. gran och buske: färgen [från, till, mättnad], lut: hur mycket stenarna lutar, skugga: om småstenarna kastar skugga
+export function vaxter(g, L, { gran = [.11, .24, .25], buske = [.13, .26, .4], lut = .5, skugga } = {}) {
+  const ny = (k, ge, m, o) => L[k] && g.add(instance(ge, m, L[k], o));
+  for (const k of ['fir', 'birch', 'oak']) { ny(k, geo[k + 'T'], M.trunk, { vy: .15 }); ny(k, geo[k + 'L'], M[k], { vy: .15, tint: k === 'birch' ? [.09, .2, .55] : gran }); }
+  ny('rock', geo.rock, M.rock, { sink: .12, tilt: lut }); ny('pebble', geo.pebble, M.rock, { ns: !skugga }); ny('bush', geo.bush, M.bush, { tint: buske }); for (const k of ['fern', 'flower', 'reed']) ny(k, geo[k], M[k], { ns: 1 });
+}
 export function nature() {
-  const g = new THREE.Group(), p = W.props;
-  for (const k of ['fir', 'birch', 'oak']) g.add(instance(geo[k + 'T'], M.trunk, p[k], { vy: .15 }), instance(geo[k + 'L'], M[k], p[k], { vy: .15, tint: k === 'birch' ? [.09, .2, .55] : [.11, .24, .25] }));
-  g.add(instance(geo.rock, M.rock, p.rock, { sink: .12, tilt: .7 }), instance(geo.pebble, M.rock, p.pebble), instance(geo.bush, M.bush, p.bush, { tint: [.13, .26, .4] }), instance(geo.fern, M.fern, p.fern, { ns: 1 }), instance(geo.flower, M.flower, p.flower, { ns: 1 }), instance(geo.reed, M.reed, p.reed, { ns: 1 }), instance(geo.post, M.rock, p.post, { tilt: .2 }), instance(geo.menhir, M.trunk, p.menhir, { tilt: .2 }), instance(geo.lily, M.prop, p.lily, { ns: 1 }));
+  const g = new THREE.Group(), p = W.props; vaxter(g, p, { lut: .7, skugga: 1 });
+  g.add(instance(geo.post, M.rock, p.post, { tilt: .2 }), instance(geo.menhir, M.trunk, p.menhir, { tilt: .2 }), instance(geo.lily, M.prop, p.lily, { ns: 1 }));
   return g;
 }
 
 // ---------- Mark + gräs ----------
-export const MAPN = 512; export const mapCanvas = document.createElement('canvas');
+const MAPN = 512; export const mapCanvas = document.createElement('canvas');
 let colorTex, hTex;
 export function ground() {
   const d = new Uint8Array(MAPN * MAPN * 4), pal = { moss: 0x3b4128, green: 0x565d36, straw: 0x988a5c, dirt: 0x8b7760, soil: 0x40372a, rock: 0x67635b, mud: 0x5e523d, bed: 0x4c5344 }; for (const k in pal) pal[k] = [pal[k] >> 16, pal[k] >> 8 & 255, pal[k] & 255];
@@ -245,7 +259,7 @@ export function ground() {
   const grp = new THREE.Group(), m = mat({ map: colorTex }, { ground: 1 }), Q = 40;
   for (let J = 0; J < SEG; J += Q) for (let I = 0; I < SEG; I += Q) {
     const P = [], Nr = [], Uv = [], X = []; for (let j = 0; j <= Q; j++) for (let i = 0; i <= Q; i++) { const a = I + i, b = J + j, k = b * N + a; P.push(a * CELL - HALF, W.H[k], b * CELL - HALF); Nr.push(nx[k], Math.sqrt(1 - nx[k] ** 2 - nz[k] ** 2), nz[k]); Uv.push(a / SEG, b / SEG); if (i < Q && j < Q) { const v = j * (Q + 1) + i; X.push(v, v + Q + 1, v + 1, v + 1, v + Q + 1, v + Q + 2); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nr, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2)); g.setIndex(X); const q = new THREE.Mesh(g, m); q.receiveShadow = true; grp.add(q);
+    const q = new THREE.Mesh(yta(P, { normal: [Nr, 3], uv: [Uv, 2] }, X), m); q.receiveShadow = true; grp.add(q);
   }
   return grp;
 }
@@ -276,6 +290,14 @@ export function grass(count) {
 
 // ---------- Vatten ----------
 export const WU = { uT: U.uT, uNoise: U.uNoise, uH: { value: null }, fogC: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(20, 60) }, uSun: { value: V(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uAmb: { value: 1 } };
+export const DIS = { uT: U.uT, uNoise: U.uNoise, fogC: WU.fogC, fogR: WU.fogR }; // det allt rinnande och stilla vatten runt staden behöver veta: tiden, bruset och diset
+// Stilla vatten runt staden. djup(u, v): meter ner till botten, under noll syns inget vatten. frag: målningen, som får d djup, w plats, vD avstånd till kameran
+export function stillaVatten([b, l, nu, nv], [u, v], y, djup, frag, o) {
+  const p = new THREE.PlaneGeometry(b, l, nu, nv), P = p.attributes.position, d = []; p.rotateX(-Math.PI / 2); p.translate(u, 0, v); for (let i = 0; i < P.count; i++) d.push(djup(P.getX(i), P.getZ(i))); p.setAttribute('dj', new THREE.Float32BufferAttribute(d, 1));
+  const q = new THREE.Mesh(p, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...DIS, ...o }, vertexShader: 'attribute float dj; varying float d,vD; varying vec2 w; void main(){ d=dj; w=position.xz; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }',
+    fragmentShader: `varying float d,vD; varying vec2 w; uniform sampler2D uNoise; uniform float uT; uniform vec3 fogC; uniform vec2 fogR; ${frag}` }));
+  q.position.y = y; return q;
+}
 export function water() {
   WU.uH.value = hTex; const mk = st => new THREE.ShaderMaterial({ uniforms: WU, transparent: true, depthWrite: false, defines: st ? { ST: 1 } : {}, vertexShader: `varying vec3 w; varying vec2 vU; varying float vD; varying vec3 vF; attribute vec3 flow; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; vU=uv; vF=flow; vec4 m=viewMatrix*vec4(w,1.); vD=-m.z; gl_Position=projectionMatrix*m; }`,
     fragmentShader: `varying vec3 w; varying vec2 vU; varying float vD; varying vec3 vF; uniform sampler2D uNoise,uH; uniform float uT,uAmb; uniform vec3 fogC,uSun,uSunC,uSky; uniform vec2 fogR;
@@ -310,12 +332,18 @@ function ribbon(g, w, h, n, f) { const p = g.attributes.position, q = V(0, 0, 0)
 function scarf(w, h, n, o, f, varv = 30) { const g = new THREE.PlaneGeometry(1, 1, 10, n), K = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= 10; j++) { const d = n - i; C.set(d < 2 ? 0xf0d9a0 : d === 3 || d === 5 ? 0xe2b45a : 0x94281f).multiplyScalar(.86 + .14 * Math.cos(j / 10 * 6.2832 * 3)); K.push(C.r, C.g, C.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); ribbon(g, w, h, n, (i, q) => { f(i / n, q); }); g.setAttribute('fab', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(.5 + varv / 100), 1)); return [g, null, , , , .5 + varv / 100]; }
 // runda normaler: håret skuggas som en mjuk form, med lite kvar av varje slinga
 const rund = (g, c, k = .55) => { const a = g.attributes.normal, p = g.attributes.position, v = V(0, 0, 0), u = V(0, 0, 0); for (let i = 0; i < a.count; i++) { u.fromBufferAttribute(p, i).sub(c).normalize(); v.fromBufferAttribute(a, i).lerp(u, k).normalize(); a.setXYZ(i, v.x, v.y, v.z); } return g; };
+// punkter på huvudet: paYtan följer ansiktet med e utanför, runt tar en vinkel a runt om och en höjd e. flack: en mjuk färgfläck på båda sidor av ansiktet
+const paYtan = face => (x, y, e) => { const d = V(x, y - .13, .14).normalize(), p = face.hit(d); return p.addScaledVector(face.nrm(p), e); };
+const runt = (a, e, k) => V(Math.sin(a) * Math.cos(e) * .165 * k, .175 + Math.sin(e) * .172 * k, Math.cos(a) * Math.cos(e) * .165 * k);
+const flack = p => (x, y, r) => Math.exp(-((Math.abs(p.x) - x) ** 2 + (p.y - y) ** 2) / (r * r)) * smooth(.03, .09, p.z);
+// slutna ögon med fransar, gömda tills någon blundar
+const blund = (head, a, b, fr = 0x4a3030, w = .032, h = .029) => { const l = node(head, 0, .16, -.006, [-1, 1].flatMap(q => [[S(12, 9), a, b, at(q * .062, .003, .134, w, h, .02, 0, q * .3)], [new THREE.TorusGeometry(.028, .0048, 5, 12, 2.5), fr, fr, at(q * .062, .008, .15, 1, .7, 1, 0, q * .3, 3.46)]])); l.visible = false; return l; };
 const SK = () => skin([[0, .175, -.002, .15, .16, .15], [0, .09, .028, .098, .08, .1], [-.061, .106, .062, .056, .052, .056], [.061, .106, .062, .056, .052, .056], [0, .126, .146, .0115, .009, .011]], .012, [0, .13, .0]);
 // stora blanka ögon: mörk ring, iris som ljusnar nertill, två ljusglimtar och mjuk frans
 const ogon = (q, i1, i2, fr) => [[S(20, 16), 0xe6ded4, 0xfffdf8, at(q * .062, 0, .137, .031, .032, .018, 0, q * .3)], [S(20, 16), hue(i1).clone().multiplyScalar(.45), hue(i1).clone().multiplyScalar(.45), at(q * .0605, -.001, .1465, .0245, .0282, .0118, 0, q * .28)], [S(20, 16), i2, i1, at(q * .0603, -.0016, .1482, .0218, .0252, .0117, 0, q * .28)], [S(14, 12), 0x120d0c, 0x120d0c, at(q * .06, .0, .1545, .0125, .0152, .0076, 0, q * .28)],
   [S(12, 10), 0xffffff, 0xffffff, at(q * .06 + .0085, .0115, .1588, .0072, .0078, .004)], [S(10, 8), 0xdff2f6, 0xdff2f6, at(q * .06 - .009, -.0115, .1578, .0038, .0038, .003)], [new THREE.TorusGeometry(.0318, .0056, 7, 22, 2.6), fr, fr, at(q * .062, 0, .1455, 1, .98, 1, 0, q * .3, .27)], [new THREE.CapsuleGeometry(.0032, .011, 3, 6), fr, fr, at(q * .0945, .0165, .133, 1, 1, 1, 0, 0, q * -.95)]];
 export function boy() {
-  W.setSeed(8); const r = new THREE.Group(), skin = 0xd99a74, sk2 = 0xf6cba8, face = SK(), on = (x, y, e) => { const d = V(x, y - .13, .14).normalize(), p = face.hit(d); return p.addScaledVector(face.nrm(p), e); }, tun = 0x1f4a50, tn2 = 0x4b8580, lin = 0xb5a582, ln2 = 0xefe4c8, red = 0x6a1a17, rd2 = 0xa83426, hair = 0x8a5320, lea = 0x4c2e1a, le2 = 0x9a6a3e, gold = 0xc9a24a, gd2 = 0xf5d987, pan = 0x43362a, pn2 = 0x75614a;
+  W.setSeed(8); const r = new THREE.Group(), skin = 0xd99a74, sk2 = 0xf6cba8, face = SK(), on = paYtan(face), tun = 0x1f4a50, tn2 = 0x4b8580, lin = 0xb5a582, ln2 = 0xefe4c8, red = 0x6a1a17, rd2 = 0xa83426, hair = 0x8a5320, lea = 0x4c2e1a, le2 = 0x9a6a3e, gold = 0xc9a24a, gd2 = 0xf5d987, pan = 0x43362a, pn2 = 0x75614a;
   const body = node(r, 0, .62, 0, [
     [Lt([[.232, -.17], [.24, -.155], [.214, -.05], [.176, .04], [.172, .08], [.186, .18], [.2, .27], [.186, .345], [.13, .395], [.07, .425]]), tun, tn2, at(0, 0, 0, 1, 1, .76), , 2],
     [Lt([[.236, -.172], [.25, -.165], [.246, -.128], [.232, -.125]]), gold, gd2, at(0, 0, 0, 1, 1, .76)],
@@ -336,8 +364,8 @@ export function boy() {
   // h: någon håller i den långa änden. x, y, z i halsdukens egna mått, w hur mycket
   const flow = (t, k, h) => { for (const { cg, x, len, ph } of tails) { let y = .4, z = -.125; const ds = len / CV, pts = []; for (let i = 0; i <= CV; i++) { const u = i / CV, w = Math.sin(t * (2 + k * 7) - u * (3.5 + k * 2.5) + ph), a = lerp(.2 * (1 - u) + .05, 1.18 - u * .12, k) + w * (.06 + k * .3) * u + (i < 3 ? .5 : 0); pts.push([x * (1 + u * 1.1) + Math.sin(t * 1.3 + ph + u * 3) * u * (.018 + k * .05), y, z, a]); y -= Math.cos(a) * ds; z -= Math.sin(a) * ds; } if (h && h.w > .01 && !ph) { const S = [x, .4, -.125], M2 = [(x + h.x) / 2, (.4 + h.y) / 2 - .16, (-.125 + h.z) / 2], E2 = [h.x, h.y, h.z], b = (u, i) => (1 - u) * (1 - u) * S[i] + 2 * u * (1 - u) * M2[i] + u * u * E2[i], e = (u, i) => 2 * (1 - u) * (M2[i] - S[i]) + 2 * u * (E2[i] - M2[i]); pts.forEach((p, i) => { const u = i / CV; for (let j = 0; j < 3; j++) p[j] = W.lerp(p[j], b(u, j), h.w); p[3] = W.lerp(p[3], Math.atan2(-e(u, 2), -e(u, 1)), h.w); }); } ribbon(cg, .05, .012, CV, (i, q) => { q.set(pts[i][0], pts[i][1], pts[i][2]); return pts[i][3]; }); } }; flow(0, 0);
   // huvud
-  const H0 = V(0, .175, -.005), sc = (a, e, k) => V(Math.sin(a) * Math.cos(e) * .165 * k, Math.sin(e) * .172 * k, Math.cos(a) * Math.cos(e) * .165 * k).add(H0), hp = [
-    paint(face, 60, 46, p => { const g2 = (x, y, r) => Math.exp(-((Math.abs(p.x) - x) ** 2 + (p.y - y) ** 2) / (r * r)) * smooth(.03, .09, p.z); return mix(mix(0xf0c09a, 0xf6ceaa, smooth(.1, .24, p.y)), 0xea8468, g2(.086, .104, .034) * .62 + g2(0, .127, .015) * .36 + g2(.157, .15, .03) * .4); }, .01),
+  const H0 = V(0, .175, -.005), sc = (a, e, k) => runt(a, e, k).add(V(0, 0, -.005)), hp = [
+    paint(face, 60, 46, p => { const g2 = flack(p); return mix(mix(0xf0c09a, 0xf6ceaa, smooth(.1, .24, p.y)), 0xea8468, g2(.086, .104, .034) * .62 + g2(0, .127, .015) * .36 + g2(.157, .15, .03) * .4); }, .01),
     [new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1, -.8, -.4, 0, .4, .8, 1].map(u => on(u * .036, .07 + u * u * .013, .0004))), 20, .003, 6), 0x9c4a3e, 0x9c4a3e], [S(8, 6), 0xe0a084, 0xe0a084, o => { o.position.copy(on(0, .06, -.002)); o.scale.set(.014, .004, .004); }],
     ...[-1, 1].flatMap(q => [[S(10, 8), skin, sk2, at(q * .157, .15, -.005, .02, .042, .032, 0, 0, q * -.2)], [S(8, 6), 0xc67f5e, 0xd99072, at(q * .166, .15, .006, .012, .026, .018, 0, 0, q * -.2)],
       [new THREE.CapsuleGeometry(.0075, .034, 4, 8), 0xa66c30, 0xc48642, at(q * .066, .223, .145, 1, 1, .8, 0, q * .35, 1.57 - q * .3), , 3], [S(6, 5), 0xd09070, 0xd09070, o => { o.position.copy(on(q * .052, .119, -.0015)); o.scale.setScalar(.0045 * .8); }], [S(6, 5), 0xd09070, 0xd09070, o => { o.position.copy(on(q * .067, .127, -.0015)); o.scale.setScalar(.004 * .8); }]]),
@@ -348,7 +376,7 @@ export function boy() {
   for (const [a, x, y] of [[-.75, -.54, .24], [-.42, -.02, .33], [-.1, .3, .37], [.25, .62, .34], [.58, .97, .25]]) hp.push([rund(lock(sc(a - .25, 1.0, 1.02), sc(a, .85, 1.32), sc(x, y + .06, 1.13), .045, .6, null, 12, 9), H0, .5), 0xc0843a, 0xf4c470, , , 3]); hp.push([rund(lock(sc(-2.6, 1.25, 1), sc(-2.6, 1.3, 1.35), sc(-1.9, 1.05, 1.62), .03, .6, null, 10, 8), H0, .4), 0xc0843a, 0xf7d084, , , 3], [rund(lock(sc(2.4, 1.2, 1), sc(2.6, 1.25, 1.3), sc(3, .85, 1.5), .03, .6, null, 10, 8), H0, .4), 0xc0843a, 0xf4c470, , , 3]);
   const head = node(body, 0, .452, .008, hp, M.hud); head.scale.setScalar(1.07);
   const eyes = node(head, 0, .165, -.009, [-1, 1].flatMap(q => ogon(q, 0x24505f, 0x7cc4d2, 0x3a2216)), M.oga);
-  const lids = node(head, 0, .16, -.006, [-1, 1].flatMap(q => [[S(12, 9), 0xf0c09a, 0xf0c09a, at(q * .062, .003, .134, .033, .03, .02, 0, q * .3)], [new THREE.TorusGeometry(.028, .0048, 5, 12, 2.5), 0x4a2c1c, 0x4a2c1c, at(q * .062, .008, .15, 1, .7, 1, 0, q * .3, 3.46)]])); lids.visible = false;
+  const lids = blund(head, 0xf0c09a, 0xf0c09a, 0x4a2c1c, .033, .03);
   // armar med armbågar, ben med knän
   const arm = q => { const a = node(body, q * .188, .342, 0, [[Lt([[.066, -.1], [.074, -.098], [.074, -.05], [.066, .004], [.05, .03], [.03, .046], [.004, .053]], 24), tun, tn2, , , 2], [Lt([[.07, -.104], [.078, -.1], [.077, -.082], [.07, -.08]], 18), gold, gd2], [Lt([[.044, -.2], [.057, -.17], [.063, -.1], [.056, -.02], [.03, .02]], 20), lin, ln2, at(q * .012, 0, 0), , 2]], M.tyg), f = node(a, q * .012, -.19, 0, [[S(14, 10), lin, ln2, at(0, 0, 0, .046)], [Lt([[.034, -.165], [.042, -.16], [.05, -.03], [.046, 0]], 14), lea, le2], [new THREE.TorusGeometry(.044, .006, 5, 14), gold, gd2, at(0, -.05, 0, 1, 1, 1, 1.57)], [new THREE.TorusGeometry(.04, .006, 5, 14), gold, gd2, at(0, -.13, 0, 1, 1, 1, 1.57)], [S(18, 14), skin, sk2, at(0, -.206, .004, .038, .048, .043)], [S(12, 9), skin, sk2, at(-q * .027, -.193, .027, .0155, .028, .0155, -.5)]], M.tyg); a.f = f; return a; };
   const leg = q => { const a = node(r, q * .088, .6, 0, [[Lt([[.056, -.29], [.068, -.24], [.088, -.08], [.09, .03], [.05, .07]], 20), pan, pn2, , , 2]], M.tyg), f = node(a, 0, -.27, 0, [[S(12, 9), pan, pn2, at(0, 0, .002, .061)], [Lt([[.056, -.24], [.058, -.2], [.066, -.1], [.07, -.03], [.062, .0]], 14), lea, le2], [Lt([[.066, -.065], [.083, -.055], [.08, -.012], [.068, -.004]], 14), 0x7a5a38, 0xc9a678], [S(20, 14), lea, le2, at(0, -.268, .036, .066, .058, .112)], [S(18, 14), 0x6a4426, 0xb07c4e, at(0, -.266, .088, .063, .055, .066)], [Cy(1, 1.03, .024, 26), 0x24160d, 0x3f2916, at(0, -.314, .045, .069, 1, .116)], [new THREE.TorusGeometry(.06, .008, 5, 14), gold, gd2, at(0, -.19, 0, 1, 1, 1, 1.57)]]); a.f = f; return a; };
@@ -431,7 +459,7 @@ export const itemGeo = {
   kada: build([[warp(new THREE.IcosahedronGeometry(.17, 2), .5, 3), 0xb35a0c, 0xffc14a, at(0, .16, 0, .9, 1.15, .9)], [S(8, 6), 0xffe9a8, 0xfff4cf, at(-.05, .26, .09, .03)]]),
   svamp: build([[0, 0, 1], [.2, .1, .7], [-.15, .16, .55]].flatMap(([x, z, s]) => [[Cy(.035 * s, .055 * s, .3 * s, 8), 0xbfe8e0, 0xe8fffa, at(x, .15 * s, z)], [new THREE.SphereGeometry(.17 * s, 14, 8, 0, 6.283, 0, 1.6), 0x1f8f9a, 0x8dfff0, at(x, .27 * s, z, 1, .85, 1)], [S(6, 5), 0xf2fffb, 0xf2fffb, at(x + .07 * s, .38 * s, z + .06 * s, .024 * s)], [S(6, 5), 0xf2fffb, 0xf2fffb, at(x - .07 * s, .37 * s, z + .07 * s, .02 * s)]])),
   fjader: build([[S(12, 8), 0x8fb6d6, 0xf4fbff, at(0, .32, 0, .085, .3, .014, 0, 0, -.35)], [Cy(.008, .012, .72, 5), 0xffffff, 0xd8e8f4, at(-.03, .24, .012, 1, 1, 1, 0, 0, -.35)]]),
-  stjarna: build([[(() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * .6283 + 1.5708, r = i % 2 ? .12 : .29; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return new THREE.ExtrudeGeometry(s, { depth: .06, bevelSize: .03, bevelThickness: .04, bevelSegments: 2 }); })(), 0xf2b632, 0xfff3b8, at(0, .3, -.03)]]),
+  stjarna: build([[stjarna(.29, .12, { depth: .06, bevelEnabled: true, bevelSize: .03, bevelThickness: .04, bevelSegments: 2 }), 0xf2b632, 0xfff3b8, at(0, .3, -.03)]]),
   vass: build(Array.from({ length: 12 }, (_, i) => [Cy(.012, .034, 1 + (i % 4) * .12, 4), 0x7d8a45, 0xd9c077, at((rnd() - .5) * .24, .5, (rnd() - .5) * .24, 1, 1, 1, (rnd() - .5) * .3, 0, (rnd() - .5) * .3)]).concat([[new THREE.TorusGeometry(.13, .032, 5, 12), 0x8a6a3a, 0xb8935a, at(0, .42, 0, 1, 1, 1, 1.57)]])),
 };
 itemGeo.lina = build([...[0, 1, 2].map(i => [new THREE.TorusGeometry(.17 - i * .012, .013, 5, 22), 0xb9cfc8, 0xf2fbf6, at(i * .012 - .01, .035 + i * .024, i * .01, 1, 1, 1, 1.57 + (i - 1) * .12, (i - 1) * .1)]), [S(12, 9), 0xc23a2a, 0xe8644a, at(.2, .1, .1, .07, .062, .07)], [S(12, 6), 0xe6e0d2, 0xffffff, at(.2, .118, .1, .064, .052, .064)], [Cy(.012, .012, .2, 5), 0x6b4a2c, 0xc49a62, at(.2, .13, .1)], [new THREE.TorusGeometry(.032, .008, 5, 12, 4.4), 0x8a949c, 0xdfe6ea, at(-.2, .05, .06, 1, 1, 1, 1.2, .4)]]);
@@ -444,16 +472,19 @@ geo.axe = build(AXE()); geo.hill = build([[Cy(.34, .42, .5, 14), 0x4a3828, 0x6b5
 export function hammock() { // längs lokal x
   const g = new THREE.Group(), L = 1.35, P = [], K = [], I = [], n = 18, m = 8, sag = x => .62 + (x / L) ** 2 * .5;
   for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const x = (i / n * 2 - 1) * L, e = 1 - Math.abs(x / L) ** 4 * .85, z = (j / m * 2 - 1); P.push(x, sag(x) + z * z * .32 * e, z * .52 * e); C.set([0xd9c49a, 0x9d3a28, 0xd9c49a, 0x3f6a6a][j % 4 | 0]).multiplyScalar(.82 + .18 * z * z); K.push(C.r, C.g, C.b); if (i < n && j < m) { const v = i * (m + 1) + j; I.push(v, v + 1, v + m + 1, v + 1, v + m + 2, v + m + 1); } }
-  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.setIndex(I); q.computeVertexNormals(); g.add(mesh(q, M.prop));
-  const rope = [-1, 1].flatMap(s => [-1, 0, 1].map(z => { const a = V(s * L, 1.12 + Math.abs(z) * .05, z * .07), b = V(s * 2.4, 1.75, 0), d = b.clone().sub(a); return [Cy(.013, .013, d.length(), 5), 0x9a8a68, 0xc4b48c, o => { o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }]; })); rope.push(...[-1, 1].map(s => [new THREE.TorusGeometry(.2, .028, 6, 14), 0x9a8a68, 0xc4b48c, at(s * 2.47, 1.75, 0, 1, 1, 1, 1.57)])); g.add(mesh(build(rope), M.prop)); return g;
+  const q = yta(P, { color: [K, 3] }, I); q.computeVertexNormals(); g.add(mesh(q, M.prop));
+  const rope = [-1, 1].flatMap(s => [-1, 0, 1].map(z => { const a = V(s * L, 1.12 + Math.abs(z) * .05, z * .07), b = V(s * 2.4, 1.75, 0); return [Cy(.013, .013, a.distanceTo(b), 5), 0x9a8a68, 0xc4b48c, mellan(a, b)]; })); rope.push(...[-1, 1].map(s => [new THREE.TorusGeometry(.2, .028, 6, 14), 0x9a8a68, 0xc4b48c, at(s * 2.47, 1.75, 0, 1, 1, 1, 1.57)])); g.add(mesh(build(rope), M.prop)); return g;
 }
 export function campfire() {
   const g = new THREE.Group(), st = new THREE.Group(), pit = []; W.setSeed(9); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; pit.push([warp(new THREE.IcosahedronGeometry(.16, 1), .6, 3), 0x4f4b46, 0x97918a, at(Math.cos(a) * .56, .06, Math.sin(a) * .56, 1, .8, 1, 0, a, 0)]); } pit.push([Cy(.5, .5, .02, 16), 0x2a2420, 0x2a2420, at(0, .02, 0)]); g.add(mesh(build(pit), M.rock));
   const logs = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; logs.push([Cy(.045, .06, .75, 7), 0x2c211a, 0x8a6a4a, o => { o.position.set(Math.cos(a) * .17, .26, Math.sin(a) * .17); o.quaternion.setFromUnitVectors(V(0, 1, 0), V(-Math.cos(a) * .55, 1, -Math.sin(a) * .55).normalize()); }]); } st.add(mesh(build(logs), M.solid));
   const seat = log(1.7, .2); g.add(...[[0, 1.9, .25], [-1.75, .7, 1.3]].map(([x, z, r]) => { const q = mesh(build(seat), M.trunk); q.position.set(x, .16, z); q.rotation.y = r; return q; }));
-  const fl = []; for (let i = 0; i < 5; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.center.set(.5, .06); s.position.set(Math.cos(i * 1.26) * .12, .12, Math.sin(i * 1.26) * .12); fl.push(s); st.add(s); }
+  const fl = []; for (let i = 0; i < 5; i++) { const s = flamma(Math.cos(i * 1.26) * .12, .12, Math.sin(i * 1.26) * .12); fl.push(s); st.add(s); }
   const gl = glow(0xff8a35, 5.5, .4); gl.position.y = .6; st.add(gl); g.add(st); st.visible = false; return { g, lit: st, fl, gl };
 }
+// en eldslåga, och hur en rad lågor fladdrar. w och h: hur stora de är
+const flamma = (x, y, z) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.center.set(.5, .06); s.position.set(x, y, z); return s; };
+export const fladdra = (fl, t, w, h) => fl.forEach((f, i) => { const s = 1 + .22 * Math.sin(t * (8 + i) + i * 2); f.scale.set(w * (2 - s), h * s, 1); f.material.rotation = Math.sin(t * 5 + i) * .09; });
 export const glow = (c, s, o = .6) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: o, fog: false })); q.scale.setScalar(s); return q; };
 export function cabin() { // delar som tänds en i taget. Framsida mot +z
   W.setSeed(31); const g = new THREE.Group(), w = 2.4, d = 1.85, r = .145, part = {}, add = (k, l, m = M.solid) => { const p = part[k] ||= new THREE.Group(); p.visible = false; g.add(p); l && p.add(mesh(build(l), m)); return p; };
@@ -506,7 +537,7 @@ export function storaLyktan() {
   for (let y = 0, i = 0; y < 5; y += .33, i++) { const R = y < .6 ? 1.45 - y * .35 : lerp(.98, .68, (y - .6) / 4.4), n = Math.round(R * 6.283 / .52); for (let k = 0; k < n; k++) { const a = (k + (i % 2) * .5) / n * 6.283; l.push([warp(new THREE.BoxGeometry(.56, .35, .42, 2, 2, 2), .22, 2), ...c[y < 1.2 && rnd() < .5 ? 2 : rnd() * 2 | 0], at(Math.cos(a) * R, y + .12, Math.sin(a) * R, 1, 1, 1, 0, -a + 1.5708, 0)]); } }
   l.push([Cy(1.05, .8, .28, 12), 0x5a574f, 0xaaa498, at(0, 5.2, 0)], [Cy(.62, .4, .34, 12), 0x2e2b2a, 0x6d6862, at(0, 5.5, 0)], [Cy(.02, 1.25, .8, 8), 0x3c4a44, 0x7d9484, at(0, 7.5, 0)], [Cy(1.27, 1.27, .1, 8), 0x3a3634, 0x77706a, at(0, 7.08, 0)]); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785; l.push([Cy(.09, .11, 1.8, 7), 0x55524c, 0xa39d92, at(Math.cos(a) * .85, 6.2, Math.sin(a) * .85)]); } for (let i = 0; i < 9; i++) { const a = rnd() * 6.283; l.push([S(8, 6), 0x55652c, 0x7c8a42, at(Math.cos(a) * 1.35, .1 + rnd() * .4, Math.sin(a) * 1.35, .3, .12, .3)]); }
   g.add(mesh(build(l), M.trunk)); const s = mesh(itemGeo.stjarna); s.position.set(0, 7.75, 0); s.scale.setScalar(1.2); s.rotation.y = .785; g.add(s); const run = []; for (let i = 0; i < 3; i++) { const q = glow(0x66ffd9, 1, .3); q.position.set(.75, 1.5 + i * 1.15, .75); g.add(q); run.push(q); }
-  const lit = new THREE.Group(), fl = []; for (let i = 0; i < 6; i++) { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); q.center.set(.5, .06); q.position.set(Math.cos(i) * .2, 5.6, Math.sin(i) * .2); fl.push(q); lit.add(q); } const gl = glow(0xffb84a, 11, .6), g2 = glow(0xfff0b8, 4, .8); gl.position.y = g2.position.y = 6.3; lit.add(gl, g2);
+  const lit = new THREE.Group(), fl = []; for (let i = 0; i < 6; i++) { const q = flamma(Math.cos(i) * .2, 5.6, Math.sin(i) * .2); fl.push(q); lit.add(q); } const gl = glow(0xffb84a, 11, .6), g2 = glow(0xfff0b8, 4, .8); gl.position.y = g2.position.y = 6.3; lit.add(gl, g2);
   const bm = new THREE.Mesh(new THREE.CylinderGeometry(1.5, .5, 26, 18, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: U.uT }, vertexShader: 'varying float h; void main(){ h=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float h; uniform float t; void main(){ gl_FragColor=vec4(1.,.8,.42,pow(1.-h,1.4)*(.22+.05*sin(t*2.))); }' })); bm.position.y = 19.5; lit.add(bm); lit.visible = false; g.add(lit); return { g, lit, fl, gl, run };
 }
 export const nystan = () => [[S(18, 13), 0x7a1712, 0xe04a34, at(0, 0, 0, .17)], ...[0, 1, 2, 3, 4, 5].map(i => [new THREE.TorusGeometry(.162, .016, 5, 22), 0xa82a1e, 0xff7a5c, at(0, 0, 0, 1, 1, 1, i * .9, i * 1.3, 0)]), [new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(.12, -.1, .05), V(.24, -.16, .1), V(.33, -.15, .02), V(.42, -.17, .09)]), 14, .012, 5), 0xa82a1e, 0xff7a5c]];
@@ -590,11 +621,11 @@ export function raven() { // silverkorpen Flinga
   r.scale.setScalar(1.8); return { r, body, head, eyes, lids, fold, wing, legs };
 }
 itemGeo.boll = build([[S(20, 16), 0x8e1f1a, 0xe2523c, at(0, .17, 0, .17)], [new THREE.TorusGeometry(.168, .013, 6, 26), 0xf3e2bc, 0xfff6de, at(0, .17, 0, 1, 1, 1, .5, .4, 0)]]);
-{ const pl = [[B(1.02, .06, .2), 0x5a4028, 0xb08a5c, at(0, .06, 0)], ...[-1, 1].map(i => [B(1.0, .004, .012), 0x4a3420, 0x5a4028, at(0, .092, i * .045)]), ...[-.42, .42].map(x => [Cy(.018, .018, .02, 6), 0x3a3c40, 0x8a9096, at(x, .095, 0)])], s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * .6283, r = i % 2 ? .035 : .082; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); }
-  itemGeo.planka = build(pl); geo.alvstjarna = build([[warp(new THREE.IcosahedronGeometry(.42, 3), .3, 2), 0x55514c, 0x9a958c, at(0, .4, -.1, 1.05, 1, .4)], [new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }), 0xf2b632, 0xfff3b8, at(0, .4, .06, 2.6, 2.6, 1)]]); geo.stjarnplanka = build([...pl, [new THREE.ExtrudeGeometry(s, { depth: .012, bevelEnabled: false }), 0xb08a3c, 0xffe08a, at(.12, .09, 0, 1, 1, 1, -1.57)]]); }
+{ const pl = [[B(1.02, .06, .2), 0x5a4028, 0xb08a5c, at(0, .06, 0)], ...[-1, 1].map(i => [B(1.0, .004, .012), 0x4a3420, 0x5a4028, at(0, .092, i * .045)]), ...[-.42, .42].map(x => [Cy(.018, .018, .02, 6), 0x3a3c40, 0x8a9096, at(x, .095, 0)])];
+  itemGeo.planka = build(pl); geo.alvstjarna = build([[warp(new THREE.IcosahedronGeometry(.42, 3), .3, 2), 0x55514c, 0x9a958c, at(0, .4, -.1, 1.05, 1, .4)], [stjarna(.082, .035, { depth: .05 }), 0xf2b632, 0xfff3b8, at(0, .4, .06, 2.6, 2.6, 1)]]); geo.stjarnplanka = build([...pl, [stjarna(.082, .035, { depth: .012 }), 0xb08a3c, 0xffe08a, at(.12, .09, 0, 1, 1, 1, -1.57)]]); }
 // en urholkad stock: halvt rör med bark utanpå
 { const h = (a, b, L) => { const s = new THREE.Shape(); s.absarc(0, 0, a, Math.PI, 0, false); s.absarc(0, 0, b, 0, Math.PI, true); return new THREE.ExtrudeGeometry(s, { depth: L, bevelEnabled: false, curveSegments: 12 }); };
-  itemGeo.ranna = build([[h(.24, .19, 1), 0x3c2a1c, 0x8a6844, at(0, .24, -.5)], [h(.195, .165, 1.02), 0xa87c4c, 0xecca94, at(0, .24, -.51)], [Cy(.03, .04, .22, 6), 0x3c2a1c, 0x7a5a3c, at(.24, .2, .2, 1, 1, 1, 0, 0, -1.1)], [S(7, 5), 0x4a5a24, 0x9aac54, at(.35, .27, .2, .08, .015, .05, 0, .4)], [S(7, 5), 0x3f4a22, 0x78863e, at(-.22, .14, -.22, .05, .07, .16)]]); }
+  itemGeo.ranna = build([[h(.24, .19, 1), 0x3c2a1c, 0x8a6844, at(0, .24, -.5)], [h(.195, .165, 1.02), ...VED, at(0, .24, -.51)], [Cy(.03, .04, .22, 6), ...BARK, at(.24, .2, .2, 1, 1, 1, 0, 0, -1.1)], [S(7, 5), 0x4a5a24, 0x9aac54, at(.35, .27, .2, .08, .015, .05, 0, .4)], [S(7, 5), 0x3f4a22, 0x78863e, at(-.22, .14, -.22, .05, .07, .16)]]); }
 // torkad fisk hänger i stjärten, mitten i origo
 export const fisk = (x = 0, y = 0, z = 0, r = 0) => [[S(14, 10), 0x8a6a42, 0xe0c08a, at(x, y - .03, z, .075, .19, .03, 0, r)], [Co(.075, .12, 8), 0x7a5a38, 0xc49c64, at(x, y + .17, z, 1, 1, .3, 0, r)], [Co(.03, .09, 6), 0x7a5a38, 0xb48c58, at(x + Math.cos(r) * .07, y - .02, z - Math.sin(r) * .07, 1, 1, .4, 0, r, -1.9)], [S(8, 6), 0x1a1210, 0x3a2a22, at(x + Math.sin(r) * .027, y - .145, z + Math.cos(r) * .027, .014)], [Cy(.005, .005, .16, 4), 0xb8a780, 0xd8cca4, at(x, y + .29, z)]];
 itemGeo.torkfisk = build(fisk());
@@ -632,14 +663,14 @@ export function haxa() { // hon står bakom kitteln och rör, framsida mot +z
     [Lt([[.285, .62], [.3, .635], [.27, .74], [.215, .85], [.12, .945], [.075, .965]]), mo, mo2, at(0, 0, 0, 1, 1, .86), , 1.1], ...Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 6.283; return [Co(.05, .12, 5), i % 2 ? mo2 : 0x55683a, mo, at(Math.sin(a) * .28, .585, Math.cos(a) * .24, 1, 1, .5, Math.PI, a, 0)]; }), [S(10, 8), gold, gd2, at(0, .87, .15, .028)],
     [Cy(.05, .055, .1, 12), sk, sk2, at(0, .965, .005)],
   ], M.tyg);
-  const sc = (a, e, k) => V(Math.sin(a) * Math.cos(e) * .165 * k, .175 + Math.sin(e) * .172 * k, Math.cos(a) * Math.cos(e) * .165 * k), on = (x, y, e) => { const d = V(x, y - .13, .14).normalize(), p = face.hit(d); return p.addScaledVector(face.nrm(p), e); };
-  const hp = [paint(face, 50, 40, p => { const g = (x, y, q) => Math.exp(-((Math.abs(p.x) - x) ** 2 + (p.y - y) ** 2) / (q * q)) * smooth(.03, .09, p.z); return mix(mix(0xe8b894, 0xf2ccaa, smooth(.1, .24, p.y)), 0xe87c68, g(.086, .1, .035) * .72 + g(0, .125, .016) * .4); }, .01),
+  const sc = runt, on = paYtan(face);
+  const hp = [paint(face, 50, 40, p => { const g = flack(p); return mix(mix(0xe8b894, 0xf2ccaa, smooth(.1, .24, p.y)), 0xe87c68, g(.086, .1, .035) * .72 + g(0, .125, .016) * .4); }, .01),
     [new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1, -.6, -.2, .2, .6, 1].map(u => on(u * .038, .068 + u * u * .013, .0004))), 16, .0032, 6), 0x8c463c, 0x8c463c], [S(12, 9), 0xd8987a, 0xf0b896, at(0, .124, .166, .02, .022, .036, .35)],
     ...[-1, 1].map(q => [new THREE.CapsuleGeometry(.009, .046, 3, 6), 0xb8b8c4, 0xe6e6ee, at(q * .063, .216, .148, 1, 1, .8, 0, q * .35, 1.57 - q * .28)]), [S(20, 14), 0x8e8e9e, 0xc8c8d4, at(0, .2, -.03, .17, .155, .155)]];
   for (let i = 0; i < 26; i++) { const a = .72 + i / 25 * (6.283 - 1.44), w = rnd() * .05, l = rnd(); hp.push([rund(lock(sc(a, .5, 1), sc(a + w, -.15, 1.3 + rnd() * .12), V(Math.sin(a) * (.21 + rnd() * .05), -.1 - rnd() * .16, Math.cos(a) * .19 - .02), .048, .6, null, 12, 9), V(0, .06, -.01), .5), l < .4 ? 0x9a9aae : 0xb0b0c2, l < .3 ? 0xcecedc : 0xf4f4fa, , , 3]); }
   const head = node(body, 0, .942, .01, hp, M.hud); head.scale.setScalar(1.06);
   const eyes = node(head, 0, .163, -.009, [-1, 1].flatMap(q => ogon(q, 0x2f6a3a, 0x92dc84, 0x3a2a30)), M.oga);
-  const lids = node(head, 0, .16, -.006, [-1, 1].flatMap(q => [[S(12, 9), 0xe8bc98, 0xe8bc98, at(q * .062, .003, .134, .032, .029, .02, 0, q * .3)], [new THREE.TorusGeometry(.028, .0048, 5, 12, 2.5), 0x4a3030, 0x4a3030, at(q * .062, .008, .15, 1, .7, 1, 0, q * .3, 3.46)]])); lids.visible = false;
+  const lids = blund(head, 0xe8bc98, 0xe8bc98);
   // spetsig hatt som böjer sig, med band och en liten lyktsvamp
   const topp = plume([[0, 0, 0], [0, .12, -.005], [.02, .26, -.04], [.09, .38, -.09], [.19, .4, -.12], [.25, .34, -.13]], t => lerp(.178, .012, t ** .85), 26, 16, t => mix(pl2, pl, t * .7)), hat = node(head, 0, .262, -.022, [[Lt([[.12, .005], [.3, -.03], [.355, -.045], [.362, -.035], [.3, -.005], [.17, .04]], 40), pl, pl2, , , 2], [topp.part[0], null, , , , 2], [new THREE.TorusGeometry(.168, .02, 7, 28), gold, gd2, at(0, .045, 0, 1, 1, 1.3, 1.5708)], [B(.06, .055, .02), 0x7a5c22, gd2, at(0, .045, .18)]], M.tyg); hat.rotation.x = -.13;
   const sv = new THREE.Mesh(itemGeo.svamp, new THREE.MeshBasicMaterial({ vertexColors: true })); sv.scale.setScalar(.34); sv.position.set(-.15, .06, .09); hat.add(sv);
@@ -651,7 +682,7 @@ export function kittel() { // järnkittel över en liten eld, hylla med burkar o
   g.add(mesh(build([[Lt([[.06, 0], [.26, .03], [.44, .2], [.5, .4], [.44, .58], [.39, .64], [.45, .69], [.46, .72], [.42, .73], [.37, .66]], 26), ...ir, at(0, .2, 0)], ...[0, 1, 2].map(i => [Cy(.045, .03, .34, 7), ...ir, at(Math.cos(i * 2.094 + .5) * .3, .16, Math.sin(i * 2.094 + .5) * .3)]), ...[-1, 1].map(q => [new THREE.TorusGeometry(.085, .018, 6, 14), ...ir, at(q * .5, .72, 0, 1, 1, 1, 0, 1.57, 0)])])));
   const st = []; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; st.push([sten(.14), 0x4f4b46, 0x97918a, at(Math.cos(a) * .66, .05, Math.sin(a) * .66, 1, .8, 1, 0, a, 0)]); } for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; st.push([Cy(.035, .045, .6, 6), 0x2c211a, 0x8a6a4a, at(Math.cos(a) * .3, .1, Math.sin(a) * .3, 1, 1, 1, 0, -a, 1.35)]); } g.add(mesh(build(st), M.rock));
   const brygd = new THREE.Mesh(new THREE.CircleGeometry(.41, 24), new THREE.MeshBasicMaterial({ color: 0x2fa060 })); brygd.rotation.x = -Math.PI / 2; brygd.position.y = .87; g.add(brygd); const bub = [0, 1, 2, 3, 4].map(() => { const b = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0x7fe89a })); g.add(b); return b; });
-  const gl = glow(0x6dffa0, 3, .4); gl.position.y = 1.05; const el = glow(0xff8a35, 2.4, .4); el.position.y = .2; g.add(gl, el); const fl = [0, 1, 2, 3].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.center.set(.5, .06); s.position.set(Math.cos(i * 1.57 + .8) * .4, .04, Math.sin(i * 1.57 + .8) * .4); g.add(s); return s; });
+  const gl = glow(0x6dffa0, 3, .4); gl.position.y = 1.05; const el = glow(0xff8a35, 2.4, .4); el.position.y = .2; g.add(gl, el); const fl = [0, 1, 2, 3].map(i => { const s = flamma(Math.cos(i * 1.57 + .8) * .4, .04, Math.sin(i * 1.57 + .8) * .4); g.add(s); return s; });
   // ställning med torkade örter
   const ri = []; for (const q of [-1, 1]) ri.push([Cy(.035, .05, 1.75, 7), ...tr, at(q * .75, .85, 0, 1, 1, 1, 0, 0, q * -.06)]); ri.push([Cy(.03, .03, 1.8, 7), ...tr, at(0, 1.62, 0, 1, 1, 1, 0, 0, 1.57)]); for (let i = 0; i < 6; i++) { const x = -.58 + i * .23, c = [[0x56682e, 0x9fb35a], [0x7a4a22, 0xd99a4c], [0x4b3a6a, 0xa58ad0]][i % 3]; ri.push([Cy(.006, .006, .14, 4), 0xb8a780, 0xb8a780, at(x, 1.54, 0)]); for (let k = 0; k < 6; k++) ri.push([Co(.035, .3, 5), c[1], c[0], at(x + (rnd() - .5) * .09, 1.34, (rnd() - .5) * .09, 1, 1, 1, (rnd() - .5) * .4, 0, (rnd() - .5) * .4)]); }
   const kvast = []; kvast.push([Cy(.02, .024, 1.35, 7), ...tr, at(0, .95, 0)]); for (let i = 0; i < 16; i++) { const a = i * 2.4, q = .035 + (i % 4) * .014; kvast.push([Cy(.007, .012, .5, 4), 0x6a5226, 0xc4a25c, at(Math.cos(a) * q, .24, Math.sin(a) * q, 1, 1, 1, Math.sin(a) * -.16, 0, Math.cos(a) * .16)]); } kvast.push([new THREE.TorusGeometry(.045, .013, 5, 12), 0x8c2f24, 0xc4483a, at(0, .46, 0, 1, 1, 1, 1.57)]);
@@ -670,7 +701,7 @@ export function tunnel() {
   // valv efter valv in i berget, mindre och mörkare för varje steg
   for (let q = 0; q < 6; q++) { const z = .3 - q * .33, r = R * (1 - q * .055), m = Math.min(.86, q * .2), n = 10 - (q > 3 ? 2 : 0), f = c => mix(c, 0x1d3550, m); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI; l.push([warp(new THREE.BoxGeometry(.5, r * Math.PI / n * 1.12, q ? .36 : .66, 2, 2, 2), .1, 2.4), f(0x5a584f), f((i + q) % 2 ? 0xc0baa8 : 0xa39d8e), at(Math.cos(a) * r, .95 + Math.sin(a) * r, z, 1, 1, 1, 0, 0, a)]); } for (const k of [-1, 1]) for (const y of [.12, .52, .86]) l.push([warp(new THREE.BoxGeometry(.5, .42, q ? .36 : .68, 2, 2, 2), .1, 2.4), f(0x5a584f), f(y > .3 && y < .7 ? 0xb4ae9e : 0x9a9486), at(k * r, y, z)]); }
   l.push([warp(new THREE.BoxGeometry(.13, 2.1, .15, 1, 4, 1), .06, 3), 0x4a3322, 0x94704a, at(-.62, 1.05, -.42, 1, 1, 1, .1, 0, -.34)], [B(1.7, .13, .16), 0x4a3322, 0x8a6844, at(.02, 1.92, -.36, 1, 1, 1, 0, 0, .05)]); for (const [x, z, r] of [[.72, .1, .2], [.5, -.25, .15], [-.78, .35, .13]]) l.push([warp(new THREE.IcosahedronGeometry(r, 2), .3, 3), 0x5a584f, 0xb0aa9a, at(x, .3, z)]); // en stötta på sned och stenar som har ramlat ner
-  l.push([Cy(.025, .025, .62, 6), 0x22242a, 0x565c66, at(0, 2.0, .82, 1, 1, 1, 1.5708)], [Cy(.012, .012, .2, 5), 0x22242a, 0x565c66, at(0, 1.9, 1.08)], [Cy(.1, .14, .06, 10), 0x22242a, 0x6a707a, at(0, 1.8, 1.08)], [Cy(.12, .12, .035, 10), 0x22242a, 0x6a707a, at(0, 1.46, 1.08)], ...[0, 1, 2, 3].map(i => [Cy(.01, .01, .32, 4), 0x22242a, 0x565c66, at(Math.cos(i * 1.57 + .78) * .105, 1.63, 1.08 + Math.sin(i * 1.57 + .78) * .105)]));
+  l.push([Cy(.025, .025, .62, 6), ...JARN, at(0, 2.0, .82, 1, 1, 1, 1.5708)], [Cy(.012, .012, .2, 5), ...JARN, at(0, 1.9, 1.08)], [Cy(.1, .14, .06, 10), 0x22242a, 0x6a707a, at(0, 1.8, 1.08)], [Cy(.12, .12, .035, 10), 0x22242a, 0x6a707a, at(0, 1.46, 1.08)], ...[0, 1, 2, 3].map(i => [Cy(.01, .01, .32, 4), ...JARN, at(Math.cos(i * 1.57 + .78) * .105, 1.63, 1.08 + Math.sin(i * 1.57 + .78) * .105)]));
   for (const [x, y, z, a, b] of [[-1.1, 2.55, .1, .6, .2], [.75, 2.85, -.1, .75, .22], [2.1, 1.45, .25, .5, .16], [-2.2, 1.45, .2, .55, .18]]) l.push([S(12, 7), 0x3f4f22, 0x84984a, at(x, y, z, a, b, a * .7)]); // mossa
   // skylten på andra sidan bäcken: ett litet hus och en pil mot valvet
   const tr = [0x4a3322, 0xa07a50], ljus = [0xf2dca4, 0xf2dca4]; l.push([Cy(.05, .06, 1.5, 7), ...tr, at(2.35, .75, 1.05, 1, 1, 1, 0, 0, -.07)], [B(.95, .46, .06), ...tr, at(2.4, 1.3, 1.12, 1, 1, 1, 0, 0, .06)], [B(.2, .16, .02), ...ljus, at(2.62, 1.27, 1.16, 1, 1, 1, 0, 0, .06)], [Co(.17, .14, 4), ...ljus, at(2.61, 1.42, 1.16, 1, 1, .12, 0, .785)], [B(.28, .045, .02), ...ljus, at(2.25, 1.29, 1.16, 1, 1, 1, 0, 0, .06)], [Co(.09, .13, 3), ...ljus, at(2.08, 1.28, 1.16, 1, 1, .2, 0, 0, 1.63)]);
@@ -680,4 +711,4 @@ export function tunnel() {
   const sv2 = [[-1.28, .3, .95, .85], [-.72, .3, .1, .75], [.74, .3, -.15, .8], [1.42, .3, .85, .7]].map(([x, y, z, s], i) => { const m = new THREE.Mesh(itemGeo.svamp, new THREE.MeshBasicMaterial({ vertexColors: true })), k = glow(0x5fe8dc, s * 1.1, .3); m.position.set(x, y, z); m.rotation.y = i * 2; m.scale.setScalar(s); k.position.set(x, y + .25, z + .05); g.add(m, k); return k; });
   const q = glow(0xffb860, .9, .75), p = glow(0xffa850, 2.6, .3); q.position.set(0, 1.62, 1.12); p.position.set(0, 1.0, .5); g.add(q, p); return { g, q, p, sv: sv2 };
 }
-export const verktyg = { build, at, S, Cy, B, Co, Lt, node, lock, rund, paint, SK, ogon, mix, hue, plume, sten, warp, log, trunk };
+export const verktyg = { V, pick, build, yta, at, mellan, S, Cy, B, Co, Lt, stjarna, flamma, node, lock, rund, paint, SK, ogon, blund, paYtan, runt, flack, mix, hue, plume, sten, warp, log, trunk, TRA, BARK, VED, JARN };

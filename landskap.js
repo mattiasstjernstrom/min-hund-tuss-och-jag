@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, B, Co, warp, mix } = G.verktyg, { rnd, lerp, smooth, clamp } = W, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = a => a[rnd() * a.length | 0];
+const { V, pick, build, at, S, Cy, B, Co, warp, mix } = G.verktyg, { rnd, lerp, smooth, clamp } = W;
 export const MOLN = [150, 70, -150], VAGL = 25;
 const VATTEN = -14.6, STA = [31, -64], TORN = [-31, -66], KVARN = [15, -80], LAGER = [1.5, -73.5];
 const c3 = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`; };

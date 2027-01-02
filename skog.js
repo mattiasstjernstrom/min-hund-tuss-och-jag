@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import * as W from './world.js';
 import * as G from './gfx.js';
-const { build, at, S, Cy, warp } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow, geo } = G;
+const { build, at, S, Cy, warp } = G.verktyg, { rnd, lerp, smooth, clamp } = W, { M, mesh, glow } = G;
 const TAU = 6.2832, basic = () => new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x8fa4b0 });
 
 // ---------- Banan: stigens mittlinje med mjuka krökar. Spåren ligger längs den, och hjorten springer på den ----------
-export const lagBana = P => { const l = [], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3), g = i => P[clamp(i, 0, P.length - 1)]; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 10; k++) l.push([0, 1].map(n => cr(g(i - 1)[n], g(i)[n], g(i + 1)[n], g(i + 2)[n], k / 10))); l.push(P.at(-1).slice(0, 2)); let s = 0; return l.map((p, i) => [...p, s += i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0]); }, BAN = lagBana(W.SKST);
+export const lagBana = P => { const l = W.mjuk(P, 10); let s = 0; return l.map((p, i) => [...p, s += i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0]); }, BAN = lagBana(W.SKST);
 // meter längs banan till [u, v, riktning], och tvärtom
 export const bana = (s, B = BAN) => { s = clamp(s, 0, B.at(-1)[2]); let i = 0; while (i < B.length - 2 && B[i + 1][2] < s) i++; const a = B[i], b = B[i + 1], k = (s - a[2]) / (b[2] - a[2] || 1); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), Math.atan2(b[0] - a[0], b[1] - a[1])]; };
-export const nast = (u, v) => BAN.reduce((m, p) => { const d = Math.hypot(p[0] - u, p[1] - v); return d < m[0] ? [d, p[2]] : m; }, [99, 0])[1];
-const B0 = nast(W.SVAMP[0] + .3, W.SVAMP[1] - 1.2), B1 = nast(...W.VANTE), B2 = nast(...W.SKG[1]), B3 = nast(W.SKG[2][0] - 2.6, W.SKG[2][1] + 1);
+export const nast = (u, v, B = BAN) => B.reduce((m, p) => { const d = Math.hypot(p[0] - u, p[1] - v); return d < m[0] ? [d, p[2]] : m; }, [99, 0])[1];
+const B0 = nast(W.SVAMP[0] + .3, W.SVAMP[1] - 1.2), B1 = nast(...W.VANTE), B2 = nast(W.SKG[1][0], W.SKG[1][1]), B3 = nast(W.SKG[2][0] - 2.6, W.SKG[2][1] + 1);
 export const HJP = { ater: [-57.55, -79.85, 1.45], vante: [...W.VANTE, 0], slut: [...W.SLUTG, 0], ban: [B0, B1, B2, B3] };
 
 // ---------- Svampar ----------
@@ -38,8 +38,9 @@ function spar(g) {
 }
 // hur många meter framför stigen något står (99 om inte alls), så att granarna där kan göras lägre
 export const framfor = (u, v, D) => { for (let k = 1; k < 15; k++) if (D(u, v - k) < -.2 || D(u - 1.2, v - k) < -.4 || D(u + 1.2, v - k) < -.4) return k; return 99; };
+export const MORK = { gran: [.3, .48, .3], buske: [.3, .45, .35] }; // så mörkt är det som växer här, och i den svarta skogen
 function vaxt(g) {
-  W.setSeed(411); const L = { fir: [], bush: [], fern: [], rock: [], pebble: [], flower: [] }, add = (k, u, v, s) => L[k].push({ x: u, y: W.botten(u, v), z: v, a: rnd() * TAU, s, c: rnd() }), T = [], ut = (u, v) => { const a = Math.atan2(-.38, -.92), x = u + 58.9, z = v + 73.6, k = clamp(x * Math.sin(a) + z * Math.cos(a), 0, 9); return Math.hypot(x - Math.sin(a) * k, z - Math.cos(a) * k); }; // ut: där hjorten gick in
+  W.setSeed(411); const [L, add] = G.plantor('fir', 'bush', 'fern', 'rock', 'pebble', 'flower'), T = [], ut = (u, v) => { const a = Math.atan2(-.38, -.92), x = u + 58.9, z = v + 73.6, k = clamp(x * Math.sin(a) + z * Math.cos(a), 0, 9); return Math.hypot(x - Math.sin(a) * k, z - Math.cos(a) * k); }; // ut: där hjorten gick in
   const lampa = (u, v, r) => W.SKL.some(q => Math.hypot(q[0] - u, q[1] - v) < r || Math.abs(q[0] - u) < r * .8 && v > q[1] && v - q[1] < 3.4), skym = (u, v, n) => { for (let k = 1; k <= n; k++) if (W.dSkog(u, v - k) < -.3) return true; return false; };
   for (let i = 0; i < 5200 && T.length < 330; i++) { const u = lerp(-88, -12, rnd()), v = lerp(-132, -70, rnd()), d = W.dSkog(u, v); if (d < 1.35 || d > 24 || v > -72.5 && W.dStig(u, v) < 2.6 || lampa(u, v, 1.25) || ut(u, v) < .95 || Math.hypot(u + 40.8, v + 104) < 6.8) continue; let fr = 99; for (let k = 1; k < 15; k++) if (W.dSkog(u, v - k) < -.2 || W.dSkog(u - 1.2, v - k) < -.4 || W.dSkog(u + 1.2, v - k) < -.4) { fr = k; break; } const hog = fr * .105 - .1; if (hog < .22 || [[...HJP.ater, 7], [-60.9, -79.8, 0, 7], [...W.SVAMP, 0, 7], [...W.VANTE, 0, 5], [...W.SLUTG, 0, 6], [-41.6, -104, 0, 7], [W.SKG[1][0], W.SKG[1][1], 0, 7]].some(q => Math.abs(q[0] - u) < 4.6 && v - q[1] > -1.6 && v - q[1] < q[3])) continue; // granarna framför stigen är så små att de inte skymmer den
     const m = hog < .6 ? 1.3 : d < 7 ? 1.95 : 2.9; if (T.some(q => Math.hypot(q[0] - u, q[1] - v) < m)) continue; T.push([u, v]); add('fir', u, v, Math.min(hog, 1.1 + rnd() * .6 + smooth(5, 14, d) * .3)); }
@@ -47,7 +48,7 @@ function vaxt(g) {
   for (const k in L) if (k !== 'pebble') L[k] = L[k].filter(o => ![...W.RING, W.SVAMP, W.SLUTG].some(([u, v]) => Math.hypot(o.x - u, o.z - v) < .6) && Math.hypot(o.x - HJP.ater[0], o.z - HJP.ater[1]) > .8);
   // stigen in i den svarta skogen går här emellan (svart.js): det som står på den tas bort, och granarna framför görs lägre
   const S2 = W.dSvart; L.fir = L.fir.filter(o => { const d = S2(o.x, o.z); if (d > 16) return true; if (d < 1.9) return false; const h = framfor(o.x, o.z, S2) * .105 - .1; o.s = Math.min(o.s, h, .45 + d * .3); return h > .22; }); for (const k of ['bush', 'fern', 'rock', 'flower']) L[k] = L[k].filter(o => S2(o.x, o.z) > (k === 'fern' || k === 'flower' ? .1 : .7));
-  const I = G.instance; g.add(I(geo.firT, M.trunk, L.fir, { vy: .15 }), I(geo.firL, M.fir, L.fir, { vy: .15, tint: [.3, .48, .3] }), I(geo.rock, M.rock, L.rock, { sink: .12, tilt: .5 }), I(geo.pebble, M.rock, L.pebble, { ns: 1 }), I(geo.bush, M.bush, L.bush, { tint: [.3, .45, .35] }), I(geo.fern, M.fern, L.fern, { ns: 1 }), I(geo.flower, M.flower, L.flower, { ns: 1 })); return L.fir;
+  G.vaxter(g, L, MORK); return L.fir;
 }
 // mossiga stammar med små lysande tickor på
 function stammar(g) {

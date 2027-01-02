@@ -1,5 +1,5 @@
 // Alla ljud skapas i webbläsaren.
-let A, out, nb; export let muted = false;
+let A, out, nb; let muted = false;
 export function start() { if (A) return A.resume?.(); try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } out = A.createGain(); out.gain.value = muted ? 0 : .55; out.connect(A.destination);
   nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const s = A.createBufferSource(); s.buffer = nb; s.loop = true; const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; const g = A.createGain(); g.gain.value = .05; const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = .09; lg.gain.value = .028; l.connect(lg).connect(g.gain); l.start(); s.connect(f).connect(g).connect(out); s.start();
@@ -8,7 +8,7 @@ export function mute(m) { muted = m; if (out) out.gain.value = m ? 0 : .55; }
 const tone = (f, t, d, v, type = 'sine', f2) => { if (!A) return; const o = A.createOscillator(), g = A.createGain(), T = A.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, T); if (f2) o.frequency.exponentialRampToValueAtTime(f2, T + d); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v, T + Math.min(.02, d * .2)); g.gain.exponentialRampToValueAtTime(.0001, T + d); o.connect(g).connect(out); o.start(T); o.stop(T + d + .05); };
 const hiss = (t, d, v, freq, q = 1, type = 'bandpass') => { if (!A) return; const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(), T = A.currentTime + t; s.buffer = nb; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(v, T); g.gain.exponentialRampToValueAtTime(.0001, T + d); s.connect(f).connect(g).connect(out); s.start(T, Math.random()); s.stop(T + d); };
 const scale = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3];
-export let night = 0; export const setNight = n => { night = n; };
+let night = 0; export const setNight = n => { night = n; };
 function amb() { const bird = () => { if (night < .5) { const f = 2300 + Math.random() * 1700, n = 2 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) tone(f * (1 + (i % 2) * .16), i * .13, .1, .022, 'sine', f * (.8 + Math.random() * .5)); } else for (let i = 0; i < 5; i++) tone(4300, i * .07, .04, .008); setTimeout(bird, 2200 + Math.random() * 6000); }; setTimeout(bird, 900);
   const mus = () => { let k = Math.random() * 5 | 0; const n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) { const f = scale[k = Math.max(0, Math.min(8, k + (Math.random() * 5 | 0) - 2))]; tone(f, i * .62, 2.6, .045, 'triangle'); tone(f * 2, i * .62, 1.4, .012); } tone(110, 0, 5, .04); setTimeout(mus, 7500 + Math.random() * 6500); }; setTimeout(mus, 2500); }
 export const sfx = {
