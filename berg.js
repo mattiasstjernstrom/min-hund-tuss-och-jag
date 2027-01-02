@@ -9,6 +9,7 @@ const BARK = [0x3c2a1c, 0x7a5a3c], VED = [0xa87c4c, 0xecca94], STEN = [0x9d978d,
 const GREN = [0x5e4a36, 0xa88a66]; const stock = (p, q, r, c = BARK, r2 = r) => { const d = q.clone().sub(p), L = d.length(); return [warp(Cy(r2, r, L, 8, 2), .1, 2), ...c, o => { o.position.copy(p).lerp(q, .5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }]; };
 
 export const ESTER = { u: -41.45, v: -30.2, y: 2.75, vid: [-44.1, -30.3] }; // balkongen och var man ställer sig
+export const ESTERL = [-42, -31]; // mitt bland de små lyktorna som hon hänger ut
 export const LYKTB = [[-42.75, -26.6], [-42.7, -35.2]]; // lyktorna på muren, [u, v]
 export const ALVL = [[-45, -42.7], [-56.1, -65.15]]; // Alvas egna lyktor: vid bäcken och på vägvisaren
 // det lutande trädet med mössan. Sill går från stigen till roten, uppför stammen och ut på grenen. [u, v, höjd]; de tre första är på marken

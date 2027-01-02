@@ -17,20 +17,21 @@ export const fbm = (x, y, o = 4) => { let s = 0, a = .5, n = 0; for (let k = 0; 
 // ---------- Platser ----------
 export const CAMP = { fire: [0, 0], hammock: [-6, -.5], cabin: [5.5, -7], stump: [3.6, 1.6] };
 // Stora lyktan på Trollkullen och korpens gamla träd
-export const TORN = { x: -73, z: -62, r: 4.5 }, BO = { x: 61, z: -67, r: 2.6 }, HAX = { x: -68, z: 46.6, r: 4.6 }, KOJA = { x: 46, z: 54, r: 3.6 }; // HAX: häxans plats där bäcken börjar, ovanför vattenfallet
+export const TORN = { x: -73, z: -62, r: 4.5 }, BO = { x: 61, z: -67, r: 2.6 }, HAX = { x: -68, z: 46.6, r: 4.6 }, KOJA = { x: 46, z: 54, r: 3.6 }, RINGEN = { x: -62, z: -8 }; // HAX: häxans plats där bäcken börjar, ovanför vattenfallet
+// id: platsens namn i manus.js och i sparfilen
 export const LAKES = [
-  { x: 6, z: -36, r: 14, y: 1.0, name: 'Spegeltjärnen' },
-  { x: 68, z: 14, r: 23, y: .2, name: 'Storsjön' },
-  { x: -14, z: 62, r: 16, y: .8, name: 'Näckrosgölen' },
+  { x: 6, z: -36, r: 14, y: 1.0, id: 'spegeltjarnen' },
+  { x: 68, z: 14, r: 23, y: .2, id: 'storsjon' },
+  { x: -14, z: 62, r: 16, y: .8, id: 'nackrosgolen' },
 ];
 export const PLACES = [
-  { x: HAX.x, z: HAX.z, r: 9, name: 'Häxans källa' },
-  { x: 0, z: 0, r: 13, name: 'Gläntan' },
-  { x: -62, z: -8, r: 14, name: 'Stenringen' },
-  { x: 40, z: 52, r: 22, name: 'Björkdungen' },
-  { x: -70, z: -66, r: 24, name: 'Trollkullen' },
-  { x: 62, z: -70, r: 24, name: 'Korpdungen' },
-  ...LAKES.map(l => ({ x: l.x, z: l.z, r: l.r + 7, name: l.name })),
+  { x: HAX.x, z: HAX.z, r: 9, id: 'kallan' },
+  { x: 0, z: 0, r: 13, id: 'glantan' },
+  { ...RINGEN, r: 14, id: 'stenringen' },
+  { x: 40, z: 52, r: 22, id: 'bjorkdungen' },
+  { x: -70, z: -66, r: 24, id: 'trollkullen' },
+  { x: 62, z: -70, r: 24, id: 'korpdungen' },
+  ...LAKES.map(l => ({ x: l.x, z: l.z, r: l.r + 7, id: l.id })),
 ];
 const HILLS = [[-72, -66, 11, 24], [-72, 48, 8, 20], [64, -72, 10, 23], [20, 32, 3.5, 11], [-34, -28, 4.5, 13], [38, -28, 4, 12]];
 const catmull = (p, n = 9) => {
@@ -56,7 +57,7 @@ function base(x, z) {
   let h = 1.9 + Math.pow(fbm(x * .02 + 40, z * .02 + 11, 4), 1.7) * 13;
   for (const [a, b, H, s] of HILLS) h += H * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (2 * s * s));
   h = lerp(3, h, smooth(11, 30, Math.hypot(x, z)));
-  h = lerp(8.2, h, smooth(9, 18, Math.hypot(x + 62, z + 8)));
+  h = lerp(8.2, h, smooth(9, 18, Math.hypot(x - RINGEN.x, z - RINGEN.z)));
   h += (fbm(x * .16, z * .16, 2) - .5) * .5;
   return h + smooth(94, 110, Math.max(Math.abs(x), Math.abs(z))) * 13;
 }
@@ -157,7 +158,7 @@ export const SIDA = [1.95, -2.95]; // försäljaren står bredvid sitt stånd
 export const STAND = [['bim', 20.2], ['alma', 11.6], ['lovisa', -1.4], ['gosta', -10]], TOVE = [-22, -3.35], EKA = [-9.4, -23.6], KORG = [6.2, 2.2], BRUNN = [-5.5, 4.4], VAGN = [13.5, 5.2], FRANS = [1.6, 4.6], LEK = [-12.2, 4.1], TORK = [-6.4, -22.6], GANG = [-14.78, -5.2], SITT = [-19.05, 7.62]; // SITT: översta trappsteget, där Toves pappa sätter sig.
 // GANG: den smala gången mellan två hus, dit bara Sill kommer. TORK: ställningen med torkad fisk. LEK: där Pim leker med katten
 export const BRATE = [[24, 6, 't', 1], [23.2, 6.3, 't', .9], [8.2, -4.1, 'l', .7, 0], [6.8, -7.2, 'l', .6, 0], [6.9, -13, 't', 1], [6.8, -13.8, 'l', .65, 0], [4.6, -11, 's'], [6.6, -26.6, 'l', .9, 0], [6.5, -26.6, 'l', .6, .9], [5.4, -26.8, 't', 1], [-12.3, -18.3, 'l', .8, 0], [-11.4, -18.2, 't', 1], [-12.2, -26.6, 't', .9], [-24.6, 6.2, 'l', .8, 0], [-25.5, 5.9, 't', 1], [-16, -4.1, 's'], [-15.5, 6.4, 's'], [18.2, -4.2, 's'], [13.6, -4.2, 't', .8]];
-export const plats = (x, z) => { const [u, v] = fran(x, z); return u > 62 ? 'Lysgrottan' : v < -98 && dSvart(u, v) < 3 && dSkog(u, v) > -.4 ? 'Svarta skogen' : u < -29 && v < -70.5 && dSkog(u, v) < 3 ? 'Mörka skogen' : u < -29 && v < -50 && dStig(u, v) < 4 ? 'Skogsbrynet' : u < -29 && v < -21 && dStig(u, v) < 4 ? 'Ovanför staden' : u < -29 && v < -12 ? 'Bäverdammen' : u < -29 ? 'Uppströms' : bro && paBro(u, v) ? 'Bryggan' : v > 7.5 ? 'Kanalen' : v < -17 ? 'Bakgården' : v < -5.2 ? 'Gränden' : u < -17 ? 'Mörka hörnet' : 'Marknadsgatan'; };
+export const plats = (x, z) => { const [u, v] = fran(x, z); return u > 62 ? 'grottan' : v < -98 && dSvart(u, v) < 3 && dSkog(u, v) > -.4 ? 'svarta' : u < -29 && v < -70.5 && dSkog(u, v) < 3 ? 'morka' : u < -29 && v < -50 && dStig(u, v) < 4 ? 'brynet' : u < -29 && v < -21 && dStig(u, v) < 4 ? 'ovanfor' : u < -29 && v < -12 ? 'dammen' : u < -29 ? 'uppstroms' : bro && paBro(u, v) ? 'bryggan' : v > 7.5 ? 'kanalen' : v < -17 ? 'garden' : v < -5.2 ? 'granden' : u < -17 ? 'hornet' : 'gatan'; };
 export const inom = (x, z) => iStad(x) ? inne(...fran(x, z), .3) : Math.abs(x) < 98 && Math.abs(z) < 98;
 // den torra ån söder om muren, och de flata stenarna man går över på
 export const STENAR = [[14, 8.7], [14.5, 9.8], [13.8, 10.9], [14.4, 12], [13.9, 13.1], [14.3, 14.2]];
@@ -194,24 +195,24 @@ export const birchy = (x, z) => smooth(26, 14, Math.hypot(x - 40, z - 52)) + smo
 // ---------- Placering ----------
 const solid = []; // {x,z,r}
 export const props = { fir: [], birch: [], oak: [], rock: [], bush: [], fern: [], flower: [], pebble: [], post: [], stump: [], lily: [], reed: [], menhir: [] };
-const clearCamp = (x, z, p = 0) => Math.hypot(x, z) < 11 + p || Math.hypot(x - 5.5, z + 7) < 6 + p;
+const clearCamp = (x, z, p = 0) => Math.hypot(x, z) < 11 + p || Math.hypot(x - CAMP.cabin[0], z - CAMP.cabin[1]) < 6 + p;
 const free = (x, z, r) => { for (const s of solid) if (Math.hypot(s.x - x, s.z - z) < s.r + r) return false; return true; };
 setSeed(20);
 const T = (l, x, z, s, r) => { const o = { x, z, y: heightAt(x, z), s, a: rnd() * 6.283, c: rnd() }; props[l].push(o); if (r) solid.push({ x, z, r }); return o; };
 // hängmattans två träd längs skärmens bredd
 export const HAM = [-1, 1].map(k => [CAMP.hammock[0] + k * 1.75, CAMP.hammock[1] - k * 1.75]);
 HAM.forEach(([x, z]) => T('birch', x, z, 1.05, .3));
-for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; T('menhir', -62 + Math.cos(a) * 6.5, -8 + Math.sin(a) * 6.5, .8 + rnd() * .5, .5); }
+for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; T('menhir', RINGEN.x + Math.cos(a) * 6.5, RINGEN.z + Math.sin(a) * 6.5, .8 + rnd() * .5, .5); }
 for (let i = 0; i < 7000; i++) {
   const x = (rnd() - .5) * 210, z = (rnd() - .5) * 210;
-  if (clearCamp(x, z) || waterDist(x, z) < 1.8 || pathDist(x, z) < 2.6 || Math.hypot(x + 62, z + 8) < 10 || slopeAt(x, z) > 1.1) continue;
+  if (clearCamp(x, z) || waterDist(x, z) < 1.8 || pathDist(x, z) < 2.6 || Math.hypot(x - RINGEN.x, z - RINGEN.z) < 10 || slopeAt(x, z) > 1.1) continue;
   const f = forest(x, z), b = birchy(x, z); if (rnd() > f * .5 + b * .3 + .03) continue;
   if (!free(x, z, lerp(4.2, 3.0, f))) continue;
   const q = rnd(); T(b > .4 && q < .85 ? 'birch' : q < .8 ? 'fir' : 'oak', x, z, .75 + rnd() * .5, .42);
 }
 for (let i = 0; i < 1100; i++) {
   const x = (rnd() - .5) * 206, z = (rnd() - .5) * 206, s = .35 + rnd() ** 3 * 2.1;
-  if (clearCamp(x, z, 1) || pathDist(x, z) < 1.6 + s || !free(x, z, s + .5) || waterDist(x, z) < .6 || Math.hypot(x + 62, z + 8) < 9) continue;
+  if (clearCamp(x, z, 1) || pathDist(x, z) < 1.6 + s || !free(x, z, s + .5) || waterDist(x, z) < .6 || Math.hypot(x - RINGEN.x, z - RINGEN.z) < 9) continue;
   if (rnd() < .1 + slopeAt(x, z) * .5) T('rock', x, z, s, s * .85);
 }
 const strew = (l, n, ok, s0, s1) => { for (let i = 0; i < n; i++) { const x = (rnd() - .5) * 208, z = (rnd() - .5) * 208; if (clearCamp(x, z, -3) || waterDist(x, z) < .5 || pathDist(x, z) < 1.4 || !ok(x, z)) continue; T(l, x, z, s0 + rnd() * s1); } };
@@ -234,7 +235,7 @@ function seekSpots(n, r0, r1, gap, ok, fn) {
     got.push([x, z]); fn(x, z);
   }
 }
-const dry = (x, z) => waterDist(x, z) > 1.5 && Math.hypot(x - 5.5, z + 7) > 6;
+const dry = (x, z) => waterDist(x, z) > 1.5 && Math.hypot(x - CAMP.cabin[0], z - CAMP.cabin[1]) > 6;
 seekSpots(30, 12, 75, 4, dry, (x, z) => put('ved', 'pick', x, z));
 seekSpots(36, 9, 80, 3, dry, (x, z) => put('sten', 'pick', x, z));
 seekSpots(18, 14, 80, 6, (x, z) => dry(x, z) && forest(x, z) > .3, (x, z) => put('svamp', 'pick', x, z));
@@ -247,7 +248,7 @@ seekSpots(7, 20, 80, 14, dry, (x, z) => put('stjarna', 'dig', x, z));
 
 // uppdragssaker: läggs sist så att alla andra saker behåller sina nummer i gamla sparfiler
 const fynd = (type, q, x0, z0) => { for (let i = 0; i < 400; i++) { const R = Math.sqrt(i) * .5, a = i * 2.4, x = x0 + Math.cos(a) * R, z = z0 + Math.sin(a) * R; if (free(x, z, .9) && waterDist(x, z) > 1 && slopeAt(x, z) < .6 && !items.some(t => Math.hypot(t.x - x, t.z - z) < 1.6)) return put(type, 'fynd', x, z, { q }); } };
-fynd('boll', 'boll', -4, 47); fynd('brev', 'brev', -62, -5); fynd('brev', 'brev', 43, 56); fynd('brev', 'brev', -8, -24);
+fynd('boll', 'boll', -4, 47); fynd('brev', 'brev', RINGEN.x, RINGEN.z + 3); fynd('brev', 'brev', 43, 56); fynd('brev', 'brev', -8, -24);
 for (const [u, v] of [[-12, 4.6], [5.4, -12.5], [1.5, -20.5]]) put('lina', 'fynd', ...till(u, v), { q: 'pappa' });
 // plankor till Toves stånd. grav: Tuss gräver fram den. kl: Kotte klättrar upp och knuffar ner den
 for (const [u, v, o] of [[25.6, -2.5], [-12, -21.4], [-2.4, -25.2], [3.8, 12.9], [-4.6, 11.6, { grav: 1 }], [BRYGGA[0] + 1.15, BRYGGA[2], { kl: 1, s: .42 }]]) put('planka', 'fynd', ...till(u, v), { q: 'stand', ...o });
