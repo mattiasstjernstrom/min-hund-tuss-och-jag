@@ -125,6 +125,8 @@ export const SKL = [[-61.6, -71.4], [-62.1, -75.6], [-55.3, -76.9], [-58.3, -82.
 // Svarta skogen bortom den sista gläntan, där inget lyser: stigen [u, v, höjd], hur många bitar man vågar gå innan Skimmer är med (SVN), var blomstergläntan ligger (SVM, SVG) och Alvas lägerplats längst bort med lyktan
 // [u, v, radie]
 export const SVST = [[-38, -106, 3.8], [-33.2, -106.6, 3.8], [-28.4, -107.8, 3.75], [-24, -111, 3.7], [-21.6, -115.6, 3.7], [-17.4, -119, 3.75], [-11.8, -119.8, 3.8], [-6.6, -122, 3.9], [-3.4, -126.6, 4], [2.6, -127.6, 4.05], [8, -124.8, 4.1], [13.5, -123.3, 4.1], [19, -121.9, 4], [24.4, -119.2, 3.95], [28.2, -115.8, 3.9]], SVN = 4, SVM = 8, SVG = [-3.2, -127.2, 3.3], ALVG = [28.4, -115.6, 3], LYKTP = [28.9, -117.7];
+// Bortom lyktan: stigen dit Alva går med sitt ljus [u, v, höjd], Stjärnkällan med sin vattenyta, hur stor gläntan runt den är, och var man står när man tittar ner i vattnet
+export const KAST = [[28.2, -115.8, 3.9], [31.9, -117.3, 3.9], [33.3, -120.9, 3.95], [30.9, -124.6, 4], [26.7, -127.3, 4.1], [24.7, -131.6, 4.2], [26.7, -135.7, 4.3], [30.4, -138.4, 4.35]], KALLA = { u: 33.4, v: -143.4, r: 2.6, y: 4.24, glanta: 5.7 }, KALLV = [33.2, -139.5];
 export const SB = 1.75, TERR = [-44.7, -31.6, 2.9], BACK = [[-37.5, -53.5, 2.5], [-41.5, -51, 2.25], [-45.5, -48.2, 1.95], [-49, -45.8, 1.6], [-53, -43.1, 1], [-57, -40.4, .55]]; // stigens halva bredd, platsen med utsikten, och bäcken med sin vattenyta
 export const SNAR = [-54.3, -16], FALLT = { a: [-47.72, -43.8], b: [-51.05, -49], tr: [-45.95, -44.55], r: 1.2 }, broY = k => 2.76 + .3 * Math.sin(clamp(k) * Math.PI); // snåret som spärrar, bron från a till b, och björken den byggs av
 const SPY = STIG.map(p => p[2]), BKY = BACK.map(p => p[2]); export const dStig = (u, v) => near(STIG, u, v)[0], dBack = (u, v) => near(BACK, u, v), murU = v => -42.7 - 1.7 * smooth(-27, -20, v) - .9 * smooth(-38, -43, v);
@@ -139,6 +141,10 @@ export const KARR = { u: 13.4, v: -122.9, a: 3.9, b: 7.6, y: 3.84 }, dKarr = (u,
 export const FLOT = (() => { const p = SVST[10], q = SVST[12], L = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], vid = s => [p[0] + d[0] * s, p[1] + d[1] * s]; let i = 0, j = L; while (dKarr(...vid(i)) > 0) i += .02; while (dKarr(...vid(j)) > 0) j -= .02; return { d, a: vid(i - 1.35), b: vid(j + 1.35), A: vid(i + 1.2), B: vid(j - 1.2), L: j - i - 2.4 }; })();
 const SVS = [...kedja(SVST, 1.6), ...[SVG, ALVG].map(rund)], SVY = SVST.map(p => p[2]); SEGL.push([...SEGL[3], ...SVS.slice(0, SVN)], [...SEGL[3], ...SVS.slice(0, SVM), SVS.at(-2)], [...SEGL[3], ...SVS.slice(0, SVM + 2), SVS.at(-2), [SVST[10][0], SVST[10][1], ...FLOT.a, 1.6], [...FLOT.b, SVST[12][0], SVST[12][1], 1.6], ...SVS.slice(12, 14), SVS.at(-1)]); // 4: in i mörkret, 5: till blommorna, 6: till Alvas lykta
 export const dSvart = (u, v) => utanfor(SVS, u, v), dSkog = (u, v) => utanfor(SKS, u, v);
+// 7: bort till Stjärnkällan, där man går runt vattnet. dKalla: meter till källans kant, under noll i vattnet
+const KAS = kedja(KAST, 1.6), KAY = KAST.map(p => p[2]), runt = Array.from({ length: 13 }, (_, i) => [KALLA.u + Math.cos(i / 6 * Math.PI) * 4.4, KALLA.v + Math.sin(i / 6 * Math.PI) * 4.4]); SEGL.push([...SEGL[6], ...KAS, ...kedja(runt, KALLA.glanta - 4.4)]);
+export const dKast = (u, v) => Math.min(utanfor(KAS, u, v), Math.hypot(u - KALLA.u, v - KALLA.v) - KALLA.glanta), dMork = (u, v) => Math.min(dSvart(u, v), dKast(u, v));
+export const dKalla = (u, v) => { const x = u - KALLA.u, y = v - KALLA.v, a = Math.atan2(y, x); return Math.hypot(x, y) - KALLA.r * (1 + .05 * Math.sin(a * 3 + 2) + .03 * Math.sin(a * 5)); };
 let bergN = 0; const dSeg = (u, v) => Math.max(utanfor(SEGL[bergN], u, v), .5 - Math.hypot(u - FALLT.tr[0], v - FALLT.tr[1]), v < -19 && v > -46 ? u - murU(v) + .15 : -99); // aldrig över muren mot staden
 const paStock = (u, v) => { const [a, b] = FALLT.a, x = FALLT.b[0] - a, y = FALLT.b[1] - b, k = ((u - a) * x + (v - b) * y) / (x * x + y * y); return k > 0 && k < 1 && Math.hypot(u - a - x * k, v - b - y * k) < FALLT.r + .2 ? k : 0; };
 // Alvas stjärnor längs vägen: [u, v] där stjärnan sitter, höjd över marken, och var man ställer sig
@@ -160,7 +166,7 @@ export const SIDA = [1.95, -2.95]; // försäljaren står bredvid sitt stånd
 export const STAND = [['bim', 20.2], ['alma', 11.6], ['lovisa', -1.4], ['gosta', -10]], TOVE = [-22, -3.35], EKA = [-9.4, -23.6], KORG = [6.2, 2.2], BRUNN = [-5.5, 4.4], VAGN = [13.5, 5.2], FRANS = [1.6, 4.6], LEK = [-12.2, 4.1], TORK = [-6.4, -22.6], GANG = [-14.78, -5.2], SITT = [-19.05, 7.62]; // SITT: översta trappsteget, där Toves pappa sätter sig.
 // GANG: den smala gången mellan två hus, dit bara Sill kommer. TORK: ställningen med torkad fisk. LEK: där Pim leker med katten
 export const BRATE = [[24, 6, 't', 1], [23.2, 6.3, 't', .9], [8.2, -4.1, 'l', .7, 0], [6.8, -7.2, 'l', .6, 0], [6.9, -13, 't', 1], [6.8, -13.8, 'l', .65, 0], [4.6, -11, 's'], [6.6, -26.6, 'l', .9, 0], [6.5, -26.6, 'l', .6, .9], [5.4, -26.8, 't', 1], [-12.3, -18.3, 'l', .8, 0], [-11.4, -18.2, 't', 1], [-12.2, -26.6, 't', .9], [-24.6, 6.2, 'l', .8, 0], [-25.5, 5.9, 't', 1], [-16, -4.1, 's'], [-15.5, 6.4, 's'], [18.2, -4.2, 's'], [13.6, -4.2, 't', .8]];
-export const plats = (x, z) => { const [u, v] = fran(x, z); return u > 62 ? 'grottan' : v < -98 && dSvart(u, v) < 3 && dSkog(u, v) > -.4 ? 'svarta' : u < -29 && v < -70.5 && dSkog(u, v) < 3 ? 'morka' : u < -29 && v < -50 && dStig(u, v) < 4 ? 'brynet' : u < -29 && v < -21 && dStig(u, v) < 4 ? 'ovanfor' : u < -29 && v < -12 ? 'dammen' : u < -29 ? 'uppstroms' : bro && paBro(u, v) ? 'bryggan' : v > 7.5 ? 'kanalen' : v < -17 ? 'garden' : v < -5.2 ? 'granden' : u < -17 ? 'hornet' : 'gatan'; };
+export const plats = (x, z) => { const [u, v] = fran(x, z); return u > 62 ? 'grottan' : Math.hypot(u - KALLA.u, v - KALLA.v) < 7 ? 'stjarnkallan' : v < -98 && dMork(u, v) < 3 && dSkog(u, v) > -.4 ? 'svarta' : u < -29 && v < -70.5 && dSkog(u, v) < 3 ? 'morka' : u < -29 && v < -50 && dStig(u, v) < 4 ? 'brynet' : u < -29 && v < -21 && dStig(u, v) < 4 ? 'ovanfor' : u < -29 && v < -12 ? 'dammen' : u < -29 ? 'uppstroms' : bro && paBro(u, v) ? 'bryggan' : v > 7.5 ? 'kanalen' : v < -17 ? 'garden' : v < -5.2 ? 'granden' : u < -17 ? 'hornet' : 'gatan'; };
 export const inom = (x, z) => iStad(x) ? inne(...fran(x, z), .3) : Math.abs(x) < 98 && Math.abs(z) < 98;
 // den torra ån söder om muren, och de flata stenarna man går över på
 export const STENAR = [[14, 8.7], [14.5, 9.8], [13.8, 10.9], [14.4, 12], [13.9, 13.1], [14.3, 14.2]];
@@ -169,7 +175,7 @@ const dalen = (u, v) => {
   return Math.min(lerp(lerp(-2.05, -1, s), land, smooth(.1, 3.3, e)), t < 5 ? lerp(-1.3, land, smooth(-4.5, 1.8, t)) : 99);
 };
 export const botten = (u, v) => { if (u > -28) return v < -62 ? lerp(0, skogsmark(u, v), smooth(-62, -72, v)) : stadsbotten(u, v); const k = v < 7.7 ? smooth(-35.5, -41, u) : smooth(-28, -36, u), h = k < 1 ? lerp(stadsbotten(u, v), dalen(u, v), k) : dalen(u, v); const b = v < -12 && u > -75 ? backen(u, v, h) : h; return v < -62 ? lerp(b, skogsmark(u, v), smooth(-62, -72, v)) : b; };
-const skogsmark = (u, v) => { const a = dSkog(u, v), b = v < -92 && u > -50 ? dSvart(u, v) : 99, y = b > 40 ? near(SKST, u, v, SKY)[1] : lerp(near(SKST, u, v, SKY)[1], near(SVST, u, v, SVY)[1], smooth(-3, 3, a - b)); const h = y + (noise(u * .11 + 7, v * .11 + 3) * 2.6 - .5) * smooth(1, 9, Math.min(a, b)) + (noise(u * .5, v * .5) - .5) * .14, k = u > 4 && u < 24 && v < -108 ? dKarr(u, v) : 99; return k > 4 ? h : lerp(lerp(KARR.y + .17, h, smooth(.9, 4, k)), KARR.y - 1.15, smooth(.55, -1.7, k)); };
+const skogsmark = (u, v) => { const a = dSkog(u, v), b = v < -92 && u > -50 ? dSvart(u, v) : 99, c = u > 14 && v < -110 ? dKast(u, v) : 99; let y = b > 40 ? near(SKST, u, v, SKY)[1] : lerp(near(SKST, u, v, SKY)[1], near(SVST, u, v, SVY)[1], smooth(-3, 3, a - b)); if (c < b) y = lerp(y, near(KAST, u, v, KAY)[1], smooth(0, 3, b - c)); const h = y + (noise(u * .11 + 7, v * .11 + 3) * 2.6 - .5) * smooth(1, 9, Math.min(a, b, c)) + (noise(u * .5, v * .5) - .5) * .14, q = c < 1 ? dKalla(u, v) : 99; if (q < 3) return lerp(lerp(KALLA.y + .12, h, smooth(.6, 3, q)), KALLA.y - 1.5, smooth(.3, -1.7, q)); const k = u > 4 && u < 24 && v < -108 ? dKarr(u, v) : 99; return k > 4 ? h : lerp(lerp(KARR.y + .17, h, smooth(.9, 4, k)), KARR.y - 1.15, smooth(.55, -1.7, k)); };
 // backen förbi dammen: stigen ligger som en hylla ovanför staden, och bäcken skär genom den
 const backen = (u, v, h) => { const [d, y] = near(STIG, u, v, SPY), t = Math.min(d, Math.hypot(u - TERR[0], v - TERR[1]) - TERR[2] + SB); h = lerp(h, y, smooth(SB + 2.4, SB - .5, t) * smooth(-.4, 1.4, dTjarn(u, v))); const s = smooth(-17, -21, v) * smooth(-48, -43, v); if (s > 0) h = lerp(h, 0, s * smooth(-.15, .35, u - murU(v))); const [b, w] = near(BACK, u, v, BKY); return b < 2.6 ? Math.min(h, lerp(w - .38, Math.max(h, w), smooth(.55, 2.4, b))) : h; };
 const stadsbotten = (u, v) => { if (v < 7.7) return 0; const b = lerp(-1.75 - .3 * smooth(8, 10.6, v), -.35, smooth(12.4, 16, v)); return v < 10.6 && TRAPPA.some(t => Math.abs(u - t) < 1.5) ? Math.max(b, (7.75 - v) * .76) : b; };
@@ -288,25 +294,25 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
 for (const k in props) if (k !== 'lily') for (const o of props[k]) o.y = heightAt(o.x, o.z); for (const o of items) o.y = heightAt(o.x, o.z);
 
 // ---------- Vägsökning (1 m rutnät) ----------
-const G = SIZE, BL = [new Uint8Array(G * G), new Uint8Array(G * G)]; export { BL as rutnat }; let block = BL[0], ox = 0;
-const zon = x => { const s = iStad(x); block = BL[+s]; ox = s ? STAD.x : 0; }, iu = x => ix(x - ox); // rutnätet för den plats där x ligger
+const G = SIZE, BL = [new Uint8Array(G * G), new Uint8Array(G * G)]; export { BL as rutnat }; let block = BL[0], ox = 0, oz = 0; export const STADZ = -40; // så långt är stadens rutnät skjutet, så att hela skogen bakom den får plats
+const zon = x => { const s = iStad(x); block = BL[+s]; ox = s ? STAD.x : 0; oz = s ? STADZ : 0; }, iu = x => ix(x - ox), iv = z => ix(z - oz); // rutnätet för den plats där x ligger
 const ix = v => clamp(Math.floor(v + HALF), 0, G - 1);
-const mark = (x, z, r) => { zon(x); for (let j = ix(z - r); j <= ix(z + r); j++) for (let i = iu(x - r); i <= iu(x + r); i++) if (Math.hypot(i + .5 - HALF + ox - x, j + .5 - HALF - z) < r) block[j * G + i] = 1; };
+const mark = (x, z, r) => { zon(x); for (let j = iv(z - r); j <= iv(z + r); j++) for (let i = iu(x - r); i <= iu(x + r); i++) if (Math.hypot(i + .5 - HALF + ox - x, j + .5 - HALF + oz - z) < r) block[j * G + i] = 1; };
 for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF, z = j + .5 - HALF; if (Math.max(Math.abs(x), Math.abs(z)) > 101 || depthAt(x, z) > .62 || slopeAt(x, z) > 1.35) block[j * G + i] = 1; }
 const hashG = new Map(), hk = (x, z) => (Math.floor(x / 4) + 50) * 200 + Math.floor(z / 4) + 50;
 const addSolid = s => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = hk(s.x + a * 4, s.z + b * 4); (hashG.get(k) || hashG.set(k, []).get(k)).push(s); } };
 solid.forEach(addSolid);
 const taBort = f => { for (const l of hashG.values()) for (let i = l.length; i--;) if (f(l[i])) l.splice(i, 1); }, tackt = (x, z) => !!hashG.get(hk(x, z))?.some(s => Math.hypot(x - s.x, z - s.z) < s.r + .35); // står det något på rutan?
-const stadsrutor = f => { for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF + STAD.x, z = j + .5 - HALF; f(j * G + i, x, z, ...fran(x, z)); } };
+const stadsrutor = f => { for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i + .5 - HALF + STAD.x, z = j + .5 - HALF + STADZ; f(j * G + i, x, z, ...fran(x, z)); } };
 stadsrutor((k, x, z, u, v) => { if (!inne(u, v, .38)) BL[1][k] = 1; }); solid.forEach(s => mark(s.x, s.z, s.r + .35));
 export const addRect = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + .01; x += .5) for (let z = z0; z <= z1 + .01; z += .5) { addSolid({ x, z, r: .4 }); mark(x, z, .8); } };
 export const addCircle = (x, z, r) => { addSolid({ x, z, r }); mark(x, z, r + .35); };
-export const removeSolid = (x, z) => { taBort(s => s.x === x && s.z === z); zon(x); for (let j = ix(z - 1); j <= ix(z + 1); j++) for (let i = iu(x - 1); i <= iu(x + 1); i++) { const a = i + .5 - HALF + ox, b = j + .5 - HALF; if (depthAt(a, b) < .6 && !(ox && tackt(a, b))) block[j * G + i] = 0; } };
+export const removeSolid = (x, z) => { taBort(s => s.x === x && s.z === z); zon(x); for (let j = iv(z - 1); j <= iv(z + 1); j++) for (let i = iu(x - 1); i <= iu(x + 1); i++) { const a = i + .5 - HALF + ox, b = j + .5 - HALF + oz; if (depthAt(a, b) < .6 && !(ox && tackt(a, b))) block[j * G + i] = 0; } };
 // trädkojan i Björkdungen. vidKojan: från kojans egna mått (a åt höger, b mot kameran) till världen. kojan: stolparna och stegen går att gå in i först när golvet är byggt
 export const vidKojan = (a, b) => [KOJA.x + (a + b) * Math.SQRT1_2, KOJA.z + (b - a) * Math.SQRT1_2];
 const KS = [...[-2.4, -1.6, -.8, 0, .6].flatMap(a => [-1.95, -1.15, -.35].map(b => [a, b, .5])), [-1.24, .75, .34]].map(([a, b, r]) => { const [x, z] = vidKojan(a, b); return { x, z, r }; }), KR = []; let kojaPa = false;
 export const kojan = on => { if (on === kojaPa) return; kojaPa = on; if (on) { const f = BL[0].slice(); for (const s of KS) { addSolid(s); mark(s.x, s.z, s.r + .35); } BL[0].forEach((v, i) => { if (v && !f[i]) KR.push(i); }); } else { taBort(s => KS.includes(s)); for (const i of KR.splice(0)) BL[0][i] = 0; } };
-export const blocked = (x, z) => { zon(x); return block[ix(z) * G + iu(x)] === 1; };
+export const blocked = (x, z) => { zon(x); return block[iv(z) * G + iu(x)] === 1; };
 { const c = (u, v, r) => addCircle(...till(u, v), r); for (const [, u] of [...STAND, ['tove', TOVE[0]]]) for (let i = -3; i < 4; i++) { c(u + i * .42, -3.2, .3); c(u + i * .42, -4.1, .4); if (!i) c(u + SIDA[0], SIDA[1], .32); } for (const [u, v] of [...LYKTOR, ...SLACKTA]) c(u, v, .14); for (const [u, v, k, s = .6] of BRATE) c(u, v, k === 'l' ? s * .6 : .32); c(...KORG, .55); { const [u, v, a, b] = BANK; for (const k of [-.6, 0, .6]) c(u - a * .3 - b * k, v - b * .3 + a * k, .16); for (const k of [-.84, .84]) c(u - b * k, v + a * k, .1); } c(...BRUNN, 1.05); c(...FRANS, .35); for (const i of [-.7, 0, .7]) c(VAGN[0] + i, VAGN[1], .65); for (let i = -2; i < 3; i++) c(EKA[0] + i * .52, EKA[1] + i * .3, .62); for (const u of [-6.4, -1]) c(u, -26.8, .12); for (const k of [-.95, .95]) c(TORK[0] + k, TORK[1], .14);
   for (const [u, v, r] of DSTEN) c(u, v, r); for (const [u, v] of BAVER) c(u, v, .36); c(...TORRT, .2);
   for (const t of TRAPPA) for (const k of [-1.5, 1.5]) for (let v = 8.2; v < 10.2; v += .35) c(t + k, v, .12); for (const [u, v] of PALAR) c(u, v, .1);
@@ -336,22 +342,22 @@ export function slide(x, z, nx, nz, r = .28) {
 const gS = new Float32Array(G * G), from = new Int32Array(G * G), st = new Uint32Array(G * G); let run = 0;
 const los = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .35); for (let i = 1; i < n; i++) if (blocked(lerp(x0, x1, i / n), lerp(z0, z1, i / n))) return false; return true; };
 // närmaste fria ruta. fri: extra villkor
-export function ledig(x, z, R = 8, fri = () => true) { zon(x); const a = iu(x), c = ix(z); let b = 1e9, q = null; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const u = a + i, v = c + j; if (u < 0 || v < 0 || u >= G || v >= G || block[v * G + u] || !fri(v * G + u)) continue; const X = u + .5 - HALF + ox, Z = v + .5 - HALF, d = Math.hypot(X - x, Z - z); if (d < b) { b = d; q = [X, Z]; } } return q; }
+export function ledig(x, z, R = 8, fri = () => true) { zon(x); const a = iu(x), c = iv(z); let b = 1e9, q = null; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const u = a + i, v = c + j; if (u < 0 || v < 0 || u >= G || v >= G || block[v * G + u] || !fri(v * G + u)) continue; const X = u + .5 - HALF + ox, Z = v + .5 - HALF + oz, d = Math.hypot(X - x, Z - z); if (d < b) { b = d; q = [X, Z]; } } return q; }
 // alla rutor som går att nå från gläntan, eller från stadsporten
-export function nabart(x = 0) { const s = iStad(x) ? till(24, 2) : [0, 3]; zon(s[0]); const m = new Uint8Array(G * G), q = [ix(s[1]) * G + iu(s[0])]; if (iStad(x) && bergN > 5) { const [a, b] = till(...ALVG); q.push(ix(b) * G + iu(a)); } for (const i of q) m[i] = 1; while (q.length) { const c = q.pop(), i = c % G, j = c / G | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, n = v * G + u; if (u < 0 || v < 0 || u >= G || v >= G || m[n] || block[n]) continue; m[n] = 1; q.push(n); } } return m; }
+export function nabart(x = 0) { const s = iStad(x) ? till(24, 2) : [0, 3]; zon(s[0]); const m = new Uint8Array(G * G), q = [iv(s[1]) * G + iu(s[0])]; if (iStad(x) && bergN > 5) { const [a, b] = till(...ALVG); q.push(iv(b) * G + iu(a)); } for (const i of q) m[i] = 1; while (q.length) { const c = q.pop(), i = c % G, j = c / G | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, n = v * G + u; if (u < 0 || v < 0 || u >= G || v >= G || m[n] || block[n]) continue; m[n] = 1; q.push(n); } } return m; }
 // sitter man fast? null = nej, annars närmaste ruta med väg hem. Den som står intill ett träd kan gå runt och räknas inte
 export function fast(x, z) {
   if (!blocked(x, z)) return null; const m = nabart(x); zon(x);
-  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const u = iu(x) + i, v = ix(z) + j; if (u < 0 || v < 0 || u >= G || v >= G || !m[v * G + u]) continue; const X = u + .5 - HALF + ox, Z = v + .5 - HALF; let a = x, b = z; for (let k = 0; k < 60; k++) { const d = Math.hypot(X - a, Z - b); if (d < .4) return null; [a, b] = slide(a, b, a + (X - a) / d * .12, b + (Z - b) / d * .12); } }
+  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const u = iu(x) + i, v = iv(z) + j; if (u < 0 || v < 0 || u >= G || v >= G || !m[v * G + u]) continue; const X = u + .5 - HALF + ox, Z = v + .5 - HALF + oz; let a = x, b = z; for (let k = 0; k < 60; k++) { const d = Math.hypot(X - a, Z - b); if (d < .4) return null; [a, b] = slide(a, b, a + (X - a) / d * .12, b + (Z - b) / d * .12); } }
   return ledig(x, z, 14, k => m[k]);
 }
-export const ruta = (x, z) => { zon(x); return ix(z) * G + iu(x); };
+export const ruta = (x, z) => { zon(x); return iv(z) * G + iu(x); };
 export function findPath(x0, z0, x1, z1) {
   if (iStad(x0) !== iStad(x1)) return null; zon(x0); // olika platser: ingen väg till fots
-  let gi = iu(x1), gj = ix(z1);
-  if (block[gj * G + gi]) { let b = 1e9, q = null; for (let r = 1; r < 14 && !q; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = gi + i, c = gj + j; if (a < 0 || c < 0 || a >= G || c >= G || block[c * G + a]) continue; const d = Math.hypot(a + .5 - HALF + ox - x1, c + .5 - HALF - z1) + .02 * Math.hypot(a + .5 - HALF + ox - x0, c + .5 - HALF - z0); if (d < b) { b = d; q = [a, c]; } } if (!q) return null; [gi, gj] = q; x1 = gi + .5 - HALF + ox; z1 = gj + .5 - HALF; }
+  let gi = iu(x1), gj = iv(z1);
+  if (block[gj * G + gi]) { let b = 1e9, q = null; for (let r = 1; r < 14 && !q; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = gi + i, c = gj + j; if (a < 0 || c < 0 || a >= G || c >= G || block[c * G + a]) continue; const d = Math.hypot(a + .5 - HALF + ox - x1, c + .5 - HALF + oz - z1) + .02 * Math.hypot(a + .5 - HALF + ox - x0, c + .5 - HALF + oz - z0); if (d < b) { b = d; q = [a, c]; } } if (!q) return null; [gi, gj] = q; x1 = gi + .5 - HALF + ox; z1 = gj + .5 - HALF + oz; }
   if (los(x0, z0, x1, z1)) return [[x1, z1]];
-  if (blocked(x0, z0)) { const f = ledig(x0, z0, 5); if (f) [x0, z0] = f; } const s = ix(z0) * G + iu(x0), e = gj * G + gi, heap = [[0, s]]; run++; gS[s] = 0; st[s] = run; from[s] = -1; let best = s, bh = 1e9, cnt = 0;
+  if (blocked(x0, z0)) { const f = ledig(x0, z0, 5); if (f) [x0, z0] = f; } const s = iv(z0) * G + iu(x0), e = gj * G + gi, heap = [[0, s]]; run++; gS[s] = 0; st[s] = run; from[s] = -1; let best = s, bh = 1e9, cnt = 0;
   const push = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= n[0]) break; heap[i] = heap[p]; i = p; } heap[i] = n; };
   const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= l[0]) break; heap[i] = heap[c]; i = c; } heap[i] = l; } return t; };
   while (heap.length && cnt++ < 45000) {
@@ -363,6 +369,6 @@ export function findPath(x0, z0, x1, z1) {
       st[n] = run; gS[n] = g; from[n] = c; const h = Math.hypot(i - gi, j - gj); if (h < bh) { bh = h; best = n; } push([g + h, n]);
     }
   }
-  const pts = []; for (let c = best; c !== -1; c = from[c]) pts.push([c % G + .5 - HALF + ox, (c / G | 0) + .5 - HALF]); pts.reverse(); if (best === e) pts.push([x1, z1]);
+  const pts = []; for (let c = best; c !== -1; c = from[c]) pts.push([c % G + .5 - HALF + ox, (c / G | 0) + .5 - HALF + oz]); pts.reverse(); if (best === e) pts.push([x1, z1]);
   const out = []; let a = [x0, z0], i = 0; while (i < pts.length) { let j = Math.min(pts.length - 1, i + 24); while (j > i && !los(a[0], a[1], pts[j][0], pts[j][1])) j--; out.push(a = pts[j]); i = j + 1; } return out;
 }

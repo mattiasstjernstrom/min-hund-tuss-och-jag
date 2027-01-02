@@ -23,6 +23,18 @@ function platser() { // var blommorna står: två och två längs stigen och i e
   const langsmed = (a0, b0, tat) => { for (let s = a0; s < b0; s += .75) { const [u, v, a] = vid(s + rnd() * .3); for (const e of [-1, 1]) { const o = e * (1.85 + rnd() * .9); if (rnd() < tat) lagg(u + Math.cos(a) * o, v - Math.sin(a) * o, .8 + rnd() * .55); } } }; langsmed(5, HALVA - 2, .82);
   for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = W.SVG[2] + .3 + rnd() * .9; lagg(W.SVG[0] + Math.cos(a) * r, W.SVG[1] + Math.sin(a) * r, .9 + rnd() * .6); } const n = l.length; langsmed(HALVA + 4, LANGD - 3, .6); l.forEach((b, i) => { if (i >= n) b.del = 2; }); return l; // del 2: bort till Alvas lykta
 }
+// en rabatt: stjälkar, knoppar och utslagna blommor i så få anrop som möjligt. Ger en funktion som ritar om den när något har slagit ut
+export function rabatt(g, B) {
+  const o = new THREE.Object3D(), inst = (ge, m, n) => { const q = new THREE.InstancedMesh(ge, m, n); q.frustumCulled = false; g.add(q); return q; };
+  const stj = inst(stjalk(), M.solid, B.length), kn = inst(knopp(), M.solid, B.length), ljus = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x9aa6b4, side: THREE.DoubleSide, fog: false }), ut = FARG.map(f => inst(blomma(...f), ljus, B.length)); ut.forEach(q => q.count = 0);
+  B.forEach((b, i) => { o.position.set(b.u, b.y - .02, b.v); o.rotation.set(0, b.a, 0); o.scale.setScalar(b.s); o.updateMatrix(); stj.setMatrixAt(i, o.matrix); b.i = i; b.q = glow(SKEN[b.f], 1, 0); b.q.position.set(b.u, b.y + .5 * b.s, b.v + .1); b.q.visible = false; g.add(b.q); });
+  const rita = () => { const n = [0, 0, 0]; for (const b of B) { const k = b.k, e = k * k * (3 - 2 * k), y = b.y - .02; o.rotation.set(0, b.a, 0); o.position.set(b.u, y, b.v); o.scale.setScalar(b.s * (1 - e) || .0001); if (e > 0) o.position.y += STJ * b.s * e; o.updateMatrix(); kn.setMatrixAt(b.i, o.matrix);
+    if (e > .02) { const ov = 1 + .22 * Math.sin(k * Math.PI); o.position.set(b.u, y + STJ * b.s, b.v); o.rotation.set(.34, b.a * .2, .1 * Math.sin(b.a), 'XYZ'); o.scale.set(b.s * 1.15 * e * ov, b.s * 1.15 * lerp(1.25, 1, e) * e, b.s * 1.15 * e * ov); o.updateMatrix(); ut[b.f].setMatrixAt(n[b.f]++, o.matrix); } } ut.forEach((q, i) => { q.count = n[i]; q.instanceMatrix.needsUpdate = true; }); kn.instanceMatrix.needsUpdate = true; }; rita(); return rita;
+}
+// oppen: säger om en blomma ska vara utslagen
+export function levaBlom(B, rita, dt, t, oppen) {
+  let ny = false; for (const b of B) { const m = oppen(b) ? 1 : 0; if (b.k !== m) { b.k = clamp(b.k + (m ? dt * 1.5 : -dt * 3)); ny = true; } b.q.visible = b.k > .01; if (b.q.visible) { b.q.scale.setScalar(2.3 * b.s * (1 + .07 * Math.sin(t * 1.4 + b.i))); b.q.material.opacity = b.k * (.24 + .05 * Math.sin(t * 1.1 + b.i * 2.3)); } } if (ny) rita();
+}
 // ---------- Alvas lägerplats: lyktan på sin krokiga käpp, en stock att sitta på, kåsan och stubben med teckningen ----------
 const kapp = (p, q, r, c = TRA) => [warp(Cy(r * .85, r, p.distanceTo(q), 8, 2), .1, 2), ...c, mellan(p, q)];
 // lyktan med käppen, origo vid foten. h: var glaset sitter
@@ -75,18 +87,15 @@ export async function teckning(bilder) {
 export function svart(mark, granar) {
   const g = new THREE.Group(), T = { g }; g.add(mark(4, 54, -140, -140 + 56 * 78 / 98, 64, 56)); T.lager = lager(g); T.karr = tjarn(); T.F = flotte(); T.rep = new THREE.Mesh(build([[Cy(.02, .02, 1, 6), 0x8a744c, 0xd8c08c]]), M.solid); T.rep.visible = false; T.R = T.karr.material.uniforms; T.rn = 0; g.add(T.karr, T.F, T.rep);
   T.ring = (u, v) => T.R.uR.value[T.rn = (T.rn + 1) % 6].set(u, v, 0); // en ring på vattnet
-  { // granarna, tätt intill. De som står framför stigen är små
-    W.setSeed(461); const [L, add] = G.plantor('fir', 'fern', 'rock', 'bush'), alla = granar.map(o => [o.x, o.z]), D = W.dSvart;
+  const alla = granar.map(o => [o.x, o.z]); { // granarna, tätt intill. De som står framför stigen är små
+    W.setSeed(461); const [L, add] = G.plantor('fir', 'fern', 'rock', 'bush'), D = W.dSvart;
     for (let i = 0; i < 8600 && L.fir.length < 320; i++) { const u = lerp(-34, 46, rnd()), v = lerp(-144, -98, rnd()), d = D(u, v); if (d < 2.1 || d > 17 || W.dKarr(u, v) < 1 || W.dSkog(u, v) < 2) continue; const h = framfor(u, v, D) * .105 - .1; if (h < .22 || [W.SVG, W.ALVG].some(q => Math.hypot(u - q[0], v - q[1]) < 6 && v > q[1]) || Math.hypot(u - W.LYKTP[0], v - W.LYKTP[1]) < 2.3) continue; if (alla.some(q => Math.hypot(q[0] - u, q[1] - v) < (h < .6 ? 1.3 : d < 7 ? 1.9 : 2.8))) continue; alla.push([u, v]); add('fir', u, v, Math.min(h, 1.15 + rnd() * .65, .45 + d * .3)); }
     for (let i = 0; i < 1100; i++) { const u = lerp(-32, 36, rnd()), v = lerp(-134, -102, rnd()), d = D(u, v), r = rnd(); if (d < .9 || d > 7 || W.dKarr(u, v) < .3 || W.dSkog(u, v) < 1) continue; r < .6 ? add('fern', u, v, .8 + rnd() * .6) : r < .82 ? framfor(u, v, D) > 2 && add('bush', u, v, .5 + rnd() * .5) : framfor(u, v, D) > 1 && add('rock', u, v, .3 + rnd() * .5); }
     const I = G.instance; const vass = [], U = W.KARR; for (let i = 0; i < 260; i++) { const a = rnd() * TAU, r = 1 + (rnd() - .35) * .16, u = U.u + Math.cos(a) * U.a * r, v = U.v + Math.sin(a) * U.b * r, d = W.dKarr(u, v); if (d > -.45 && d < .5 && D(u, v) > .7 && Math.sin(a * 4 + 1) > -.2 && v < U.v + 5) vass.push({ x: u, y: W.botten(u, v) - .05, z: v, a: rnd() * TAU, s: .55 + rnd() * .45, c: rnd() }); }
     const nackros = []; for (let i = 0; i < 40; i++) { const u = U.u + (rnd() - .5) * 7, v = U.v + (rnd() - .5) * 14; if (W.dKarr(u, v) < -.6 && D(u, v) > .5 && Math.abs((u - W.FLOT.A[0]) * -W.FLOT.d[1] + (v - W.FLOT.A[1]) * W.FLOT.d[0]) > 2.9) nackros.push({ x: u, y: U.y + .015, z: v, a: rnd() * TAU, s: .2 + rnd() * .22, c: rnd() }); }
+    for (const k in L) L[k] = L[k].filter(o => { const d = W.dKast(o.x, o.z); if (d > 16) return true; if (k !== 'fir') return d > (k === 'fern' ? .1 : .7); o.s = Math.min(o.s, framfor(o.x, o.z, W.dKast) * .105 - .1, .45 + d * .3); return d > 1.9 && o.s > .22; }); // stigen till Stjärnkällan går här (kalla.js)
     g.add(I(geo.reed, M.reed, vass, { ns: 1 }), I(geo.lily, M.prop, nackros, { ns: 1 })); G.vaxter(g, L, MORK); }
-  const B = T.blom = platser(), o = new THREE.Object3D(), inst = (ge, m, n) => { const q = new THREE.InstancedMesh(ge, m, n); q.frustumCulled = false; g.add(q); return q; };
-  const stj = inst(stjalk(), M.solid, B.length), kn = inst(knopp(), M.solid, B.length), ljus = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x9aa6b4, side: THREE.DoubleSide, fog: false }), ut = FARG.map(f => inst(blomma(...f), ljus, B.length)); ut.forEach(q => q.count = 0);
-  B.forEach((b, i) => { o.position.set(b.u, b.y - .02, b.v); o.rotation.set(0, b.a, 0); o.scale.setScalar(b.s); o.updateMatrix(); stj.setMatrixAt(i, o.matrix); b.i = i; b.l = langs(b.u, b.v); b.q = glow(SKEN[b.f], 1, 0); b.q.position.set(b.u, b.y + .5 * b.s, b.v + .1); b.q.visible = false; g.add(b.q); });
-  T.rita = () => { const n = [0, 0, 0]; for (const b of B) { const k = b.k, e = k * k * (3 - 2 * k), y = b.y - .02; o.rotation.set(0, b.a, 0); o.position.set(b.u, y, b.v); o.scale.setScalar(b.s * (1 - e) || .0001); if (e > 0) o.position.y += STJ * b.s * e; o.updateMatrix(); kn.setMatrixAt(b.i, o.matrix);
-    if (e > .02) { const ov = 1 + .22 * Math.sin(k * Math.PI); o.position.set(b.u, y + STJ * b.s, b.v); o.rotation.set(.34, b.a * .2, .1 * Math.sin(b.a), 'XYZ'); o.scale.set(b.s * 1.15 * e * ov, b.s * 1.15 * lerp(1.25, 1, e) * e, b.s * 1.15 * e * ov); o.updateMatrix(); ut[b.f].setMatrixAt(n[b.f]++, o.matrix); } } ut.forEach((q, i) => { q.count = n[i]; q.instanceMatrix.needsUpdate = true; }); kn.instanceMatrix.needsUpdate = true; }; T.rita();
+  T.blom = platser(); for (const b of T.blom) b.l = langs(b.u, b.v); T.rita = rabatt(g, T.blom); T.granar = alla;
   // det blå skimret långt borta, innan man har kommit på vem som lyser
   T.hint = glow(0x2a78ff, 4.6, 0); T.hint.material.depthTest = false; T.hint2 = glow(0xa8dcff, 1.5, 0); g.add(T.hint, T.hint2); T.h = { k: 0, u: 0, v: 0 };
   // det gula ljuset: först bara en prick mellan granarna långt borta. T.gar: ljuset som går vidare
@@ -94,7 +103,7 @@ export function svart(mark, granar) {
 }
 // o: oppna blommornas nummer som ska vara utslagna (Set)
 export function levaSvart(T, dt, t, o) {
-  let ny = false; for (const b of T.blom) { const m = o.oppna.has(b.i) ? 1 : 0; if (b.k !== m) { b.k = clamp(b.k + (m ? dt * 1.5 : -dt * 3)); ny = true; } b.q.visible = b.k > .01; if (b.q.visible) { b.q.scale.setScalar(2.3 * b.s * (1 + .07 * Math.sin(t * 1.4 + b.i))); b.q.material.opacity = b.k * (.24 + .05 * Math.sin(t * 1.1 + b.i * 2.3)); } } if (ny) T.rita();
+  levaBlom(T.blom, T.rita, dt, t, b => o.oppna.has(b.i));
   for (const r of T.R.uR.value) r.z = Math.min(9, r.z + dt); { const q = T.F.q; q.material.opacity = .45 + .08 * Math.sin(t * 1.7); T.F.b.rotation.y = t * .5; }
   const X = T.lager, fl = 1 + .05 * Math.sin(t * 9) * Math.sin(t * 3.7) + .04 * Math.sin(t * 2.1); X.q.scale.setScalar(4.4 * fl); X.q2.scale.setScalar(1.3 * fl); X.q.material.opacity = .4 * fl;
   for (const [s, a, b] of [[T.G, T.gul, T.gul2], [T.A, T.gar, T.gar2]]) { a.visible = b.visible = s.k > .01; if (!a.visible) continue; a.position.set(s.u, s.y, s.v); b.position.copy(a.position); if (s.s) { a.scale.setScalar(1.7 * s.s); b.scale.setScalar(.55 * s.s); } a.material.opacity = s.k * .75; b.material.opacity = s.k * .95; }

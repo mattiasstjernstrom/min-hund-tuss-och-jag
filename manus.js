@@ -19,7 +19,7 @@ const stor = s => s[0].toUpperCase() + s.slice(1); // stor bokstav först i en m
 // ================= Vilka som är med =================
 export const personer = {
   jag: 'Jag', tuss: 'Tuss', kotte: 'Kotte', flinga: 'Flinga', sill: 'Sill', pinne: 'Pinne', skimmer: 'Skimmer', murkla: 'Murkla',
-  tove: 'Tove', pappa: 'Toves pappa', pim: 'Pim', bim: 'Bim', alma: 'Alma', lovisa: 'Lovisa', gosta: 'Gösta', frans: 'Frans', ester: 'Ester',
+  tove: 'Tove', pappa: 'Toves pappa', pim: 'Pim', bim: 'Bim', alma: 'Alma', lovisa: 'Lovisa', gosta: 'Gösta', frans: 'Frans', ester: 'Ester', alva: 'Alva',
 };
 // djurboken. om: när ni är vänner, okand: innan dess
 export const djur = {
@@ -40,7 +40,7 @@ export const platser = {
   glantan: 'Gläntan', stenringen: 'Stenringen', bjorkdungen: 'Björkdungen', korpdungen: 'Korpdungen', trollkullen: 'Trollkullen', kallan: 'Häxans källa',
   spegeltjarnen: 'Spegeltjärnen', storsjon: 'Storsjön', nackrosgolen: 'Näckrosgölen', skogen: 'Viskande skogen',
   gatan: 'Marknadsgatan', granden: 'Gränden', garden: 'Bakgården', kanalen: 'Kanalen', bryggan: 'Bryggan', hornet: 'Mörka hörnet', toves: 'Toves hörn', grottan: 'Lysgrottan',
-  uppstroms: 'Uppströms', dammen: 'Bäverdammen', ovanfor: 'Ovanför staden', brynet: 'Skogsbrynet', morka: 'Mörka skogen', svarta: 'Svarta skogen',
+  uppstroms: 'Uppströms', dammen: 'Bäverdammen', ovanfor: 'Ovanför staden', brynet: 'Skogsbrynet', morka: 'Mörka skogen', svarta: 'Svarta skogen', stjarnkallan: 'Stjärnkällan',
 };
 
 // ================= Saker =================
@@ -337,6 +337,28 @@ export const uppdrag = {
       'En svart tjärn ligger mitt i stigen, och Alvas flotte ligger på andra sidan. Tryck på Pinne!',
       'Pinne har hämtat flotten. Tryck på den, så åker ni över.',
     ],
+  },
+  alva: {
+    namn: 'Följ Alvas ljus', steg: 'Hinn ikapp Alva',
+    txt: 'Ett ljus rör sig mellan granarna. Det stannar och väntar när ni kommer efter. Följ det!',
+  },
+  // skede: leta stjärnorna, lägg dem i vattnet
+  stjarnor: {
+    namn: 'Väck Stjärnkällan', gor: ['Lägg i stjärnorna', 'väckas', 'väcka källan'],
+    steg: { djur: ['Stjärnan i mossan', 'Stjärnan i stocken', 'Stjärnan på grenen'], vattnet: 'Lägg stjärnorna i vattnet' }, // Tuss, Pinne och Skimmer når var sin
+    txt: [
+      'Tre stjärnor föll bredvid vattnet, och därför sover källan. Tryck på stjärnorna, så hjälper Tuss, Pinne och Skimmer till.',
+      'Ni har alla tre! Gå fram till vattnet och lägg i dem.',
+    ],
+    klar: 'Nu rinner ljuset hela vägen hem.',
+  },
+  aterse: {
+    namn: 'Hem till Tove', gor: ['Gå med Alva', 'visas', 'gå med Alva'], steg: 'Följ Alva till Toves stånd',
+    txt: 'Alva kan en genväg genom skogen. Gå med henne till Tove!',
+  },
+  alvahem: {
+    namn: 'Visa Alva gläntan', steg: 'Gå hem till huset',
+    txt: 'Alva har aldrig sett huset färdigt. Ta med henne hem till gläntan. Hennes pappa väntar där.',
   },
 
   // ---------- Vid sidan om ----------
@@ -727,6 +749,8 @@ export const tove = {
   pappaVaken: ['tove', 'Pappa är vaken! Han sitter på trappan och väntar på vattnet.', 'Om ni hittar Alva, säg att hennes lampa lyser.'],
   vattnet: ['tove', 'Har du sett? Mina lyktor speglar sig i vattnet!', 'Pappa sjunger! Han har inte sjungit sedan vattnet försvann.', 'Alva hade rätt. Vatten försvinner inte.'],
   foreResan: ['tove', 'Akta pappas hatt i svängarna!', 'Hälsa Alva, om ni ser henne. Säg att lampan lyser.'],
+  alvaHemma: ['tove', 'Alva är hemma! Jag måste säga det högt, annars tror jag inte på det.', 'Jag ska snart ut på kanalen igen och hälsa på Alva och pappa.', 'Ser du? Hela kanalen glittrar. Det är ljuset från källan.'],
+  skyndaPa: ['tove', 'Skynda er hem till gläntan! Pappa vet ju ingenting än.'],
   efterResan: ['tove', 'Jag har skickat en barkbåt till pappa med strömmen. ”Nappar det?” skrev jag på den.', 'Nu har jag både Alvas lampa och en kanal. Fattas bara Alva.'],
 };
 // ---------- Toves pappa ----------
@@ -892,6 +916,7 @@ export const ekan = {
   vattenMots: ['Han sätter på sig hatten igen', 'Vatten möts alltid',
     'Allt vatten rinner till samma ställe till slut. Ut i en stor sjö.',
     'Jag stannar här med ekan ett tag och fiskar. Någon måste ju hålla utkik.'],
+  pappaAlva: ['pappa', 'Jag fiskar fortfarande. Men nu har jag sällskap!', 'Alva ritar, Tove kommer med bullar och ekan flyter. Mer behöver ingen.', 'Nu nappar det inte alls. Och vet du, det gör ingenting.'],
   pappaFiskar: ['pappa', 'Schh. Det nappar snart.', 'En stor sjö, sa jag det? Dit vill man ha en flotte.', 'Titta, en barkbåt från Tove! Den kom med strömmen. ”Nappar det?” står det på den.'],
   pappaPaStocken: ['pappa', 'Det här är nog den bästa stock jag har suttit på.'],
 };
@@ -1214,13 +1239,92 @@ export const ljuset = {
     'Längst ner står det: ”Soppan är till er. Kom sen, så ska jag visa er något. /A”'],
   ettTill: ['jag', 'Titta, där borta! Ett ljus till, och det rör sig. Det måste vara Alva!'],
   vantaAlva: ['jag', 'Vänta på oss, Alva! Hon vill visa oss något, Tuss.'],
-  vidLyktan: ['jag', 'Mm, blåbärssoppa! Den är fortfarande varm.', 'Lyktan får hänga kvar, så hittar Alva tillbaka.', 'Vi är på väg, Alva! Vi ska bara dricka upp.'],
+  vidLyktan: ['jag', 'Mm, blåbärssoppa! Den är fortfarande varm.', 'Lyktan får hänga kvar, så hittar man alltid hit.', 'Blåbärssoppa är det bästa som finns i en mörk skog.'],
+};
+// ---------- Stjärnkällan: Alva, de tre stjärnorna och vägen hem ----------
+// Kort står som [vem eller vad på bilden, [raden ovanför, rubriken, stycken …]], och visas ett i taget
+export const stjarnkallan = {
+  glasstjarnor: ['jag', 'Titta, stjärnor av glas! Alva har hängt upp dem så att man ska hitta.'],
+  nynnar: ['jag', 'Hör du, Tuss? Någon nynnar där framme.'],
+  vantaPaOss: ['jag', 'Vänta på oss, Alva!', 'Hon går långsammare nu. Kom, Tuss!'],
+  mote: [
+    ['alva', ['Vid vattnet', 'Där är ni ju!',
+      'Hon vänder sig om med lyktan i handen och skrattar, för Tuss är redan framme och hoppar runt henne.',
+      'Jag visste att ni skulle hitta hit. Det är jag som är Alva.']],
+    ['jag', ['Du berättar', 'Allt som lyser',
+      'Huset står klart, och stjärnan snurrar på taket. Kanalen är full av vatten. Och Tove hälsar att lampan lyser!',
+      'Alva är alldeles tyst en stund. Sedan torkar hon ögonen med sjalen.']],
+    ['alva', ['Det hon ville visa', 'Stjärnkällan',
+      'Jag följde vattnet, och det börjar här. Sedan rinner det förbi dammen, genom staden och hem till er.',
+      'När en stjärna faller landar den i källan. Då lyser vattnet, och därifrån kommer all glimmer.']],
+    ['alva', ['Hon lyser ner i vattnet', 'Källan sover',
+      'Men tre stjärnor föll bredvid, och då somnade den. Blommorna somnade också. Det är därför skogen är så mörk.',
+      'Jag ser dem, men jag når dem inte. Kan ni hjälpa mig?']],
+  ],
+  // de tre stjärnorna i ordning: mossan (Tuss), stocken (Pinne) och grenen (Skimmer)
+  be: [['jag', 'Det lyser i mossan. Gräv, Tuss!'], ['jag', 'Pinne, kan du gnaga upp stocken?'], ['jag', 'Skimmer, når du grenen med hornen?']],
+  tagen: [['jag', 'Duktig, Tuss! En stjärna, alldeles lurvig av mossa.'], ['jag', 'Bra gnagt, Pinne! Den satt fast där inne.'], ['jag', 'Tack, Skimmer! Den föll rakt ner i mina händer.']],
+  tips: [['alva', 'Det lyser i mossan där borta. Är Tuss bra på att gräva?'], ['alva', 'En ligger i den ihåliga stocken. Dit når bara den som har riktigt vassa tänder.'], ['alva', 'En sitter på grenen i det gamla trädet. Någon med höga horn kanske når den.']],
+  allaTre: ['alva', 'Där är alla tre! Lägg dem i vattnet, så får vi se.'],
+  laggDem: ['alva', 'Lägg i dem du. Det är ni som har hittat dem.'],
+  titta: ['alva', 'Titta! Titta nu!'],
+  vaknar: [
+    ['stjarna', ['Ljuset stiger', 'Källan vaknar',
+      'Hela vattnet lyser. Blommorna slår ut en efter en, och långt borta i skogen blir det ljust mellan granarna.',
+      'Nu rinner ljuset med vattnet igen. Förbi dammen, genom staden och ända hem till gläntan.']],
+    ['alva', ['Alva släcker lyktan', 'Nu kan jag gå hem',
+      'Jag ville inte gå hem förrän källan lyste. Jag har försökt och försökt. Men det gick inte ensam.',
+      'Tove har väntat länge nog. Får jag följa med er?']],
+  ],
+  fallerRatt: ['jag', 'En stjärna föll! Rakt ner i källan.'],
+  vattnetSover: ['jag', 'Vattnet är alldeles mörkt. Det sover.'],
+  vattnetLyser: ['jag', 'Vattnet är varmt, och det lyser ända från botten.', 'Härifrån rinner det hela vägen hem till oss, Tuss.'],
+  stenen: ['jag', 'Alvas stjärna! Den här är den största av dem alla.'],
+  genvag: ['alva', 'Kom! Jag kan en genväg.'],
+  // hos Tove
+  toveSer: ['tove', 'Hej igen! Vem har ni med … Alva?'],
+  aterse: [
+    ['tove', ['Vid Toves stånd', 'Alva är hemma!',
+      'Tove springer rakt in i Alvas famn. De kramas så länge att Tuss måste tränga sig emellan.',
+      'Din lampa lyser! Den syns ända till porten.']],
+    ['alva', ['Alva ser sig omkring', 'Ännu finare än förr',
+      'Så mycket folk det är här! Och vattnet, Tove! Det är precis som när vi var små.',
+      'Men var är pappa?']],
+    ['tove', ['Tove skrattar', 'Pappa fiskar',
+      'Han sitter i ekan, hemma i gläntan hos dem. Han säger att han håller utkik efter dig.',
+      'Gå före, ni! Jag stänger ståndet och kommer efter med strömmen.']],
+  ],
+  tillGlantan: ['alva', 'Jag har ritat gläntan hundra gånger. Nu får jag äntligen se den.', 'Har ni en ballong? Det har jag alltid velat åka!'],
+  iLuften: ['alva', 'Titta, kanalen lyser! Ljuset har redan hunnit hit, hela vägen från källan.'],
+  iSkogen: ['alva', 'Här doftar det precis som jag minns det.', 'Är det där min stjärna, på taket?'],
+  // hemma i gläntan
+  mittHus: ['alva', 'Men … det är ju huset! Mitt hus!'],
+  byggde: [
+    ['alva', ['Framför huset', 'Ni byggde vidare',
+      'Hon lägger handen på dörren och tittar på väggarna, på skorstenen och på stjärnan som snurrar däruppe.',
+      'Jag skrev ju att ni gärna fick bygga vidare. Men att det skulle bli så här fint!']],
+  ],
+  flinga: ['alva', 'Flinga! Kom, här är min axel. Så stor du har blivit!'],
+  pappaRopar: ['pappa', 'Alva? Är det du? Alva!'],
+  kram: [
+    ['pappav', ['Toves pappa släpper metspöet', 'Vatten möts alltid',
+      'Han springer hela vägen från sjön och lyfter upp henne i luften.',
+      'Vad var det jag sa? Allt vatten möts till slut!']],
+    ['alva', ['Alva sätter sig vid brasan', 'Här stannar jag',
+      'Jag har följt vattnet hela vägen till där det börjar. Men det är här jag vill vara.',
+      'Jag har redan börjat rita på något nytt.']],
+  ],
+  // när Alva bor i gläntan
+  hemma: ['alva', 'Jag ritar på något nytt. Du får inte titta än!', 'Flinga har suttit på min axel hela dagen.', 'Ser du ljuset i vattnet? Det kommer ända från källan.', 'Tove kommer hit med strömmen så ofta hon hinner. Hon har alltid med sig bullar från Bim.'],
+  vidBrasan: ['alva', 'Mm, blåbärssoppa vid en brasa. Bättre kan det inte bli.'],
+  toveVidBrasan: ['tove', 'Jag åkte hela vägen med strömmen! Det gick så fort att håret stod rakt ut.'],
 };
 
 // ================= När en del av kapitlet är slut =================
 export const kapitelslut = {
   1: ['Gläntan är klar!', 'Ett hem i Gläntan', 'Ruinen är ett hem, lyktan lyser och ryggsäcken är packad. Bortom bergen väntar Alvas ljus.'],
   2: ['Staden är klar!', 'Hem med strömmen', 'Staden har fått sitt vatten, bävrarna har kvar sitt hem och kanalen leder ända till gläntan. Men vart tog Alva vägen?'],
+  3: ['Slut på kapitel ett', 'Alla är hemma', 'Stjärnkällan lyser, vattnet rinner ända till gläntan och Alva sitter vid er brasa. Och hon har redan börjat rita på något nytt …'],
 };
 
 // ================= Runt om i bild =================
@@ -1291,7 +1395,7 @@ export const meny = {
   las: 'Läs',
   vald: 'Vald',
   valj: 'Välj',
-  fortsattning: 'Del tre fortsätter bortom Alvas lykta. Hon går före med sitt ljus, men resten av stigen är inte byggd än.',
+  fortsattning: 'Kapitel ett är slut, men gläntan och staden finns kvar. Här kan ni plocka, bygga och hälsa på precis så länge ni vill.',
   vantar: (n, stad) => `${n === 1 ? 'Ett uppdrag' : `${n} uppdrag`} väntar ${stad ? 'hemma i gläntan' : 'i staden'}.`,
   // ryggsäcken
   fylld: (n, max) => `Ryggsäck ${n} av ${max}`,
@@ -1336,7 +1440,7 @@ export const test = {
   valt: 'Valt uppdrag',
   dykerUppEfter: namn => `Dyker upp efter ${namn.toLowerCase()}.`,
   hoppaTill: ['Hoppa till', 'Flyttar dig och Tuss dit, och ställer uppdragen rätt.'],
-  hopp: { dammen: 'Dammen', backen: 'Bäcken', brynet: 'Skogsbrynet', sparen: 'Blå spåren', ringen: 'Svampringen', hjorten: 'Blå hjorten', svarta: 'Svarta skogen', ljuset: 'Gula ljuset', tjarnen: 'Tjärnen' },
+  hopp: { dammen: 'Dammen', backen: 'Bäcken', brynet: 'Skogsbrynet', sparen: 'Blå spåren', ringen: 'Svampringen', hjorten: 'Blå hjorten', svarta: 'Svarta skogen', ljuset: 'Gula ljuset', tjarnen: 'Tjärnen', alvasljus: 'Alvas ljus', stjarnkallan: 'Stjärnkällan' },
   sankGlimmern: n => `Sänk glimmern till ${n}`,
   tom: 'Töm ryggsäck och kista',
   tomt: 'Tömt. Sakerna finns i skogen igen',

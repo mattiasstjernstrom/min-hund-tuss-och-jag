@@ -25,7 +25,7 @@ Three.js hämtas från jsDelivr, så man behöver vara uppkopplad första gånge
 | `stad.js`, `hus.js` | Staden, folket och husen |
 | `bat.js`, `ballong.js`, `landskap.js` | Ekan, ballongen och utsikten på vägen |
 | `dalen.js`, `berg.js` | Kanalen upp till bäverdammen och vägen förbi den |
-| `skog.js`, `svart.js` | Den mörka och den svarta skogen |
+| `skog.js`, `svart.js`, `kalla.js` | Den mörka skogen, den svarta skogen och Stjärnkällan |
 | `sound.js` | Ljuden, som skapas i webbläsaren |
 
 ## Ändra och bygga ut
